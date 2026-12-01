@@ -498,13 +498,16 @@ function exercisePose(s) {
     const release = 0.44,
       catchAt = 0.95,
       // The ball from the eye (up, ahead) held at the chest and as it leaves the hands: both within
-      // arm's reach, so the modelled hands hold it where it is and it flies on from there.
-      chest = [-0.4, -0.4],
-      overhead = [0, -0.25],
+      // arm's reach, so the modelled hands hold it where it is and it flies on from there. It
+      // leaves clear of the face (the teammate's is drawn).
+      chest = [-0.38, -0.36],
+      overhead = [0, -0.31],
       // The ball's centre where it meets the target.
       wall = 24.54,
-      // The camera follows the ball up from where it leaves the hands.
-      lookUp = Math.atan2(overhead[0], -overhead[1]) * 0.86;
+      // The camera follows the ball up from where it leaves the hands, looking this far over it: at
+      // the target, with the ball rising into the lower half of the view rather than filling it.
+      over = 0.2,
+      lookUp = Math.atan2(overhead[0] + over, -overhead[1]) * 0.86;
     let ball;
     pose.held = c < release || c >= catchAt;
     if (c < release) {
@@ -532,7 +535,7 @@ function exercisePose(s) {
               [0.44, lookUp],
             ])) *
           m
-        : Math.atan2(ball[1] - y, z - ball[2]) * 0.86 * m;
+        : Math.atan2(ball[1] - y + over, z - ball[2]) * 0.86 * m;
     if (c >= catchAt) pose.pitch *= 1 - ease((c - catchAt) / (1 - catchAt));
     pose.roll = Math.sin(c * Math.PI * 2) * 0.02 * m;
     pose.fov =
@@ -545,25 +548,25 @@ function exercisePose(s) {
         [1, 0],
       ]) *
         m;
-    // Holding, the hands are at the ball's sides; after the throw they push on up, then come back
-    // to catch it at the chest.
-    const hands = pose.held
+    // Between the palms: the ball while it is held; after the throw the hands push on up, then come
+    // back to catch it at the chest, still shaped round it.
+    const cup = pose.held
       ? [ball[1] - y, ball[2] - z]
       : [
           curve(c, [
             [release, overhead[0]],
-            [0.55, 0.2],
+            [0.55, overhead[0] + 0.06],
             [0.75, -0.2],
             [catchAt, chest[0]],
           ]),
           curve(c, [
             [release, overhead[1]],
-            [0.55, -0.42],
+            [0.55, overhead[1] - 0.06],
             [catchAt, chest[1]],
           ]),
         ];
-    for (const side of [-1, 1])
-      pose.hands.push([side * 0.24, y + hands[0] - 0.08, hands[1] + 0.04]);
+    pose.cup = [0, y + cup[0], z + cup[1]];
+    for (const side of [-1, 1]) pose.hands.push([side * 0.24, y + cup[0] - 0.08, cup[1] + 0.04]);
     pose.action = squat;
   }
   // Head, shoulders, hands and carried objects all use this same participant pose.
@@ -576,6 +579,10 @@ function exercisePose(s) {
   if (pose.ball) {
     pose.ball[0] += offset[0];
     pose.ball[2] += offset[1];
+  }
+  if (pose.cup) {
+    pose.cup[0] += offset[0];
+    pose.cup[2] += offset[1];
   }
   return pose;
 }
@@ -1446,10 +1453,10 @@ export class ArenaRenderer {
         radius: profile?.carry === 16 ? 0.016 : 0.018,
       }));
     if (j === 7) {
-      // Only while the ball is in the hands, not in flight.
-      if (!eq.held) return null;
+      // Round the ball, and once it flies round the same space between the palms as they follow
+      // through and come back for the catch: letting go and catching then do not move the hands.
       const radius = 0.175 * (profile?.ball === 4 ? 0.94 : 1);
-      return [0, 1].map(() => ({ point: eq.ball, radius, sphere: true }));
+      return [0, 1].map(() => ({ point: eq.cup, radius, sphere: true }));
     }
     return null;
   }
@@ -1568,7 +1575,7 @@ export class ArenaRenderer {
         sn = Math.sin(spin),
         k = profile?.ball === 4 ? 0.94 : 1,
         // Between the palms while it is held.
-        ball = reached && holds ? vec.scale(vec.add(held[0], held[1]), 0.5) : eq.ball;
+        ball = reached && holds && eq.held ? vec.scale(vec.add(held[0], held[1]), 0.5) : eq.ball;
       items.push([
         name,
         'ball',

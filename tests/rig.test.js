@@ -158,6 +158,30 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
       trace = p.reduce((sum, axis, c) => sum + vec.dot(axis, q[c]), 0);
     return (Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2))) * 180) / Math.PI;
   };
+  // Which way a posed palm faces, and a posed forearm points (elbow to wrist).
+  const palmOf = (bones, side) => {
+    const m = bones.subarray(side.ids[2] * 16, side.ids[2] * 16 + 16),
+      p = side.palm;
+    return vec.normalize([0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2]));
+  };
+  const forearmOf = (bones, side) =>
+    vec.normalize(
+      vec.sub(
+        jointAt(bones, side.ids[2], restHead(side.ids[2])),
+        jointAt(bones, side.ids[1], restHead(side.ids[1])),
+      ),
+    );
+  // A finger's far end: past its last joint by most of the bone before.
+  const fingertip = (bones, side) => {
+    const [, middle, last] = side.fingers.map(restHead);
+    return jointAt(bones, side.fingers[2], vec.add(last, vec.scale(vec.sub(last, middle), 0.6)));
+  };
+  // How a joint sits on the one it hangs from.
+  const relative = (bones, parent, child) =>
+    multiply(
+      invert(bones.subarray(parent * 16, parent * 16 + 16)),
+      bones.subarray(child * 16, child * 16 + 16),
+    );
 
   it.each([0.016, 0.024])('wraps the fingers and thumb round a %s m bar', (radius) => {
     const reached = [],
@@ -172,6 +196,9 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
         expect(fromBar(held, id, centre) - radius).toBeGreaterThan(0.006);
         expect(fromBar(held, id, centre) - radius).toBeLessThan(0.022);
       }
+      // So does the fingertip, the last joint closed over the bar too.
+      const end = fingertip(held, side);
+      expect(Math.hypot(end[1] - centre[1], end[2] - centre[2]) - radius).toBeLessThan(0.016);
       // The thumb closes over the bar from the other side, its tip reaching along the bar towards
       // the fingers rather than off the end it sits by (the end the axis points to).
       const tip = jointAt(
@@ -182,6 +209,14 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
       expect(fromBar(held, side.thumb[1], centre) - radius).toBeGreaterThan(-0.005);
       expect(fromBar(held, side.thumb[1], centre) - radius).toBeLessThan(0.03);
       expect(-vec.dot(vec.sub(tip, centre), bar({})[j].hold.axis)).toBeGreaterThan(-0.008);
+      // Its tip curls over the bar.
+      expect(
+        turnBetween(
+          relative(held, side.thumb[0], side.thumb[1]),
+          relative(open, side.thumb[0], side.thumb[1]),
+          0,
+        ),
+      ).toBeGreaterThan(30);
       expect(fromBar(open, side.fingers[2], centre)).toBeGreaterThan(0.07);
     });
   });
@@ -209,25 +244,80 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
     for (const off of tilted(40)) expect(off).toBeGreaterThan(15);
   });
 
+  it('turns the palm across a fixed handle only once it leans off the forearm', () => {
+    // A handle `degrees` off each forearm, leaning the way the pose wants the palm to face; posed a
+    // few times over, as the handle moves the forearm.
+    const lean = (degrees) => {
+      const a = (degrees * Math.PI) / 180;
+      let bones = poseArms(rig, mesh, bar(null)),
+        asked;
+      for (let k = 0; k < 4; k++) {
+        asked = bar({}).map((t, j) => {
+          const forearm = forearmOf(bones, rig.sides[j]),
+            palm = vec.normalize(vec.sub(t.palm, vec.scale(forearm, vec.dot(t.palm, forearm))));
+          return {
+            ...t,
+            hold: {
+              ...t.hold,
+              axis: vec.add(vec.scale(forearm, Math.cos(a)), vec.scale(palm, Math.sin(a))),
+            },
+          };
+        });
+        bones = poseArms(rig, mesh, asked);
+      }
+      return rig.sides.map((side, j) => {
+        const forearm = forearmOf(bones, side),
+          axis = asked[j].hold.axis;
+        return {
+          palm: palmOf(bones, side),
+          axis,
+          asked: vec.normalize(vec.sub([0, -1, 0], vec.scale(forearm, -forearm[1]))),
+          lean: vec.length(vec.sub(axis, vec.scale(forearm, vec.dot(axis, forearm)))),
+        };
+      });
+    };
+    // Nearly along the forearm it says little about the palm: the pose's palm holds.
+    for (const hand of lean(5)) {
+      expect(hand.lean).toBeLessThan(0.15);
+      expect(vec.dot(hand.palm, hand.asked)).toBeGreaterThan(0.95);
+    }
+    // Well off it, the palm faces square across it.
+    for (const hand of lean(35)) {
+      expect(hand.lean).toBeGreaterThan(0.45);
+      expect(Math.abs(vec.dot(hand.palm, hand.axis))).toBeLessThan(0.1);
+    }
+  });
+
   it('keeps the fist steady while a cord swings across the forearm', () => {
     // A SkiErg-like cord swinging from ahead and below to straight up passes the forearm line.
     let last = null,
       worst = 0;
     for (let degrees = -60; degrees <= 90; degrees += 2) {
       const a = (degrees * Math.PI) / 180,
+        cord = [0, Math.sin(a), Math.cos(a)],
+        handles = [],
         bones = poseArms(
           rig,
           mesh,
           [-1, 1].map((x, j) => ({
             ...bar(null)[j],
             palm: [x, 0, 0],
-            hold: { ...bar({})[j].hold, axis: [0, Math.sin(a), Math.cos(a)], free: true },
+            hold: { ...bar({})[j].hold, axis: cord, free: true },
           })),
+          [],
+          handles,
         );
       if (last)
         for (const side of rig.sides)
           worst = Math.max(worst, turnBetween(last, bones, side.ids[2]));
       last = bones;
+      // The handle only tilts part way after the cord, but always towards it.
+      rig.sides.forEach((side, j) => {
+        const forearm = forearmOf(bones, side),
+          pull = vec.dot(cord, forearm);
+        if (Math.abs(pull) > 0.3)
+          expect(vec.dot(handles[j], forearm) * Math.sign(pull)).toBeGreaterThan(0.1);
+      });
     }
     expect(worst).toBeLessThan(4);
   });
@@ -264,6 +354,20 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
         );
       for (const bone of bones)
         expect(closed(held, bone)).toBeGreaterThan(closed(open, bone) - 0.0005);
+    });
+  });
+
+  it.each([0.165, 0.175])('rests the thumb on a %s m ball rather than in it', (radius) => {
+    const reached = [],
+      held = poseArms(
+        rig,
+        mesh,
+        bar(null).map((t) => ({ ...t, hold: { point: [0, 1.1, 0.32], radius, sphere: true } })),
+        reached,
+      );
+    rig.sides.forEach((side, j) => {
+      const joint = jointAt(held, side.thumb[1], restHead(side.thumb[1]));
+      expect(vec.length(vec.sub(joint, reached[j])) - radius).toBeGreaterThan(-0.006);
     });
   });
 });

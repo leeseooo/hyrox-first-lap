@@ -162,10 +162,21 @@ export function restGlobals(nodes) {
 
 const head = (m) => [m[12], m[13], m[14]];
 
+// The last share of an arm's length over which it straightens ever more slowly, never quite
+// locking: a target sweeping out of reach otherwise snapped the elbow straight in one frame.
+const SOFT_REACH = 0.03;
+
 // Elbow and wrist for a shoulder s reaching for w, bending towards pole, with bone lengths a and b.
 export function solveTwoBone(s, w, pole, a, b) {
   const toward = sub(w, s),
-    reach = Math.min(Math.max(length(toward), Math.abs(a - b) + 1e-4), a + b - 1e-4),
+    full = a + b,
+    soft = full * (1 - SOFT_REACH),
+    distance = length(toward),
+    eased =
+      distance > soft
+        ? soft + full * SOFT_REACH * (1 - Math.exp((soft - distance) / (full * SOFT_REACH)))
+        : distance,
+    reach = Math.min(Math.max(eased, Math.abs(a - b) + 1e-4), full - 1e-4),
     dir = normalize(toward),
     cosA = (a * a + reach * reach - b * b) / (2 * a * reach),
     sideways = sub(pole, s),
@@ -390,9 +401,10 @@ function wrapAngles(side, hold) {
 // handle's axis points to the end that sticks out by the thumb (where a SkiErg cord leaves);
 // free marks one on a cord or rope, which lies however the hand holds it (see handFrame).
 // `reached` (optional) receives where the hold point (or palm without one) actually ended up:
-// short of the target when the arm cannot stretch that far. `handles` (optional) receives the
-// line each handle actually takes through the fist, which tilts off its axis when the wrist
-// cannot bend far enough (null for a ball or an empty hand).
+// short of the target when the arm cannot stretch that far (see SOFT_REACH). `handles`
+// (optional) receives the line each handle actually takes through the fist: a fixed handle's axis
+// unless the wrist cannot bend that far, a free one only tilted part way after its cord (null for
+// a ball or an empty hand).
 export function poseArms(rig, mesh, targets, reached = [], handles = []) {
   const posed = rig.globals.slice();
   rig.sides.forEach((side, j) => {
@@ -402,14 +414,17 @@ export function poseArms(rig, mesh, targets, reached = [], handles = []) {
       held = { ...t, hold },
       [armJoint, foreJoint, handJoint] = side.ids.map((id) => mesh.skin.joints[id]);
     // Where the wrist must go depends on how the hand turns, which depends on where the elbow
-    // lands; a few rounds settle all three. Each round moves only halfway to the new forearm: a
-    // palm pressed on a ball turns with the forearm, and full steps swung between two poses.
+    // lands; a few rounds settle all three. A palm pressed on a ball turns with the forearm, and
+    // with the arm near straight the elbow swings far for a small turn, so plain rounds overshot
+    // and swung between two poses: each overshoot halves the step after it.
     let forearm = normalize(sub(goal, t.elbow)),
+      step = 1,
+      last = null,
       frame,
       offset,
       elbow,
       wrist;
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 10; k++) {
       frame = handFrame(side, forearm, held);
       offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
       ({ elbow, wrist } = solveTwoBone(
@@ -419,7 +434,10 @@ export function poseArms(rig, mesh, targets, reached = [], handles = []) {
         side.upper,
         side.lower,
       ));
-      forearm = normalize(add(forearm, normalize(sub(wrist, elbow))));
+      const change = sub(normalize(sub(wrist, elbow)), forearm);
+      if (last && dot(change, last) < 0) step *= 0.5;
+      forearm = normalize(add(forearm, scale(change, step)));
+      last = change;
     }
     frame = handFrame(side, forearm, held);
     offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
