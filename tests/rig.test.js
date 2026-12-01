@@ -110,4 +110,24 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
       close(jointAt(bones, side.ids[0], [arm[12], arm[13], arm[14]]), asked[j].shoulder, 3);
     });
   });
+
+  it('reports where the palms reached, short of a target out of reach', () => {
+    const asked = (y, z) =>
+        [-1, 1].map((x) => ({
+          shoulder: [-x * 0.22, 1.41, -0.1],
+          elbow: [-x * 0.42, 1.1, 0.05],
+          hand: [-x * 0.25, y, z],
+          palm: [x, 0, 0],
+        })),
+      near = [],
+      far = [];
+    poseArms(rig, mesh, asked(1.15, 0.25), near);
+    poseArms(rig, mesh, asked(3, 0.4), far);
+    rig.sides.forEach((side, j) => {
+      expect(vec.length(vec.sub(near[j], asked(1.15, 0.25)[j].hand))).toBeLessThan(0.005);
+      const span = vec.length(vec.sub(far[j], asked(3, 0.4)[j].shoulder));
+      expect(far[j][1]).toBeLessThan(3);
+      expect(span).toBeLessThanOrEqual(side.upper + side.lower + side.reach + 1e-3);
+    });
+  });
 });

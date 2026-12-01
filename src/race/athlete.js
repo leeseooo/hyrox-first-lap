@@ -129,7 +129,12 @@ export class AthleteArms {
           z = p[2] - pose.root[2];
         return [x * c - z * s, p[1] - pose.root[1], x * s + z * c];
       },
-      dirToModel = (d) => [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c];
+      dirToModel = (d) => [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c],
+      toWorld = (p) => [
+        pose.root[0] + p[0] * c + p[2] * s,
+        pose.root[1] + p[1],
+        pose.root[2] - p[0] * s + p[2] * c,
+      ];
     const targets = [0, 1].map((j) => ({
       shoulder: toModel(pose.shoulders[j]),
       elbow: toModel(pose.elbows[j]),
@@ -137,8 +142,11 @@ export class AthleteArms {
       palm: vec.normalize(dirToModel(pose.palms[j])),
       grip: pose.grip,
     }));
-    const bones = poseArms(entry.rig, entry.mesh, targets),
+    const reached = [],
+      bones = poseArms(entry.rig, entry.mesh, targets, reached),
       model = new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, ...pose.root, 1]);
+    // Where the palms landed, so held equipment can sit in them.
+    this.reached = reached.map(toWorld);
     gl.useProgram(entry.program);
     gl.uniformMatrix4fv(u.matrix, false, viewProjection);
     gl.uniformMatrix4fv(u.model, false, model);

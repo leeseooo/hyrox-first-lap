@@ -243,14 +243,23 @@ const FIST = [1.25, 1.35];
 
 // targets[j] = { shoulder, elbow (pole hint), hand (palm centre), palm (normal), grip 0..1 }
 // in model space.
-export function poseArms(rig, mesh, targets) {
+// `reached` (optional) receives where each palm actually ended up: short of the target when the
+// arm cannot stretch that far.
+export function poseArms(rig, mesh, targets, reached = []) {
   const posed = rig.globals.slice();
   rig.sides.forEach((side, j) => {
     const t = targets[j],
-      [armJoint, foreJoint, handJoint] = side.ids.map((id) => mesh.skin.joints[id]),
-      guess = sub(t.hand, scale(normalize(sub(t.hand, t.elbow)), side.reach)),
-      { elbow, wrist } = solveTwoBone(t.shoulder, guess, t.elbow, side.upper, side.lower),
+      [armJoint, foreJoint, handJoint] = side.ids.map((id) => mesh.skin.joints[id]);
+    // The palm sits `reach` past the wrist along the forearm, which depends on where the elbow
+    // lands; a few rounds put the palm on the target instead of a few centimetres off.
+    let forearm = normalize(sub(t.hand, t.elbow)),
+      elbow,
+      wrist;
+    for (let k = 0; k < 4; k++) {
+      const guess = sub(t.hand, scale(forearm, side.reach));
+      ({ elbow, wrist } = solveTwoBone(t.shoulder, guess, t.elbow, side.upper, side.lower));
       forearm = normalize(sub(wrist, elbow));
+    }
     const alignHand = fromTo(side.handAxis, forearm),
       turned = rotate(alignHand, side.palm),
       wanted = normalize(sub(t.palm, scale(forearm, dot(t.palm, forearm)))),
@@ -268,6 +277,7 @@ export function poseArms(rig, mesh, targets) {
     posed[foreJoint] = place(rig.globals[foreJoint], foreRotation, elbow);
     const handRotation = quatMultiply(axisAngle(forearm, twist), alignHand);
     posed[handJoint] = place(rig.globals[handJoint], handRotation, wrist);
+    reached[j] = add(wrist, scale(forearm, side.reach));
     if (side.fingers) {
       // Turning about the knuckle axis (a x palm) by a positive angle closes the fingers.
       const across = rotate(handRotation, side.across),
