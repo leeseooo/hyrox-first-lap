@@ -84,9 +84,11 @@ hyrox-first-lap/
 ├── public/
 │   ├── _headers              # CSP · 보안 헤더 · 에셋 캐시 정책
 │   ├── models/               # 1인칭 팔 모델 (남자, 여자 GLB)
+│   │   └── props/            # 종목 장비 7종 (스키에르그, 썰매, 로잉 머신 등 GLB)
 │   └── og.png                # 링크 미리보기 이미지 (1200×630)
 ├── scripts/
 │   ├── bake-arms.py          # Blender로 원본 캐릭터에서 팔만 잘라 줄이기
+│   ├── build-props.py        # Blender로 종목 장비를 실제 크기로 만들어 텍스처 하나로 굽기
 │   └── screenshots.js        # 헤드리스 Chrome으로 README·OG 이미지 생성
 ├── src/
 │   ├── main.js               # 진입점, 레이스 상태 머신과 DOM 바인딩
@@ -96,6 +98,7 @@ hyrox-first-lap/
 │   │   ├── palette.js        # 경기장 재질별 면, 윤곽선, 글자 색
 │   │   ├── athlete.js        # 1인칭 팔 모델 불러오기와 그리기
 │   │   ├── rig.js            # 팔 관절 계산 (2관절 IK, 손목 비틀기)
+│   │   ├── props.js          # 종목 장비 모델 불러오기와 부품별 배치
 │   │   ├── gltf.js           # GLB 파일 읽기
 │   │   ├── course.js         # 참가 방식별 구간 길이 · 버틸 수 있는 페이스
 │   │   ├── pacing.js         # 심박 · 페이스 · 퍼짐 계산
@@ -168,6 +171,11 @@ flowchart LR
 1인칭 팔은 Grab3D의 [Man Base Mesh](https://grab3d.com/models/characters/man-base-character/)와
 [Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/)(CC0)에서 팔만 잘라 면 6천 개로 줄이고, 주먹을 쥘 수 있게 손가락 관절을 더한 것입니다.
 다시 만들 때는 원본 rigged GLB를 받아 `blender -b --python scripts/bake-arms.py -- <원본.glb> public/models/arms-male.glb`를 실행합니다.
+
+종목 장비(스키에르그, 썰매, 로잉 머신, 케틀벨, 샌드백, 월볼, 과녁)는 `scripts/build-props.py`가 Blender에서 실제 크기로 만들고, 재질 색과 주변 가림을 텍스처 하나로 굽습니다.
+재질 사진은 [ambientCG](https://ambientcg.com/)(CC0)의 1K 텍스처입니다. 쓰는 세트 이름은 스크립트 맨 위 `MATERIALS`에 있습니다.
+다시 만들 때는 세트를 `<텍스처 폴더>/<세트>/` 아래에 풀고 `blender -b --python scripts/build-props.py -- <텍스처 폴더> public/models/props`를 실행합니다.
+모델을 아직 받지 못했거나 받기에 실패하면 원래의 면과 선으로 그린 장비가 대신 보입니다.
 
 ## 면책
 
