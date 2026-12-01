@@ -97,7 +97,7 @@ hyrox-first-lap/
 │   │   ├── arena.js          # WebGL 렌더러, 카메라·선수 포즈
 │   │   ├── palette.js        # 경기장 재질별 면, 윤곽선, 글자 색
 │   │   ├── athlete.js        # 1인칭 팔 모델 불러오기와 그리기
-│   │   ├── rig.js            # 팔 관절 계산 (2관절 IK, 손목 비틀기)
+│   │   ├── rig.js            # 팔 관절 계산 (2관절 IK, 손목 비틀기, 손잡이 쥐기)
 │   │   ├── props.js          # 종목 장비 모델 불러오기와 부품별 배치
 │   │   ├── gltf.js           # GLB 파일 읽기
 │   │   ├── course.js         # 참가 방식별 구간 길이 · 버틸 수 있는 페이스
@@ -169,7 +169,8 @@ flowchart LR
 ## 에셋
 
 1인칭 팔은 Grab3D의 [Man Base Mesh](https://grab3d.com/models/characters/man-base-character/)와
-[Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/)(CC0)에서 팔만 잘라 면 6천 개로 줄이고, 주먹을 쥘 수 있게 손가락 관절을 더한 것입니다.
+[Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/)(CC0)에서 팔만 잘라 면 6천 개로 줄이고, 손가락 세 마디와 엄지 두 마디 관절을 더한 것입니다.
+장비를 잡을 때는 손잡이 굵기에 맞춰 손가락 마디가 차례로 손잡이에 닿을 때까지 굽고, 엄지가 반대쪽에서 감쌉니다.
 다시 만들 때는 원본 rigged GLB를 받아 `blender -b --python scripts/bake-arms.py -- <원본.glb> public/models/arms-male.glb`를 실행합니다.
 
 종목 장비(스키에르그, 썰매, 로잉 머신, 케틀벨, 샌드백, 월볼, 과녁)는 `scripts/build-props.py`가 Blender에서 실제 크기로 만들고, 재질 색과 주변 가림을 텍스처 하나로 굽습니다.
