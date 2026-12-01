@@ -502,3 +502,8 @@ export function exercisePose(s) {
   }
   return pose;
 }
+export function cameraFov(aspect, fov) {
+  return aspect >= 1
+    ? fov
+    : Math.min(112, (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / aspect) * 180) / Math.PI);
+}

@@ -5,6 +5,7 @@ import { Props, place } from './props.js';
 import { vec } from './rig.js';
 import {
   STATION_PROPS,
+  cameraFov,
   blend,
   ease,
   exercisePose,
@@ -61,12 +62,7 @@ function model(x, y, z, sx = 1, sy = 1, sz = 1, ry = 0, rx = 0, rz = 0) {
   }
   return a;
 }
-export { layout, makeRoute, sampleRoute, participantPose, watchPose, workerPose };
-export function cameraFov(aspect, fov) {
-  return aspect >= 1
-    ? fov
-    : Math.min(112, (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / aspect) * 180) / Math.PI);
-}
+export { cameraFov, layout, makeRoute, sampleRoute, participantPose, watchPose, workerPose };
 function perspective(aspect, fov) {
   fov = cameraFov(aspect, fov);
   const f = 1 / Math.tan((fov * Math.PI) / 360),

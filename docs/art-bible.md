@@ -12,7 +12,7 @@
 | 포인트 색 | 노랑 `#ffed00` (사인, 레인 그래픽, 슬레드 포인트, 의상 포인트에만) |
 | 재질      | PBR 16종 (`art/materials/materials.json`) 외에는 쓰지 않는다       |
 | 단위      | 1 unit = 1 m, 눈높이 1.68 m, 기준 인체 1.8 m                       |
-| 렌더러    | three.js, ACES 톤매핑, PCFSoft 그림자                              |
+| 렌더러    | three.js, ACES 톤매핑, PCF 그림자                              |
 
 ## 2. 색과 사용처
 

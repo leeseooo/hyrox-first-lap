@@ -97,9 +97,13 @@ stations.forEach((s, i) => {
   b.addEventListener('click', () => selectPhase(i * 2));
   nav.append(b);
 });
+// ?art=v2 swaps in the three.js renderer; the default stays on the original one.
+let Renderer = ArenaRenderer;
+if (new URLSearchParams(location.search).get('art') === 'v2')
+  ({ ThreeRenderer: Renderer } = await import('./render/three-renderer.js'));
 let renderer;
 try {
-  renderer = new ArenaRenderer($('scene'));
+  renderer = new Renderer($('scene'));
 } catch (error) {
   $('calloutTitle').textContent = tr('This browser could not open the 3D arena.');
   $('calloutText').textContent = tr('Please try a browser with WebGL enabled.');
@@ -735,7 +739,7 @@ $('scene').addEventListener('webglcontextrestored', () => {
   const savedEquipment = renderer?.settled ? new Map(renderer.settled) : new Map();
   renderer?.resizeObserver?.disconnect();
   try {
-    renderer = new ArenaRenderer($('scene'));
+    renderer = new Renderer($('scene'));
     renderer.configureDivision(state.profile);
     for (const [i, pose] of savedEquipment) renderer.settleEquipment(i, pose);
     renderer.setStage(state.phase);
