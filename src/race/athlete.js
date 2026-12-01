@@ -114,7 +114,8 @@ export class AthleteArms {
       ready: true,
     });
   }
-  // pose: { root, yaw, shoulders, elbows, hands, palms, grip } in world space (index 0 = left arm).
+  // pose: { root, yaw, shoulders, elbows, hands, palms, grip, holds? } in world space (index 0 =
+  // left arm); holds[j] = { point, axis, radius } or { point, radius, sphere } (see poseArms).
   draw(sex, viewProjection, eye, pose) {
     const entry = this.load(sex);
     if (!entry.ready) return false;
@@ -141,11 +142,16 @@ export class AthleteArms {
       hand: toModel(pose.hands[j]),
       palm: vec.normalize(dirToModel(pose.palms[j])),
       grip: pose.grip,
+      hold: pose.holds?.[j] && {
+        ...pose.holds[j],
+        point: toModel(pose.holds[j].point),
+        axis: pose.holds[j].axis && dirToModel(pose.holds[j].axis),
+      },
     }));
     const reached = [],
       bones = poseArms(entry.rig, entry.mesh, targets, reached),
       model = new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, ...pose.root, 1]);
-    // Where the palms landed, so held equipment can sit in them.
+    // Where the held points (or palms) landed, so equipment can sit in the hands.
     this.reached = reached.map(toWorld);
     gl.useProgram(entry.program);
     gl.uniformMatrix4fv(u.matrix, false, viewProjection);

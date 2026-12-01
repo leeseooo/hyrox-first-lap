@@ -292,17 +292,18 @@ def skierg():
     frame.box((0.04, 0.04, 0.12), (0, 1.52, 0.08), 'frame')
     frame.box((0.21, 0.18, 0.05), (0, 1.52, 0.165), 'plastic', bevel=0.01)
     frame.box((0.15, 0.1, 0.004), (0, 1.535, 0.192), 'screen', bevel=0)
+    # The handles hang in line with their cords, gripped like ski poles; pivot mid-grip.
     handle = Part('handle', moving=True)
-    handle.cylinder(0.018, 0.12, (0, 0, 0), 'x', 'rubber', sides=20)
-    for side in (-1, 1):
-        handle.cylinder(0.023, 0.012, (side * 0.066, 0, 0), 'x', 'plastic', sides=20)
-    handle.torus(0.025, 0.006, (0, 0.035, 0), 'z', 'plastic')
+    handle.cylinder(0.018, 0.13, (0, 0, 0), 'y', 'rubber', sides=20)
+    for end in (-1, 1):
+        handle.cylinder(0.023, 0.012, (0, end * 0.071, 0), 'y', 'plastic', sides=20)
+    handle.torus(0.016, 0.005, (0, 0.093, 0), 'x', 'plastic')
     cord = Part('cord', moving=True)
     cord.cylinder(0.0045, 1, (0, 0.5, 0), 'y', 'rope', sides=8, bevel=0)
     for side, name in ((-1, 'pulley_L'), (1, 'pulley_R')):
         anchor(name, (side * 0.48, 2.27, 0.15))
     anchor('counter', (0, 1.52, 0.2))
-    anchor('handle.cord', (0, 0.06, 0))
+    anchor('handle.cord', (0, 0.108, 0))
     return [frame, handle, cord]
 
 
@@ -387,11 +388,11 @@ def sandbag():
 
 
 def kettlebell():
-    """A 24 kg cast kettlebell; pivot at the middle of the handle where the hand holds it."""
+    """A 24 kg cast kettlebell; pivot in the middle of the handle bar where the hand holds it."""
     bell = Part('kettlebell', moving=True)
-    bell.sphere(0.11, (0, -0.2, 0), 'frame', scale=(1, 1.05, 1))
-    bell.cylinder(0.075, 0.02, (0, -0.315, 0), 'y', 'frame', sides=32, bevel=0.004)
-    bell.torus(0.075, 0.018, (0, -0.06, 0), 'z', 'frame')
+    bell.sphere(0.11, (0, -0.215, 0), 'frame', scale=(1, 1.05, 1))
+    bell.cylinder(0.075, 0.02, (0, -0.33, 0), 'y', 'frame', sides=32, bevel=0.004)
+    bell.torus(0.075, 0.018, (0, -0.075, 0), 'z', 'frame')
     return [bell]
 
 

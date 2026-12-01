@@ -408,13 +408,15 @@ function exercisePose(s) {
     z = 28.1 + force * 0.65 * m;
     y = 1.67 - force * 0.24 * m;
     x = Math.sin(t * 3.9) * 0.05 * m;
-    pose.pitch = (-0.17 + force * 0.14) * m;
+    // Looking down the rope at the hands.
+    pose.pitch = (-0.3 + force * 0.14) * m;
     pose.roll = Math.sin(t * 3.9) * 0.045 * m;
     pose.fov = 73 + force * 2 * m;
     pose.sledZ = 7 + p * 17;
+    // Hand over hand on the one rope, within arm's reach.
     for (const side of [-1, 1]) {
       const w = 0.5 + 0.5 * Math.sin(c * Math.PI * 2 + side * Math.PI);
-      pose.hands.push([side * 0.2, 0.95 + w * 0.23, lerp(-0.85, -0.31, w)]);
+      pose.hands.push([side * 0.05, 1.05 + w * 0.2, lerp(-0.62, -0.3, w)]);
     }
   } else if (i === 3) {
     const c = cycle(t, 1.8),
@@ -1298,11 +1300,11 @@ export class ArenaRenderer {
         const h = held[side === -1 ? 0 : 1].slice(),
           scale = profile?.carry === 16 ? 0.88 : 1;
         if (real) {
-          if (!active) h[1] = 0.325 * scale;
+          if (!active) h[1] = 0.34 * scale;
           this.drawLabel(
             `${profile?.carry || 24}`,
             h[0],
-            h[1] - 0.21 * scale,
+            h[1] - 0.225 * scale,
             h[2] + 0.115 * scale,
             0.07,
             `kb-${side}`,
@@ -1368,8 +1370,66 @@ export class ArenaRenderer {
       ? this.worldPoint(eq, [0, eq.shoulderY + 0.15, 0.16])
       : this.worldPoint(eq, [0, 0.15 * scale, 0.06]);
   }
+  // What each hand closes round while the player works station j, in world space (see
+  // poseArms), or null when the hands are free.
+  stationHolds(j, eq, s) {
+    const props = this.props,
+      name = STATION_PROPS[j];
+    if (!props.ready(name)) return null;
+    const profile = s.profile || this.profile,
+      [x] = layout[j],
+      right = [Math.cos(eq.yaw), 0, -Math.sin(eq.yaw)],
+      hand = (k) => this.worldPoint(eq, eq.hands[k]);
+    if (j === 0) {
+      // The handles hang in line with the cords from the pulleys.
+      const origin = this.propOrigin(0);
+      return ['pulley_L', 'pulley_R'].map((node, k) => ({
+        point: hand(k),
+        axis: vec.normalize(vec.sub(vec.add(origin, props.anchor(name, node)), hand(k))),
+        radius: 0.018,
+      }));
+    }
+    if (j === 1)
+      return ['grip_L', 'grip_R'].map((node, k) => {
+        const grip = vec.add([x, 0, eq.sledZ], props.anchor(name, node));
+        // Anywhere up the rubber sleeve, level with the hand.
+        grip[1] = Math.min(1.26, Math.max(0.98, hand(k)[1]));
+        return { point: grip, axis: [0, 1, 0], radius: 0.024 };
+      });
+    if (j === 2) {
+      const eye = vec.add([x, 0, eq.sledZ], props.anchor(name, 'rope_eye'));
+      return [0, 1].map((k) => ({
+        point: hand(k),
+        axis: vec.normalize(vec.sub(hand(k), eye)),
+        radius: 0.016,
+      }));
+    }
+    if (j === 4) {
+      const h = eq.hands[0],
+        centre = this.worldPoint(eq, [0, h[1], h[2]]);
+      return [-1, 1].map((side) => ({
+        point: vec.add(centre, vec.scale(right, side * 0.225)),
+        axis: right,
+        radius: 0.02,
+      }));
+    }
+    if (j === 5)
+      return [0, 1].map((k) => ({
+        point: hand(k),
+        axis: [-Math.sin(eq.yaw), 0, -Math.cos(eq.yaw)],
+        radius: profile?.carry === 16 ? 0.016 : 0.018,
+      }));
+    if (j === 7) {
+      // Only while the ball is in the hands, not in flight.
+      const between = vec.scale(vec.add(hand(0), hand(1)), 0.5);
+      if (vec.length(vec.sub(eq.ball, between)) > 0.3) return null;
+      const radius = 0.175 * (profile?.ball === 4 ? 0.94 : 1);
+      return [0, 1].map(() => ({ point: eq.ball, radius, sphere: true }));
+    }
+    return null;
+  }
   // The textured prop parts of one station as [prop, part, model matrix], posed like drawStation.
-  stationProps(j, eq, s, active, reached = null) {
+  stationProps(j, eq, s, active, reached = null, holds = null) {
     const props = this.props,
       held = this.heldHands(eq, reached),
       name = STATION_PROPS[j],
@@ -1402,16 +1462,25 @@ export class ArenaRenderer {
       for (let k = 0; k < (load <= 102 ? 2 : 3); k++)
         items.push([name, 'plate', place.at(vec.add(base, [0, k * 0.062, 0]), k * 0.7)]);
       if (j === 2) {
-        const hand = held[0],
-          from = anchor('rope_eye', origin),
-          to = [hand[0], hand[1] - 0.03, hand[2]],
+        const from = anchor('rope_eye', origin),
+          // Held, the rope runs through both fists: the one nearer the sled first.
+          [front, back] = reached
+            ? [...held].sort((a, b) => vec.length(vec.sub(a, from)) - vec.length(vec.sub(b, from)))
+            : [[held[0][0], held[0][1] - 0.03, held[0][2]], null],
           point = (q) => {
-            const p = from.map((v, k) => v + (to[k] - v) * q);
+            const p = from.map((v, k) => v + (front[k] - v) * q);
             p[1] -= Math.sin(q * Math.PI) * 0.12;
             return p;
           };
         for (let k = 0; k < 12; k++)
           items.push([name, 'rope', place.between(point(k / 12), point((k + 1) / 12))]);
+        if (back) {
+          // On through the back fist, then hanging down to the pile.
+          const drop = vec.add(back, vec.scale(vec.normalize(vec.sub(back, front)), 0.12));
+          drop[1] = Math.max(0.05, drop[1] - 0.35);
+          items.push([name, 'rope', place.between(front, back)]);
+          items.push([name, 'rope', place.between(back, drop)]);
+        }
         // The pulled-in rope piles up behind the athlete.
         for (let k = 0; k < 10; k++) {
           const a = k * Math.PI * 0.48,
@@ -1436,7 +1505,7 @@ export class ArenaRenderer {
             ? vec.scale(vec.add(held[0], held[1]), 0.5)
             : this.worldPoint(eq, [0, eq.hands[0][1], eq.hands[0][2]])
           : vec.add(exit, [0, 0.02, 0.07]),
-        handle = place.frame(grip, right, [0, 1, 0]);
+        handle = place.frame(grip, reached ? vec.sub(held[1], held[0]) : right, [0, 1, 0]);
       items.push(
         [name, 'frame', place.at(origin)],
         [name, 'seat', place.at([x, 0.46, eq.root[2] + 0.12])],
@@ -1448,7 +1517,7 @@ export class ArenaRenderer {
       const scale = profile?.carry === 16 ? 0.88 : 1;
       for (let k = 0; k < 2; k++) {
         const h = held[k].slice();
-        if (!active) h[1] = 0.325 * scale;
+        if (!active) h[1] = 0.34 * scale;
         // The handle runs front to back in a farmer's grip.
         items.push([name, 'kettlebell', place.at(h, eq.yaw + Math.PI / 2, scale)]);
       }
@@ -1463,11 +1532,13 @@ export class ArenaRenderer {
       const spin = active ? t * 3 : 0,
         c = Math.cos(spin),
         sn = Math.sin(spin),
-        k = profile?.ball === 4 ? 0.94 : 1;
+        k = profile?.ball === 4 ? 0.94 : 1,
+        // Between the palms while it is held.
+        ball = reached && holds ? vec.scale(vec.add(held[0], held[1]), 0.5) : eq.ball;
       items.push([
         name,
         'ball',
-        new Float32Array([k, 0, 0, 0, 0, c * k, sn * k, 0, 0, -sn * k, c * k, 0, ...eq.ball, 1]),
+        new Float32Array([k, 0, 0, 0, 0, c * k, sn * k, 0, 0, -sn * k, c * k, 0, ...ball, 1]),
       ]);
       if (props.ready('target')) {
         const mixed = this.profile?.id === 'mixed-doubles',
@@ -1605,12 +1676,11 @@ export class ArenaRenderer {
         profile.partnerSex,
       );
     }
-    const armed = this.playerArms(pose, vp, profile);
-    if (!armed) this.hands(pose);
-    gl.useProgram(this.program);
-    if (active) {
-      // When the player is the one working, the equipment sits in the hands the arms reached.
-      const own = [0, 1].every(
+    // When the player is the one working, the hands close round the equipment and the
+    // equipment sits where the arms reached.
+    const own =
+        active &&
+        [0, 1].every(
           (k) =>
             vec.length(
               vec.sub(
@@ -1619,15 +1689,20 @@ export class ArenaRenderer {
               ),
             ) < 0.01,
         ),
-        reached = armed && own ? this.arms.reached : null;
+      holds = own ? this.stationHolds(i, worker, s) : null,
+      armed = this.playerArms(pose, vp, profile, holds);
+    if (!armed) this.hands(pose);
+    gl.useProgram(this.program);
+    if (active) {
+      const reached = armed && own ? this.arms.reached : null;
       this.drawStation(i, worker, s, true, reached);
-      propItems.push(...this.stationProps(i, worker, s, true, reached));
+      propItems.push(...this.stationProps(i, worker, s, true, reached, holds));
     }
     const eye = [pose.eye[0], pose.eye[1] + strain.bob, pose.eye[2]];
     if (this.props.draw(vp, eye, propItems)) gl.useProgram(this.program);
   }
   // Draws the modelled arms; returns false while they load so the drawn arms stand in.
-  playerArms(pose, vp, profile) {
+  playerArms(pose, vp, profile, holds = null) {
     if (!profile?.playerSex) return false;
     const sides = [-1, 1],
       palm = palmFor(pose),
@@ -1648,6 +1723,7 @@ export class ArenaRenderer {
       hands: sides.map((_, j) => this.worldPoint(pose, pose.hands[j])),
       palms: sides.map((side) => turn([-side * palm[0], palm[1], palm[2]])),
       grip: gripFor(pose),
+      holds,
     });
   }
 }

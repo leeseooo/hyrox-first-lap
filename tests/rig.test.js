@@ -57,9 +57,9 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
     expect(mesh.indices.length / 3).toBeLessThanOrEqual(8000);
     expect(mesh.positions.length / 3).toBeLessThan(65536);
     expect(mesh.image?.mimeType).toBe('image/jpeg');
-    // Only the arm and finger joints stay, well inside the smallest WebGL uniform budget.
-    expect(rig.count).toBe(10);
-    expect(rig.sides.every((side) => side.fingers)).toBe(true);
+    // Only the arm, finger and thumb joints stay, well inside the smallest WebGL uniform budget.
+    expect(rig.count).toBe(16);
+    expect(rig.sides.every((side) => side.fingers?.length === 3 && side.thumb)).toBe(true);
   });
 
   it('measures real arm lengths in metres', () => {
@@ -128,6 +128,36 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
       const span = vec.length(vec.sub(far[j], asked(3, 0.4)[j].shoulder));
       expect(far[j][1]).toBeLessThan(3);
       expect(span).toBeLessThanOrEqual(side.upper + side.lower + side.reach + 1e-3);
+    });
+  });
+
+  it('wraps the fingers and thumb round a held bar', () => {
+    const bar = (hold) =>
+        [-1, 1].map((x) => ({
+          shoulder: [-x * 0.22, 1.41, -0.1],
+          elbow: [-x * 0.42, 1.1, 0.05],
+          hand: [-x * 0.22, 1.1, 0.3],
+          palm: [0, -1, 0],
+          grip: 0,
+          hold: hold ? { point: [-x * 0.22, 1.1, 0.3], axis: [1, 0, 0], radius: 0.02 } : null,
+        })),
+      // How far a posed joint sits from the bar's axis (the bar runs along x).
+      fromBar = (bones, id, j) => {
+        const rest = rig.globals[mesh.skin.joints[id]],
+          p = jointAt(bones, id, [rest[12], rest[13], rest[14]]),
+          c = bar(true)[j].hold.point;
+        return Math.hypot(p[1] - c[1], p[2] - c[2]);
+      },
+      reached = [],
+      held = poseArms(rig, mesh, bar(true), reached),
+      open = poseArms(rig, mesh, bar(false));
+    rig.sides.forEach((side, j) => {
+      // The bar sits in the hand where it was asked to be.
+      expect(vec.length(vec.sub(reached[j], bar(true)[j].hold.point))).toBeLessThan(0.005);
+      // Fingertips and thumb close to the bar surface instead of reaching past it.
+      expect(fromBar(held, side.fingers[2], j)).toBeLessThan(0.045);
+      expect(fromBar(held, side.thumb[1], j)).toBeLessThan(0.05);
+      expect(fromBar(open, side.fingers[2], j)).toBeGreaterThan(0.07);
     });
   });
 });

@@ -180,48 +180,85 @@ export function solveTwoBone(s, w, pole, a, b) {
 // Everything the poser needs to know about one arm, read once from the rest skeleton and mesh.
 export function armRig(mesh) {
   const globals = restGlobals(mesh.nodes),
-    joint = (name) => mesh.skin.joints.findIndex((n) => mesh.nodes[n].name === name);
+    joint = (name) => mesh.skin.joints.findIndex((n) => mesh.nodes[n].name === name),
+    vertex = (v) => [mesh.positions[v * 3], mesh.positions[v * 3 + 1], mesh.positions[v * 3 + 2]],
+    // The joint (skin index) that drives vertex v most.
+    owner = (v) => {
+      let best = 0;
+      for (let k = 1; k < 4; k++)
+        if (mesh.weights[v * 4 + k] > mesh.weights[v * 4 + best]) best = k;
+      return mesh.joints[v * 4 + best];
+    },
+    driven = (id) => {
+      const out = [];
+      for (let v = 0; v < mesh.weights.length / 4; v++) if (owner(v) === id) out.push(vertex(v));
+      return out;
+    };
   const sides = ['Left', 'Right'].map((side, j) => {
     const ids = ['Arm', 'ForeArm', 'Hand'].map((part) => joint(side + part)),
-      fingers = ['Fingers', 'FingerTips'].map((part) => joint(side + part));
+      chain = (parts) => {
+        const found = parts.map((part) => joint(side + part));
+        return found.every((id) => id >= 0) ? found : null;
+      },
+      fingers = chain(['Fingers', 'FingerMid', 'FingerTips']),
+      thumb = chain(['Thumb', 'ThumbTip']);
     if (ids.some((id) => id < 0)) throw new Error(`Missing ${side} arm bones`);
-    const [arm, fore, hand] = ids.map((id) => globals[mesh.skin.joints[id]]),
+    const node = (id) => mesh.skin.joints[id],
+      at = (id) => head(globals[node(id)]),
+      [arm, fore, hand] = ids.map((id) => globals[node(id)]),
       shoulder = head(arm),
       elbow = head(fore),
       wrist = head(hand);
     // The hand points from the wrist to the middle of the vertices it drives most.
-    let sum = [0, 0, 0],
-      count = 0;
-    for (let v = 0; v < mesh.weights.length / 4; v++) {
-      let best = 0;
-      for (let k = 1; k < 4; k++)
-        if (mesh.weights[v * 4 + k] > mesh.weights[v * 4 + best]) best = k;
-      if (mesh.joints[v * 4 + best] === ids[2]) {
-        sum = add(sum, [
-          mesh.positions[v * 3],
-          mesh.positions[v * 3 + 1],
-          mesh.positions[v * 3 + 2],
-        ]);
-        count++;
-      }
-    }
-    const centre = count ? scale(sum, 1 / count) : add(wrist, normalize(sub(wrist, elbow))),
+    const palmVertices = driven(ids[2]),
+      centre = palmVertices.length
+        ? scale(palmVertices.reduce(add, [0, 0, 0]), 1 / palmVertices.length)
+        : add(wrist, normalize(sub(wrist, elbow))),
       handAxis = normalize(sub(centre, wrist)),
       // In the rest A-pose the palms face the thighs (left hand sits on +x).
       inward = [j === 0 ? -1 : 1, 0, 0],
-      palm = normalize(sub(inward, scale(handAxis, dot(inward, handAxis))));
-    const node = (id) => mesh.skin.joints[id];
+      palm = normalize(sub(inward, scale(handAxis, dot(inward, handAxis)))),
+      across = normalize(cross(handAxis, palm));
+    // Each chain bone's rest matrix relative to its parent, for posing the digits.
+    const offsets = (bones) =>
+      bones.map((id, k) =>
+        multiply(invert(k ? globals[node(bones[k - 1])] : hand), globals[node(id)]),
+      );
+    let grasp = null;
+    if (fingers) {
+      const knuckle = at(fingers[0]),
+        last = at(fingers[2]),
+        tips = driven(fingers[2]),
+        tipDirection = normalize(
+          sub(scale(tips.reduce(add, [0, 0, 0]), 1 / Math.max(1, tips.length)), last),
+        ),
+        fingertip = add(
+          last,
+          scale(
+            tipDirection,
+            tips.reduce((most, q) => Math.max(most, dot(sub(q, last), tipDirection)), 0.015),
+          ),
+        ),
+        // The finger joints and tip seen side on: along the hand and out of the palm, from the wrist.
+        side2d = (p) => [dot(sub(p, wrist), handAxis), dot(sub(p, wrist), palm)],
+        chainPoints = [knuckle, at(fingers[1]), last, fingertip].map(side2d);
+      grasp = {
+        // The knuckle from the wrist in the hand frame (along the hand, across it, out of the palm).
+        knuckle: [handAxis, across, palm].map((d) => dot(sub(knuckle, wrist), d)),
+        chain: chainPoints,
+      };
+    }
     return {
       ids,
-      // Optional finger bones (base, tips) and where they sit relative to their parent.
-      fingers: fingers.every((id) => id >= 0) ? fingers : null,
-      fingerOffsets: fingers.every((id) => id >= 0)
-        ? [
-            multiply(invert(hand), globals[node(fingers[0])]),
-            multiply(invert(globals[node(fingers[0])]), globals[node(fingers[1])]),
-          ]
-        : null,
-      across: normalize(cross(handAxis, palm)),
+      fingers,
+      fingerOffsets: fingers && offsets(fingers),
+      thumb,
+      thumbOffsets: thumb && offsets(thumb),
+      thumbAxis: thumb && normalize(sub(at(thumb[1]), at(thumb[0]))),
+      // The thumb sits on this side of the hand along `across`.
+      thumbSide: j === 0 ? -1 : 1,
+      grasp,
+      across,
       upper: length(sub(elbow, shoulder)),
       lower: length(sub(wrist, elbow)),
       reach: length(sub(centre, wrist)),
@@ -238,32 +275,129 @@ function signedAngle(from, to, axis) {
   return Math.atan2(dot(cross(from, to), axis), dot(from, to));
 }
 
-// How far the two finger bones bend (radians) for a full grip.
-const FIST = [1.25, 1.35];
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x)),
+  // u without its component along unit vector d, normalised (or null when u lies along d).
+  across0 = (u, d) => {
+    const r = sub(u, scale(d, dot(u, d)));
+    return length(r) < 1e-4 ? null : normalize(r);
+  };
 
-// targets[j] = { shoulder, elbow (pole hint), hand (palm centre), palm (normal), grip 0..1 }
-// in model space.
-// `reached` (optional) receives where each palm actually ended up: short of the target when the
-// arm cannot stretch that far.
+// Thumb wrapped round a handle: its direction in the hand frame (out of the palm, across towards
+// the fingers, along the hand) and how far the tip curls (radians).
+const THUMB = { out: 0.7, across: 0.6, along: 0.3, curl: 0.9 };
+// How far each finger joint turns (radians) for a full fist with nothing in the hand.
+const FIST = [1.35, 1.55, 1.0];
+// Most a joint can bend while wrapping something.
+const BEND_LIMIT = [1.6, 1.9, 1.4];
+// Most the wrist turns the hand off the forearm line to meet a handle (about 35 degrees).
+const WRIST_BEND = 0.6;
+// Skin depths in metres: palm skin off the knuckle bone line and the palm centre, finger pads off
+// the finger bones (read off real hands; the decimated mesh is too coarse to measure them).
+const SKIN = { knuckle: 0.016, palm: 0.02, pad: 0.009 };
+
+// Where the hand points and which way the palm faces, for a forearm direction and target t.
+function handFrame(forearm, t) {
+  const hold = t.hold;
+  if (hold?.sphere) {
+    // Palm pressed onto the ball, facing its centre.
+    const facing = normalize(sub(hold.point, t.hand));
+    return { axis: forearm, palm: across0(facing, forearm) || across0(t.palm, forearm) };
+  }
+  if (!hold) return { axis: forearm, palm: across0(t.palm, forearm) || [0, 1, 0] };
+  // A handle runs across the palm: the hand turns off the forearm (within what a wrist can do)
+  // until it crosses the handle, and the palm faces the side t.palm asks for.
+  const d = normalize(hold.axis),
+    ideal = across0(forearm, d);
+  let axis = forearm;
+  if (ideal) {
+    const bend = Math.acos(clamp(dot(forearm, ideal), -1, 1)),
+      turn = cross(forearm, ideal);
+    if (length(turn) > 1e-6) axis = rotate(axisAngle(turn, Math.min(bend, WRIST_BEND)), forearm);
+  }
+  let palm = across0(cross(d, axis), axis) || across0(t.palm, axis);
+  if (dot(palm, t.palm) < 0) palm = scale(palm, -1);
+  return { axis, palm };
+}
+
+// From the wrist to the held point (handle axis or ball centre) in a posed hand frame.
+function holdOffset(side, frame, hold) {
+  const g = side.grasp,
+    across = cross(frame.axis, frame.palm);
+  if (hold.sphere)
+    return add(scale(frame.axis, side.reach), scale(frame.palm, SKIN.palm + hold.radius));
+  // The handle lies across the palm just short of the knuckles.
+  return add(
+    add(scale(frame.axis, g.knuckle[0] - 0.012), scale(across, g.knuckle[1])),
+    scale(frame.palm, g.knuckle[2] + SKIN.knuckle + hold.radius),
+  );
+}
+
+// Joint turns that curl the fingers round a handle (or ball) held against the palm. Seen side on,
+// each finger bone in turn swings until it touches the handle (a tangent to the circle of its
+// radius plus the finger pad), counting from how bent the finger already is at rest.
+function wrapAngles(side, hold) {
+  const g = side.grasp,
+    centre = hold.sphere
+      ? [side.reach, SKIN.palm + hold.radius]
+      : [g.knuckle[0] - 0.012, g.knuckle[2] + SKIN.knuckle + hold.radius],
+    reach = hold.radius + SKIN.pad,
+    rest = g.chain.slice(1).map((p, k) => {
+      const q = g.chain[k];
+      return [Math.atan2(p[1] - q[1], p[0] - q[0]), Math.hypot(p[0] - q[0], p[1] - q[1])];
+    });
+  let joint = g.chain[0],
+    turned = 0;
+  return rest.map(([angle, bone], k) => {
+    const now = angle + turned,
+      v = [centre[0] - joint[0], centre[1] - joint[1]],
+      distance = Math.hypot(v[0], v[1]),
+      touching = distance > reach ? Math.atan2(v[1], v[0]) - Math.asin(reach / distance) : now,
+      // The turn from where the bone points now, taken the short way round.
+      turn = touching - now - 2 * Math.PI * Math.round((touching - now) / (2 * Math.PI));
+    // Only ever closes, and never past what the joint allows.
+    const curl = clamp(turn, 0, BEND_LIMIT[k]);
+    turned += curl;
+    joint = [joint[0] + Math.cos(now + curl) * bone, joint[1] + Math.sin(now + curl) * bone];
+    return curl;
+  });
+}
+
+// targets[j] = { shoulder, elbow (pole hint), hand (palm centre), palm (normal), grip 0..1,
+//   hold? { point, axis, radius } for a handle or { point, radius, sphere: true } for a ball }
+// in model space. A hold overrides hand: the hand closes round the handle wherever it is.
+// `reached` (optional) receives where the hold point (or palm without one) actually ended up:
+// short of the target when the arm cannot stretch that far.
 export function poseArms(rig, mesh, targets, reached = []) {
   const posed = rig.globals.slice();
   rig.sides.forEach((side, j) => {
     const t = targets[j],
+      hold = side.grasp ? t.hold : null,
+      goal = hold ? hold.point : t.hand,
+      held = { ...t, hold },
       [armJoint, foreJoint, handJoint] = side.ids.map((id) => mesh.skin.joints[id]);
-    // The palm sits `reach` past the wrist along the forearm, which depends on where the elbow
-    // lands; a few rounds put the palm on the target instead of a few centimetres off.
-    let forearm = normalize(sub(t.hand, t.elbow)),
+    // Where the wrist must go depends on how the hand turns, which depends on where the elbow
+    // lands; a few rounds settle all three.
+    let forearm = normalize(sub(goal, t.elbow)),
+      frame,
+      offset,
       elbow,
       wrist;
-    for (let k = 0; k < 4; k++) {
-      const guess = sub(t.hand, scale(forearm, side.reach));
-      ({ elbow, wrist } = solveTwoBone(t.shoulder, guess, t.elbow, side.upper, side.lower));
+    for (let k = 0; k < 5; k++) {
+      frame = handFrame(forearm, held);
+      offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
+      ({ elbow, wrist } = solveTwoBone(
+        t.shoulder,
+        sub(goal, offset),
+        t.elbow,
+        side.upper,
+        side.lower,
+      ));
       forearm = normalize(sub(wrist, elbow));
     }
-    const alignHand = fromTo(side.handAxis, forearm),
-      turned = rotate(alignHand, side.palm),
-      wanted = normalize(sub(t.palm, scale(forearm, dot(t.palm, forearm)))),
-      twist = signedAngle(turned, wanted, forearm);
+    frame = handFrame(forearm, held);
+    offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
+    const alignHand = fromTo(side.handAxis, frame.axis),
+      twist = signedAngle(rotate(alignHand, side.palm), frame.palm, frame.axis);
     // Half the wrist twist goes into the forearm so the skin does not wring at the wrist.
     const foreRotation = quatMultiply(
       axisAngle(forearm, twist * 0.5),
@@ -275,19 +409,45 @@ export function poseArms(rig, mesh, targets, reached = []) {
       t.shoulder,
     );
     posed[foreJoint] = place(rig.globals[foreJoint], foreRotation, elbow);
-    const handRotation = quatMultiply(axisAngle(forearm, twist), alignHand);
+    const handRotation = quatMultiply(axisAngle(frame.axis, twist), alignHand);
     posed[handJoint] = place(rig.globals[handJoint], handRotation, wrist);
-    reached[j] = add(wrist, scale(forearm, side.reach));
+    reached[j] = add(wrist, offset);
+    const across = rotate(handRotation, side.across),
+      grip = clamp(t.grip || 0, 0, 1);
     if (side.fingers) {
       // Turning about the knuckle axis (a x palm) by a positive angle closes the fingers.
-      const across = rotate(handRotation, side.across),
-        grip = Math.max(0, Math.min(1, t.grip || 0));
+      const curl = hold ? wrapAngles(side, hold) : FIST.map((angle) => angle * grip);
       let parent = posed[handJoint];
       side.fingers.forEach((id, k) => {
         const open = multiply(parent, side.fingerOffsets[k]);
-        parent = place(open, axisAngle(across, FIST[k] * grip), head(open));
+        parent = place(open, axisAngle(across, curl[k]), head(open));
         posed[mesh.skin.joints[id]] = parent;
       });
+    }
+    if (side.thumb) {
+      // The thumb swings out of the palm and across towards the fingers, then curls its tip.
+      const closing = hold ? (hold.sphere ? 0.25 : 1) : grip,
+        rest = rotate(handRotation, side.thumbAxis),
+        wrapped = normalize(
+          add(
+            add(scale(frame.palm, THUMB.out), scale(across, -side.thumbSide * THUMB.across)),
+            scale(frame.axis, THUMB.along),
+          ),
+        ),
+        swing = fromTo(rest, wrapped),
+        angle = 2 * Math.acos(clamp(swing[3], -1, 1)) * closing,
+        turn = length(swing) > 1e-6 ? axisAngle(swing.slice(0, 3), angle) : [0, 0, 0, 1];
+      const base = multiply(posed[handJoint], side.thumbOffsets[0]),
+        thumbBone = place(base, turn, head(base)),
+        direction = rotate(turn, rest),
+        tip = multiply(thumbBone, side.thumbOffsets[1]),
+        curlAxis = cross(frame.palm, direction);
+      posed[mesh.skin.joints[side.thumb[0]]] = thumbBone;
+      posed[mesh.skin.joints[side.thumb[1]]] = place(
+        tip,
+        axisAngle(curlAxis, THUMB.curl * closing),
+        head(tip),
+      );
     }
   });
   const matrices = new Float32Array(rig.count * 16);
