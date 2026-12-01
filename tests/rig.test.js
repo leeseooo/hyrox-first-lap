@@ -131,33 +131,139 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
     });
   });
 
-  it('wraps the fingers and thumb round a held bar', () => {
-    const bar = (hold) =>
-        [-1, 1].map((x) => ({
-          shoulder: [-x * 0.22, 1.41, -0.1],
-          elbow: [-x * 0.42, 1.1, 0.05],
-          hand: [-x * 0.22, 1.1, 0.3],
-          palm: [0, -1, 0],
-          grip: 0,
-          hold: hold ? { point: [-x * 0.22, 1.1, 0.3], axis: [1, 0, 0], radius: 0.02 } : null,
-        })),
-      // How far a posed joint sits from the bar's axis (the bar runs along x).
-      fromBar = (bones, id, j) => {
-        const rest = rig.globals[mesh.skin.joints[id]],
-          p = jointAt(bones, id, [rest[12], rest[13], rest[14]]),
-          c = bar(true)[j].hold.point;
-        return Math.hypot(p[1] - c[1], p[2] - c[2]);
-      },
-      reached = [],
-      held = poseArms(rig, mesh, bar(true), reached),
-      open = poseArms(rig, mesh, bar(false));
+  // Both hands holding a bar in front of the chest; the bar runs along x unless axis says otherwise.
+  const bar = (hold) =>
+    [-1, 1].map((x) => ({
+      shoulder: [-x * 0.22, 1.41, -0.1],
+      elbow: [-x * 0.42, 1.1, 0.05],
+      hand: [-x * 0.22, 1.1, 0.3],
+      palm: [0, -1, 0],
+      grip: 0,
+      hold: hold && { point: [-x * 0.22, 1.1, 0.3], axis: [x, 0, 0], radius: 0.02, ...hold },
+    }));
+  const restHead = (id) => {
+    const m = rig.globals[mesh.skin.joints[id]];
+    return [m[12], m[13], m[14]];
+  };
+  // How far a posed joint sits from the bar's axis (the bar runs along x).
+  const fromBar = (bones, id, centre) => {
+    const p = jointAt(bones, id, restHead(id));
+    return Math.hypot(p[1] - centre[1], p[2] - centre[2]);
+  };
+  // The turn (degrees) between the same joint posed two ways.
+  const turnBetween = (a, b, id) => {
+    const axes = (m) =>
+      [0, 4, 8].map((c) => vec.normalize([m[id * 16 + c], m[id * 16 + c + 1], m[id * 16 + c + 2]]));
+    const [p, q] = [axes(a), axes(b)],
+      trace = p.reduce((sum, axis, c) => sum + vec.dot(axis, q[c]), 0);
+    return (Math.acos(Math.min(1, Math.max(-1, (trace - 1) / 2))) * 180) / Math.PI;
+  };
+
+  it.each([0.016, 0.024])('wraps the fingers and thumb round a %s m bar', (radius) => {
+    const reached = [],
+      held = poseArms(rig, mesh, bar({ radius }), reached),
+      open = poseArms(rig, mesh, bar(null));
     rig.sides.forEach((side, j) => {
+      const centre = bar({ radius })[j].hold.point;
       // The bar sits in the hand where it was asked to be.
-      expect(vec.length(vec.sub(reached[j], bar(true)[j].hold.point))).toBeLessThan(0.005);
-      // Fingertips and thumb close to the bar surface instead of reaching past it.
-      expect(fromBar(held, side.fingers[2], j)).toBeLessThan(0.045);
-      expect(fromBar(held, side.thumb[1], j)).toBeLessThan(0.05);
-      expect(fromBar(open, side.fingers[2], j)).toBeGreaterThan(0.07);
+      expect(vec.length(vec.sub(reached[j], centre))).toBeLessThan(0.005);
+      // Each finger joint rests on the bar, its pad between bone and bar: not sunk in, not off it.
+      for (const id of side.fingers.slice(1)) {
+        expect(fromBar(held, id, centre) - radius).toBeGreaterThan(0.006);
+        expect(fromBar(held, id, centre) - radius).toBeLessThan(0.022);
+      }
+      // The thumb closes over the bar from the other side, its tip reaching along the bar towards
+      // the fingers rather than off the end it sits by (the end the axis points to).
+      const tip = jointAt(
+        held,
+        side.thumb[1],
+        vec.add(restHead(side.thumb[1]), vec.scale(side.thumbAxis, 0.025)),
+      );
+      expect(fromBar(held, side.thumb[1], centre) - radius).toBeGreaterThan(-0.005);
+      expect(fromBar(held, side.thumb[1], centre) - radius).toBeLessThan(0.03);
+      expect(-vec.dot(vec.sub(tip, centre), bar({})[j].hold.axis)).toBeGreaterThan(-0.008);
+      expect(fromBar(open, side.fingers[2], centre)).toBeGreaterThan(0.07);
+    });
+  });
+
+  it('bends the wrist to cross a tilted handle, and tilts it in the fist past that', () => {
+    // How far (degrees) the handle in each fist lies off a bar turned by `degrees` about y.
+    const tilted = (degrees) => {
+      const a = (degrees * Math.PI) / 180,
+        axis = (j) => [(j === 0 ? -1 : 1) * Math.cos(a), 0, Math.sin(a)],
+        handles = [];
+      poseArms(
+        rig,
+        mesh,
+        bar({}).map((t, j) => ({ ...t, hold: { ...t.hold, axis: axis(j) } })),
+        [],
+        handles,
+      );
+      expect(handles).toHaveLength(2);
+      return handles.map((h, j) => (Math.acos(Math.min(1, vec.dot(h, axis(j)))) * 180) / Math.PI);
+    };
+    // Here the forearms point in and forward, so even a straight bar needs the wrists bent about
+    // 30 degrees; within that the handle lies where it was asked.
+    for (const off of [...tilted(0), ...tilted(-20)]) expect(off).toBeLessThan(3);
+    // Turned towards the forearm line it needs more than a wrist can bend: it tilts in the fist.
+    for (const off of tilted(40)) expect(off).toBeGreaterThan(15);
+  });
+
+  it('keeps the fist steady while a cord swings across the forearm', () => {
+    // A SkiErg-like cord swinging from ahead and below to straight up passes the forearm line.
+    let last = null,
+      worst = 0;
+    for (let degrees = -60; degrees <= 90; degrees += 2) {
+      const a = (degrees * Math.PI) / 180,
+        bones = poseArms(
+          rig,
+          mesh,
+          [-1, 1].map((x, j) => ({
+            ...bar(null)[j],
+            palm: [x, 0, 0],
+            hold: { ...bar({})[j].hold, axis: [0, Math.sin(a), Math.cos(a)], free: true },
+          })),
+        );
+      if (last)
+        for (const side of rig.sides)
+          worst = Math.max(worst, turnBetween(last, bones, side.ids[2]));
+      last = bones;
+    }
+    expect(worst).toBeLessThan(4);
+  });
+
+  it.each([0.175, 0.3])('never bends a finger joint back past rest round a %s m ball', (radius) => {
+    const ball = (hold) =>
+        bar(null).map((t) => ({
+          ...t,
+          hold: hold && { point: [0, 1.1, 0.42], radius, sphere: true },
+        })),
+      held = poseArms(rig, mesh, ball(true)),
+      open = poseArms(rig, mesh, ball(false));
+    rig.sides.forEach((side) => {
+      const [, middle, last] = side.fingers.map(restHead),
+        // Each finger bone with the point at its far end, and the bone (or hand) it hangs from.
+        bones = [
+          [side.ids[2], side.fingers[0], middle],
+          [side.fingers[0], side.fingers[1], last],
+          [side.fingers[1], side.fingers[2], vec.add(last, vec.scale(vec.sub(last, middle), 0.6))],
+        ];
+      // How far a bone's far end comes out in front of the palm, seen from the bone it hangs from
+      // (carried back to that bone's rest place): this grows as the joint closes.
+      const closed = (posed, [parent, child, end]) =>
+        vec.dot(
+          jointAt(
+            multiply(
+              invert(posed.subarray(parent * 16, parent * 16 + 16)),
+              posed.subarray(child * 16, child * 16 + 16),
+            ),
+            0,
+            end,
+          ),
+          side.palm,
+        );
+      for (const bone of bones)
+        expect(closed(held, bone)).toBeGreaterThan(closed(open, bone) - 0.0005);
     });
   });
 });

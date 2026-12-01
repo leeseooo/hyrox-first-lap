@@ -1,4 +1,4 @@
-"""Build the station props (SkiErg, rower, sled, sandbag, wall ball, target) as textured GLBs.
+"""Build the station props (SkiErg, rower, sled, kettlebell, sandbag, wall ball, target) as GLBs.
 
 Textures: ambientCG CC0 1K JPG sets (no login), unpacked as <textures>/<AssetId>/<AssetId>_1K-JPG_Color.jpg.
   https://ambientcg.com/get?file=<AssetId>_1K-JPG.zip

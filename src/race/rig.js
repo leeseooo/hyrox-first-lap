@@ -295,28 +295,50 @@ const WRIST_BEND = 0.6;
 // the finger bones (read off real hands; the decimated mesh is too coarse to measure them).
 const SKIN = { knuckle: 0.016, palm: 0.02, pad: 0.009 };
 
-// Where the hand points and which way the palm faces, for a forearm direction and target t.
-function handFrame(forearm, t) {
-  const hold = t.hold;
+const smoothstep = (x, lo, hi) => {
+  const q = clamp((x - lo) / (hi - lo), 0, 1);
+  return q * q * (3 - 2 * q);
+};
+
+// Where the hand points and which way the palm faces, for a forearm direction and target t. For a
+// handle, also the line it actually takes through the fist (its axis end out by the thumb).
+function handFrame(side, forearm, t) {
+  const hold = t.hold,
+    preferred = across0(t.palm, forearm) || across0([0, 1, 0], forearm) || [1, 0, 0];
   if (hold?.sphere) {
     // Palm pressed onto the ball, facing its centre.
     const facing = normalize(sub(hold.point, t.hand));
-    return { axis: forearm, palm: across0(facing, forearm) || across0(t.palm, forearm) };
+    return { axis: forearm, palm: across0(facing, forearm) || preferred, handle: null };
   }
-  if (!hold) return { axis: forearm, palm: across0(t.palm, forearm) || [0, 1, 0] };
-  // A handle runs across the palm: the hand turns off the forearm (within what a wrist can do)
-  // until it crosses the handle, and the palm faces the side t.palm asks for.
+  if (!hold) return { axis: forearm, palm: preferred, handle: null };
+  // A fixed handle turns the hand: first the forearm rolls the palm round to face across it, thumb
+  // towards its axis end. A handle running nearly along the forearm says little about which way
+  // the palm should face, so the roll fades out there and the pose's palm holds. A handle on a
+  // cord or rope (free) sits in the fist however the pose turns the hand and only tilts after the
+  // cord: its cord sweeps across the forearm line every stroke, and following it turned the hand
+  // over between frames.
   const d = normalize(hold.axis),
-    ideal = across0(forearm, d);
-  let axis = forearm;
-  if (ideal) {
-    const bend = Math.acos(clamp(dot(forearm, ideal), -1, 1)),
-      turn = cross(forearm, ideal);
-    if (length(turn) > 1e-6) axis = rotate(axisAngle(turn, Math.min(bend, WRIST_BEND)), forearm);
-  }
-  let palm = across0(cross(d, axis), axis) || across0(t.palm, axis);
-  if (dot(palm, t.palm) < 0) palm = scale(palm, -1);
-  return { axis, palm };
+    off = sub(d, scale(forearm, dot(d, forearm))),
+    lean = length(off),
+    rolled = lean > 1e-6 ? cross(scale(off, side.thumbSide / lean), forearm) : preferred,
+    roll = hold.free ? 0 : signedAngle(preferred, rolled, forearm) * smoothstep(lean, 0.15, 0.45),
+    palm = rotate(axisAngle(forearm, roll), preferred),
+    across = cross(forearm, palm),
+    // Then the wrist bends sideways (about the palm normal) until the handle crosses the hand, at
+    // most WRIST_BEND; past that the handle tilts in the fist instead.
+    bend = hold.free
+      ? side.thumbSide * WRIST_BEND * dot(d, forearm)
+      : clamp(
+          Math.atan2(side.thumbSide * dot(d, forearm), side.thumbSide * dot(d, across)),
+          -WRIST_BEND,
+          WRIST_BEND,
+        ),
+    axis = sub(scale(forearm, Math.cos(bend)), scale(across, Math.sin(bend))),
+    handle = scale(
+      add(scale(across, Math.cos(bend)), scale(forearm, Math.sin(bend))),
+      side.thumbSide,
+    );
+  return { axis, palm, handle };
 }
 
 // From the wrist to the held point (handle axis or ball centre) in a posed hand frame.
@@ -363,11 +385,15 @@ function wrapAngles(side, hold) {
 }
 
 // targets[j] = { shoulder, elbow (pole hint), hand (palm centre), palm (normal), grip 0..1,
-//   hold? { point, axis, radius } for a handle or { point, radius, sphere: true } for a ball }
-// in model space. A hold overrides hand: the hand closes round the handle wherever it is.
+//   hold? { point, axis, radius, free? } for a handle or { point, radius, sphere: true } for a ball }
+// in model space. A hold overrides hand: the hand closes round the handle wherever it is. A
+// handle's axis points to the end that sticks out by the thumb (where a SkiErg cord leaves);
+// free marks one on a cord or rope, which lies however the hand holds it (see handFrame).
 // `reached` (optional) receives where the hold point (or palm without one) actually ended up:
-// short of the target when the arm cannot stretch that far.
-export function poseArms(rig, mesh, targets, reached = []) {
+// short of the target when the arm cannot stretch that far. `handles` (optional) receives the
+// line each handle actually takes through the fist, which tilts off its axis when the wrist
+// cannot bend far enough (null for a ball or an empty hand).
+export function poseArms(rig, mesh, targets, reached = [], handles = []) {
   const posed = rig.globals.slice();
   rig.sides.forEach((side, j) => {
     const t = targets[j],
@@ -376,14 +402,15 @@ export function poseArms(rig, mesh, targets, reached = []) {
       held = { ...t, hold },
       [armJoint, foreJoint, handJoint] = side.ids.map((id) => mesh.skin.joints[id]);
     // Where the wrist must go depends on how the hand turns, which depends on where the elbow
-    // lands; a few rounds settle all three.
+    // lands; a few rounds settle all three. Each round moves only halfway to the new forearm: a
+    // palm pressed on a ball turns with the forearm, and full steps swung between two poses.
     let forearm = normalize(sub(goal, t.elbow)),
       frame,
       offset,
       elbow,
       wrist;
     for (let k = 0; k < 5; k++) {
-      frame = handFrame(forearm, held);
+      frame = handFrame(side, forearm, held);
       offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
       ({ elbow, wrist } = solveTwoBone(
         t.shoulder,
@@ -392,10 +419,11 @@ export function poseArms(rig, mesh, targets, reached = []) {
         side.upper,
         side.lower,
       ));
-      forearm = normalize(sub(wrist, elbow));
+      forearm = normalize(add(forearm, normalize(sub(wrist, elbow))));
     }
-    frame = handFrame(forearm, held);
+    frame = handFrame(side, forearm, held);
     offset = hold ? holdOffset(side, frame, hold) : scale(frame.axis, side.reach);
+    handles[j] = frame.handle;
     const alignHand = fromTo(side.handAxis, frame.axis),
       twist = signedAngle(rotate(alignHand, side.palm), frame.palm, frame.axis);
     // Half the wrist twist goes into the forearm so the skin does not wring at the wrist.
