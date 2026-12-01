@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note": "PBR 값 표준. color 는 sRGB 16진수, 나머지는 0~1. 모든 에셋과 렌더러가 이 이름을 가져다 쓴다.",
+  "materials": {
+    "steel_black": { "color": "#1c1d1f", "metalness": 0.65, "roughness": 0.42, "use": "슬레드 프레임, 스키에르그와 로잉머신 본체, 리그, 트러스" },
+    "steel_chrome": { "color": "#c9ccd0", "metalness": 1.0, "roughness": 0.2, "use": "원판 꽂이, 볼트, 로잉 레일" },
+    "paint_yellow": { "color": "#e6d200", "metalness": 0.1, "roughness": 0.45, "use": "슬레드 포인트, 사인, 토템, 레인 그래픽" },
+    "rubber_black": { "color": "#131314", "metalness": 0.0, "roughness": 0.85, "use": "손잡이 기둥, 바닥 매트, 로프 보호대" },
+    "turf_black": { "color": "#0f1011", "metalness": 0.0, "roughness": 0.95, "use": "레인 바닥 터프" },
+    "turf_yellow": { "color": "#cdb900", "metalness": 0.0, "roughness": 0.9, "use": "레인 바닥 노랑 터프" },
+    "concrete_floor": { "color": "#242527", "metalness": 0.0, "roughness": 0.7, "use": "달리기 코스와 홀 바닥" },
+    "plastic_monitor": { "color": "#0c0c0d", "metalness": 0.0, "roughness": 0.35, "use": "PM5 모니터, 전광판 테두리" },
+    "nylon_white": { "color": "#d9d9d6", "metalness": 0.0, "roughness": 0.95, "use": "샌드백 10 kg" },
+    "nylon_grey": { "color": "#76787a", "metalness": 0.0, "roughness": 0.95, "use": "샌드백 20 kg" },
+    "nylon_black": { "color": "#1d1e20", "metalness": 0.0, "roughness": 0.95, "use": "샌드백 30 kg" },
+    "urethane_white": { "color": "#d6d6d2", "metalness": 0.0, "roughness": 0.55, "use": "케틀벨 16 kg, 월볼 4 kg" },
+    "urethane_grey": { "color": "#74777a", "metalness": 0.0, "roughness": 0.55, "use": "케틀벨 24 kg, 월볼 6 kg" },
+    "urethane_black": { "color": "#1a1b1d", "metalness": 0.0, "roughness": 0.55, "use": "케틀벨 32 kg, 월볼 9 kg" },
+    "skin_medium": { "color": "#c08865", "metalness": 0.0, "roughness": 0.55, "use": "팔과 손 기본 피부" },
+    "led_white": { "color": "#ffffff", "metalness": 0.0, "roughness": 0.4, "emissive": "#ffffff", "emissiveIntensity": 2.0, "use": "조명 리그, 전광판" }
+  }
+}
