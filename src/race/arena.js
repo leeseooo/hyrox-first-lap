@@ -1,6 +1,8 @@
 // Perspective 3D geometry with flat-lit faces, edges and point landmarks in a dark arena.
 import { strainCamera } from './strain.js';
 import { AthleteArms } from './athlete.js';
+import { Props, place } from './props.js';
+import { vec } from './rig.js';
 import { BACKGROUND, DOTS, FOG, LIGHT, PAINT } from './palette.js';
 
 const vertex = `attribute vec3 position;attribute vec3 tint;uniform mat4 matrix;uniform mat4 model;uniform float pointSize;varying vec3 world;varying vec3 color;void main(){vec4 w=model*vec4(position,1.);world=w.xyz;color=tint;gl_Position=matrix*w;gl_PointSize=pointSize;}`;
@@ -248,6 +250,17 @@ export function participantPose(s) {
 }
 
 const workoutDurations = [12, 11, 11, 14, 12, 10, 12, 15];
+// The baked prop each station draws (burpee broad jumps need none).
+const STATION_PROPS = [
+  'skierg',
+  'sled',
+  'sled',
+  null,
+  'rower',
+  'kettlebell',
+  'sandbag',
+  'wallball',
+];
 export function workerPose(s) {
   const half = workoutDurations[Math.floor(s.phase / 2)] / 2;
   const workTime =
@@ -697,6 +710,12 @@ export class ArenaRenderer {
     const light = LIGHT.direction.map((v) => v / length);
     gl.uniform3fv(this.u.light, light);
     this.arms = new AthleteArms(gl, { fogColor: BACKGROUND, fog: FOG, light });
+    this.props = new Props(gl, { fogColor: BACKGROUND, fog: FOG, light });
+    // The textured station props stream in; the drawn equipment stands in until they arrive.
+    this.props.load(undefined, () => {
+      this.clearEquipment();
+      this.buildWorld();
+    });
     gl.uniform3fv(this.u.tones, LIGHT.tones);
     this.paint = PAINT.floor;
     this.meshes = {};
@@ -821,6 +840,8 @@ export class ArenaRenderer {
   equipment(type, x, z) {
     const add = (dx, y, dz, sx, sy, sz, mesh = 'cube', rx = 0) =>
       this.add(x + dx, y, z + dz, sx, sy, sz, mesh, rx);
+    if ((type === 0 && this.props.ready('skierg')) || (type === 4 && this.props.ready('rower')))
+      return;
     if (type === 0) {
       this.paint = PAINT.rubber;
       add(0, 0.06, 0, 1.25, 0.1, 1.25);
@@ -868,10 +889,12 @@ export class ArenaRenderer {
           : [[0, this.profile?.targetHeight || 3]];
       for (const [dx, h] of targets) {
         const size = this.profile?.id === 'mixed-doubles' ? 0.26 : 0.75;
-        this.paint = PAINT.sign;
-        add(dx, h, -0.66, size, size, 0.04);
-        this.paint = PAINT.rubber;
-        add(dx, h, -0.63, size * 0.4, size * 0.4, 0.025);
+        if (!this.props.ready('target')) {
+          this.paint = PAINT.sign;
+          add(dx, h, -0.66, size, size, 0.04);
+          this.paint = PAINT.rubber;
+          add(dx, h, -0.63, size * 0.4, size * 0.4, 0.025);
+        }
         this.paint = PAINT.weight;
         this.label(h.toFixed(2) + ' M', x + dx + 1.1, h - 0.05, z - 0.62, 0.13);
       }
@@ -1190,19 +1213,26 @@ export class ArenaRenderer {
     this.paint = PAINT.kit;
     this.drawLabel('TEAM', pose.root[0], y + 0.3, pose.root[2], 0.13, 'teammate-label');
   }
-  drawStation(j, eq, s, active) {
+  // Hands holding the equipment: where the modelled arms reached, or the pose targets.
+  heldHands(eq, reached) {
+    return [0, 1].map((k) => reached?.[k] || this.worldPoint(eq, eq.hands[k]));
+  }
+  drawStation(j, eq, s, active, reached = null) {
     const i = j,
+      held = this.heldHands(eq, reached),
       profile = s.profile || this.profile,
-      t = s.phaseTime;
+      t = s.phaseTime,
+      // With the textured prop loaded only the numbers are drawn here; stationProps does the rest.
+      real = this.props.ready(STATION_PROPS[j]);
     const [x, z] = layout[j];
     if (j === 1 || j === 2) {
       const load = j === 1 ? profile?.push : profile?.pull;
-      this.sled(x, eq.sledZ, load);
+      if (!real) this.sled(x, eq.sledZ, load);
       this.paint = PAINT.sled;
       this.drawLabel(`${load || 152} KG`, x, 0.29, eq.sledZ + 0.68, 0.14, `sled-${j}`);
     }
-    if (j === 2) {
-      const hand = this.worldPoint(eq, eq.hands[0]);
+    if (j === 2 && !real) {
+      const hand = held[0];
       this.rope([x, 0.16, eq.sledZ + 0.65], [hand[0], hand[1] - 0.03, hand[2]]);
       this.paint = PAINT.rope;
       for (let k = 0; k < 10; k++) {
@@ -1215,13 +1245,21 @@ export class ArenaRenderer {
         );
       }
     }
+    const counter = (fallback) =>
+      real
+        ? vec.add(
+            this.propOrigin(j),
+            vec.add(this.props.anchor(STATION_PROPS[j], 'counter'), [0, 0, 0.012]),
+          )
+        : fallback;
     if (j === 0) {
-      for (const side of [-1, 1]) {
-        const hand = this.worldPoint(eq, eq.hands[side === -1 ? 0 : 1]);
-        this.rope([x + side * 0.48, 2.95, z + 2.07], hand);
-        this.paint = PAINT.rubber;
-        this.box(...hand, 0.19, 0.04, 0.07);
-      }
+      if (!real)
+        for (const side of [-1, 1]) {
+          const hand = held[side === -1 ? 0 : 1];
+          this.rope([x + side * 0.48, 2.95, z + 2.07], hand);
+          this.paint = PAINT.rubber;
+          this.box(...hand, 0.19, 0.04, 0.07);
+        }
       this.paint = PAINT.rubber;
       this.drawLabel(
         active && i === 0
@@ -1229,37 +1267,48 @@ export class ArenaRenderer {
           : this.settled.has(j)
             ? '1000'
             : '0000',
-        x,
-        1.52,
-        z + 2.155,
+        ...counter([x, 1.52, z + 2.155]),
         0.07,
         'ski-counter',
       );
     }
     if (j === 4) {
-      const h = eq.hands[0],
-        hp = this.worldPoint(eq, [0, h[1], h[2]]);
-      this.paint = PAINT.metal;
-      this.box(...hp, 0.55, 0.055, 0.07);
-      this.rope([x, 0.55, z - 0.25], hp);
-      this.paint = PAINT.rubber;
-      this.box(x, 0.49, eq.root[2] + 0.12, 0.52, 0.11, 0.42);
+      if (!real) {
+        const h = eq.hands[0],
+          hp = this.worldPoint(eq, [0, h[1], h[2]]);
+        this.paint = PAINT.metal;
+        this.box(...hp, 0.55, 0.055, 0.07);
+        this.rope([x, 0.55, z - 0.25], hp);
+        this.paint = PAINT.rubber;
+        this.box(x, 0.49, eq.root[2] + 0.12, 0.52, 0.11, 0.42);
+      }
       this.drawLabel(
         active && i === 4
           ? String(Math.floor(s.progress * 1000)).padStart(4, '0')
           : this.settled.has(j)
             ? '1000'
             : '0000',
-        x,
-        1.15,
-        z - 0.24,
+        ...counter([x, 1.15, z - 0.24]),
         0.068,
         'row-counter',
       );
     }
     if (j === 5)
       for (const side of [-1, 1]) {
-        const h = this.worldPoint(eq, eq.hands[side === -1 ? 0 : 1]);
+        const h = held[side === -1 ? 0 : 1].slice(),
+          scale = profile?.carry === 16 ? 0.88 : 1;
+        if (real) {
+          if (!active) h[1] = 0.325 * scale;
+          this.drawLabel(
+            `${profile?.carry || 24}`,
+            h[0],
+            h[1] - 0.21 * scale,
+            h[2] + 0.115 * scale,
+            0.07,
+            `kb-${side}`,
+          );
+          continue;
+        }
         if (!(active && i === j)) h[1] = 0.48;
         this.kettlebell(...h, profile?.carry);
         this.drawLabel(
@@ -1272,29 +1321,164 @@ export class ArenaRenderer {
         );
       }
     if (j === 6) {
-      const top = active && i === j ? eq.shoulderY + 0.19 : 0.35;
-      this.paint = PAINT.weight;
-      this.rod(
-        this.worldPoint(eq, [-0.57, top, 0.06]),
-        this.worldPoint(eq, [0.57, top, 0.06]),
-        profile?.bag === 10 ? 0.27 : 0.34,
-      );
-      const label = this.worldPoint(eq, [0, top - 0.03, 0.24]);
-      this.drawLabel(`${profile?.bag || 20} KG`, ...label, 0.12, 'bag-load');
+      if (real) {
+        const centre = this.sandbagCentre(eq, profile, active);
+        this.drawLabel(
+          `${profile?.bag || 20} KG`,
+          ...this.worldPoint({ ...eq, root: centre }, [0, 0, 0.16]).map((v, k) =>
+            k === 1 ? centre[1] : v,
+          ),
+          0.1,
+          'bag-load',
+        );
+      } else {
+        const top = active && i === j ? eq.shoulderY + 0.19 : 0.35;
+        this.paint = PAINT.weight;
+        this.rod(
+          this.worldPoint(eq, [-0.57, top, 0.06]),
+          this.worldPoint(eq, [0.57, top, 0.06]),
+          profile?.bag === 10 ? 0.27 : 0.34,
+        );
+        const label = this.worldPoint(eq, [0, top - 0.03, 0.24]);
+        this.drawLabel(`${profile?.bag || 20} KG`, ...label, 0.12, 'bag-load');
+      }
     }
     if (j === 7) {
       this.paint = PAINT.weight;
-      this.box(...eq.ball, 0.4, 0.4, 0.4, 'sphere', active && i === 7 ? t * 0.35 : 0);
+      if (!real) this.box(...eq.ball, 0.4, 0.4, 0.4, 'sphere', active && i === 7 ? t * 0.35 : 0);
       this.drawLabel(
         `${profile?.ball || 6}`,
         eq.ball[0],
         eq.ball[1] - 0.045,
-        eq.ball[2] + 0.205,
+        eq.ball[2] + (real ? 0.18 : 0.205),
         0.09,
         'ball-load',
       );
     }
   }
+  // Where a station's baked prop stands: the model origin in the arena.
+  propOrigin(j) {
+    const [x, z] = layout[j];
+    return j === 0 ? [x, 0, z + 1.93] : j === 4 ? [x, 0, z + 1] : [x, 0, z];
+  }
+  // The sandbag rests across the upper back, just behind the head; on the floor when idle.
+  sandbagCentre(eq, profile, active) {
+    const scale = profile?.bag === 10 ? 0.85 : 1;
+    return active
+      ? this.worldPoint(eq, [0, eq.shoulderY + 0.15, 0.16])
+      : this.worldPoint(eq, [0, 0.15 * scale, 0.06]);
+  }
+  // The textured prop parts of one station as [prop, part, model matrix], posed like drawStation.
+  stationProps(j, eq, s, active, reached = null) {
+    const props = this.props,
+      held = this.heldHands(eq, reached),
+      name = STATION_PROPS[j],
+      items = [];
+    if (!props.ready(name)) return items;
+    const profile = s.profile || this.profile,
+      t = s.phaseTime,
+      [x, z] = layout[j],
+      right = [Math.cos(eq.yaw), 0, -Math.sin(eq.yaw)],
+      anchor = (node, origin) => vec.add(origin, props.anchor(name, node)),
+      apply = (m, p) =>
+        [0, 1, 2].map((r) => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+    if (j === 0) {
+      const origin = this.propOrigin(0);
+      items.push([name, 'frame', place.at(origin)]);
+      ['pulley_L', 'pulley_R'].forEach((node, k) => {
+        const pulley = anchor(node, origin),
+          // Idle handles hang just under their pulleys.
+          hand = active ? held[k] : vec.add(pulley, [0, -0.42, 0.03]),
+          handle = place.frame(hand, right, vec.sub(pulley, hand)),
+          top = apply(handle, props.anchor(name, 'handle.cord'));
+        items.push([name, 'handle', handle], [name, 'cord', place.between(top, pulley)]);
+      });
+    }
+    if (j === 1 || j === 2) {
+      const load = j === 1 ? profile?.push : profile?.pull,
+        origin = [x, 0, eq.sledZ],
+        base = anchor('plates', origin);
+      items.push([name, 'sled', place.at(origin)]);
+      for (let k = 0; k < (load <= 102 ? 2 : 3); k++)
+        items.push([name, 'plate', place.at(vec.add(base, [0, k * 0.062, 0]), k * 0.7)]);
+      if (j === 2) {
+        const hand = held[0],
+          from = anchor('rope_eye', origin),
+          to = [hand[0], hand[1] - 0.03, hand[2]],
+          point = (q) => {
+            const p = from.map((v, k) => v + (to[k] - v) * q);
+            p[1] -= Math.sin(q * Math.PI) * 0.12;
+            return p;
+          };
+        for (let k = 0; k < 12; k++)
+          items.push([name, 'rope', place.between(point(k / 12), point((k + 1) / 12))]);
+        // The pulled-in rope piles up behind the athlete.
+        for (let k = 0; k < 10; k++) {
+          const a = k * Math.PI * 0.48,
+            b = (k + 1) * Math.PI * 0.48;
+          items.push([
+            name,
+            'rope',
+            place.between(
+              [x + Math.cos(a) * 0.32, 0.02, 16.9 + Math.sin(a) * 0.32],
+              [x + Math.cos(b) * 0.32, 0.02, 16.9 + Math.sin(b) * 0.32],
+            ),
+          ]);
+        }
+      }
+    }
+    if (j === 4) {
+      const origin = this.propOrigin(4),
+        exit = anchor('chain_exit', origin),
+        // Idle, the handle rests on its hook by the flywheel.
+        grip = active
+          ? reached
+            ? vec.scale(vec.add(held[0], held[1]), 0.5)
+            : this.worldPoint(eq, [0, eq.hands[0][1], eq.hands[0][2]])
+          : vec.add(exit, [0, 0.02, 0.07]),
+        handle = place.frame(grip, right, [0, 1, 0]);
+      items.push(
+        [name, 'frame', place.at(origin)],
+        [name, 'seat', place.at([x, 0.46, eq.root[2] + 0.12])],
+        [name, 'handle', handle],
+        [name, 'chain', place.between(exit, apply(handle, props.anchor(name, 'handle.chain')))],
+      );
+    }
+    if (j === 5) {
+      const scale = profile?.carry === 16 ? 0.88 : 1;
+      for (let k = 0; k < 2; k++) {
+        const h = held[k].slice();
+        if (!active) h[1] = 0.325 * scale;
+        // The handle runs front to back in a farmer's grip.
+        items.push([name, 'kettlebell', place.at(h, eq.yaw + Math.PI / 2, scale)]);
+      }
+    }
+    if (j === 6)
+      items.push([
+        name,
+        'sandbag',
+        place.at(this.sandbagCentre(eq, profile, active), eq.yaw, profile?.bag === 10 ? 0.85 : 1),
+      ]);
+    if (j === 7) {
+      const spin = active ? t * 3 : 0,
+        c = Math.cos(spin),
+        sn = Math.sin(spin),
+        k = profile?.ball === 4 ? 0.94 : 1;
+      items.push([
+        name,
+        'ball',
+        new Float32Array([k, 0, 0, 0, 0, c * k, sn * k, 0, 0, -sn * k, c * k, 0, ...eq.ball, 1]),
+      ]);
+      if (props.ready('target')) {
+        const mixed = this.profile?.id === 'mixed-doubles',
+          heights = mixed ? [3, 2.7] : [this.profile?.targetHeight || 3];
+        for (const h of heights)
+          items.push(['target', 'target', place.at([x, h, z - 0.64], 0, mixed ? 0.55 : 1)]);
+      }
+    }
+    return items;
+  }
+
   render(s) {
     const gl = this.gl,
       pose = participantPose(s),
@@ -1332,11 +1516,10 @@ export class ArenaRenderer {
         ['workout', 'partner', 'handoff'].includes(s.mode) || (!s.mode && s.phase % 2 === 1),
       worker = active ? workerPose(s) : null,
       profile = s.profile || this.profile;
+    const propItems = [];
     for (let j = 0; j < 8; j++) {
-      if (active && i === j) {
-        this.drawStation(j, worker, s, true);
-        continue;
-      }
+      // The worked station is drawn after the arms, which decide where the hands are.
+      if (active && i === j) continue;
       if (!this.idlePoses.has(j))
         this.idlePoses.set(
           j,
@@ -1350,6 +1533,7 @@ export class ArenaRenderer {
         this.stationBatches.set(j, cache);
       }
       this.drawBatch(cache.batch);
+      propItems.push(...this.stationProps(j, eq, s, false));
     }
 
     if (s.route && pose.travel) {
@@ -1421,8 +1605,26 @@ export class ArenaRenderer {
         profile.partnerSex,
       );
     }
-    if (!this.playerArms(pose, vp, profile)) this.hands(pose);
+    const armed = this.playerArms(pose, vp, profile);
+    if (!armed) this.hands(pose);
     gl.useProgram(this.program);
+    if (active) {
+      // When the player is the one working, the equipment sits in the hands the arms reached.
+      const own = [0, 1].every(
+          (k) =>
+            vec.length(
+              vec.sub(
+                this.worldPoint(pose, pose.hands[k]),
+                this.worldPoint(worker, worker.hands[k]),
+              ),
+            ) < 0.01,
+        ),
+        reached = armed && own ? this.arms.reached : null;
+      this.drawStation(i, worker, s, true, reached);
+      propItems.push(...this.stationProps(i, worker, s, true, reached));
+    }
+    const eye = [pose.eye[0], pose.eye[1] + strain.bob, pose.eye[2]];
+    if (this.props.draw(vp, eye, propItems)) gl.useProgram(this.program);
   }
   // Draws the modelled arms; returns false while they load so the drawn arms stand in.
   playerArms(pose, vp, profile) {
