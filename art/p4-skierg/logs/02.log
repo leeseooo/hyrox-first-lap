@@ -1,0 +1,21 @@
+00:00.754  blend            | Read blend: "/Users/zero/orca/hyrox-first-lap/art/p4-skierg/skierg.blend"
+/Users/zero/orca/hyrox-first-lap/art/p4-skierg/02_uv_bake.py:95: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+DENSITY frame min 203 median 266 max 321 px/m
+DENSITY handle min 235 median 270 max 290 px/m
+DENSITY cord min 234 median 234 max 331 px/m
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+COVERAGE 70.1% of the atlas
+Info: Saved as "skierg.blend"
+BAKED
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit
