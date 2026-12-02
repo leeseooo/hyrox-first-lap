@@ -42,6 +42,7 @@ import { Labels } from './labels.js';
 import { Boards } from './boards.js';
 import { Crowd } from './crowd.js';
 import { People } from './people.js';
+import { prepareObjects } from './prepare.js';
 import { Roxzone } from './roxzone.js';
 
 // Library entries become MeshStandardMaterial so every asset shares one set of values.
@@ -94,15 +95,16 @@ export class ThreeRenderer {
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
     this.people = new People(this.scene, () => (this.dirty = true), this.assets);
-    this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true));
-    this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true));
+    const prepare = (objects) => prepareObjects(this.renderer, this.camera, this.scene, objects);
+    this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true), prepare);
+    this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.labels = new Labels(this.scene);
     this.signs = new Labels(this.scene);
     this.arms = new ThreeArms(this.scene, this.assets, () => (this.dirty = true));
     this.route = new RouteRibbon(this.scene, library.materials.paint_yellow.color);
     this.confetti = new Confetti(this.scene, library.materials.paint_yellow.color);
     this.signs.show('out', 'OUT', [-40, 1.6, 23], 0.35, '#d8d8d4');
-    this.roxzone = new Roxzone(this.scene, hall, () => (this.dirty = true), this.signs);
+    this.roxzone = new Roxzone(this.scene, hall, () => (this.dirty = true), this.signs, prepare);
     this.assets.loadProps().then(() => this.propsLoaded());
 
     this.resizeObserver = new ResizeObserver(() => this.resize());

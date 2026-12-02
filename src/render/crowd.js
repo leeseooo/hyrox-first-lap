@@ -18,6 +18,7 @@ import {
   Sphere,
   Vector3,
 } from 'three';
+import { noPrepare } from './prepare.js';
 import { tintFor } from './skin.js';
 
 // Where the stands stand (shared with boards.js): two blocks mirrored about the finish straight.
@@ -286,10 +287,12 @@ function prepare(geometry) {
 }
 
 export class Crowd {
-  constructor(scene, assets, onChange = () => {}) {
+  // `prepare(objects)` compiles the shaders of built, not yet added objects off the first frame.
+  constructor(scene, assets, onChange = () => {}, prepare = noPrepare) {
     this.scene = scene;
     this.assets = assets;
     this.onChange = onChange;
+    this.prepare = prepare;
     this.figures = crowdLayout();
     this.meshes = null;
     this.cheer = 0.3;
@@ -336,9 +339,12 @@ export class Crowd {
       mesh.frustumCulled = false;
       mesh.count = 0;
       mesh.visible = false;
-      this.scene.add(mesh);
       meshes.set(`${sex}/${lod}`, mesh);
     });
+    // Hidden meshes are skipped by the shader precompile only when they are not in the scene; they
+    // join the scene once their programs are linked.
+    await this.prepare([...meshes.values()]);
+    for (const mesh of meshes.values()) this.scene.add(mesh);
     this.materials = [...materials.values()];
     this.meshes = meshes;
     this.onChange();

@@ -25,6 +25,7 @@ import {
   Euler,
 } from 'three';
 import { STAND } from './crowd.js';
+import { noPrepare } from './prepare.js';
 
 const LOAD_AFTER = 1500;
 const LED_SIZE = [192, 72];
@@ -339,10 +340,11 @@ function placed(geometry, material, items, { shadow = false, receive = true } = 
 }
 
 export class Boards {
-  constructor(scene, assets, onChange = () => {}) {
+  constructor(scene, assets, onChange = () => {}, prepare = noPrepare) {
     this.scene = scene;
     this.assets = assets;
     this.onChange = onChange;
+    this.prepare = prepare;
     this.layout = boardsLayout();
     this.group = null;
     this.timer = 0;
@@ -360,6 +362,9 @@ export class Boards {
       return;
     }
     this.build(gltf.scene);
+    // the group joins the scene only once its shaders are linked and its textures are on the GPU
+    await this.prepare([this.group]);
+    this.scene.add(this.group);
     this.onChange();
   }
   build(root) {
@@ -454,11 +459,10 @@ export class Boards {
     this.screenBox = box.clone();
     this.screen = screen;
     this.group = group;
-    this.scene.add(group);
   }
   // Moves the face clock on and keeps the screen alive while it is in view.
   update(camera, now = performance.now() / 1000) {
-    if (!this.group) return;
+    if (!this.group?.parent) return;
     const t = this.freeze ?? now;
     this.adMaterial.uniformsRef.uTime.value = t;
     camera.updateMatrixWorld();

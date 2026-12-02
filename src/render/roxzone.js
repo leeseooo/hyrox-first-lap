@@ -16,6 +16,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { layout } from '../race/pose.js';
 import { createLoader, nodeName } from './assets.js';
+import { noPrepare } from './prepare.js';
 
 export const ROXZONE_KIT = '/models/roxzone/roxzone_kit.glb';
 
@@ -195,8 +196,9 @@ export function buildZone(kit) {
 
 export class Roxzone {
   // `hall` is the group buildHall returns, `signs` the Labels that carries the old OUT text.
-  constructor(scene, hall, onChange = () => {}, signs = null) {
+  constructor(scene, hall, onChange = () => {}, signs = null, prepare = noPrepare) {
     this.scene = scene;
+    this.prepare = prepare;
     this.hall = hall;
     this.onChange = onChange;
     this.signs = signs;
@@ -209,6 +211,7 @@ export class Roxzone {
     try {
       const kit = readKit(await createLoader().loadAsync(ROXZONE_KIT));
       this.meshes = buildZone(kit);
+      await this.prepare(this.meshes);
       this.meshes.forEach((mesh) => this.scene.add(mesh));
       // the old finish goes once the hall itself is on screen
       const settle = () => {
