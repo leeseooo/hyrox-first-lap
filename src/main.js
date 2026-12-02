@@ -97,18 +97,30 @@ stations.forEach((s, i) => {
   b.addEventListener('click', () => selectPhase(i * 2));
   nav.append(b);
 });
-// ?art=v2 swaps in the three.js renderer; the default stays on the original one.
-let Renderer = ArenaRenderer;
-if (new URLSearchParams(location.search).get('art') === 'v2')
-  ({ ThreeRenderer: Renderer } = await import('./render/three-renderer.js'));
-let renderer;
-try {
-  renderer = new Renderer($('scene'));
-} catch (error) {
-  $('calloutTitle').textContent = tr('This browser could not open the 3D arena.');
-  $('calloutText').textContent = tr('Please try a browser with WebGL enabled.');
-  $('hold').disabled = true;
-  console.error(error);
+// The three.js renderer is the default. ?art=v1 forces the original one, and the original one
+// also takes over when the new one cannot start (no WebGL2, failed asset setup).
+const forceV1 = new URLSearchParams(location.search).get('art') === 'v1';
+let renderer,
+  Renderer = ArenaRenderer;
+if (!forceV1) {
+  try {
+    const { ThreeRenderer } = await import('./render/three-renderer.js');
+    renderer = new ThreeRenderer($('scene'));
+    Renderer = ThreeRenderer;
+  } catch (error) {
+    console.warn('three.js renderer unavailable, using the original one', error);
+    renderer = undefined;
+  }
+}
+if (!renderer) {
+  try {
+    renderer = new ArenaRenderer($('scene'));
+  } catch (error) {
+    $('calloutTitle').textContent = tr('This browser could not open the 3D arena.');
+    $('calloutText').textContent = tr('Please try a browser with WebGL enabled.');
+    $('hold').disabled = true;
+    console.error(error);
+  }
 }
 function stop() {
   state.active = false;
