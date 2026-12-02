@@ -7,13 +7,12 @@ import {
   DetachedBindMode,
   Float32BufferAttribute,
   Matrix4,
-  MeshStandardMaterial,
   Skeleton,
   SkinnedMesh,
   Uint16BufferAttribute,
 } from 'three';
-import library from '../../art/materials/materials.json';
 import { armRig, compactSkin, poseArms, vec } from '../race/rig.js';
+import { skinMaterial } from './skin.js';
 
 const floats = (attribute) => {
   const out = new Float32Array(attribute.count * attribute.itemSize);
@@ -43,6 +42,8 @@ export function rigMeshOf(gltf) {
     positions: floats(geometry.getAttribute('position')),
     normals: floats(geometry.getAttribute('normal')),
     uvs: geometry.getAttribute('uv') ? floats(geometry.getAttribute('uv')) : null,
+    colors: geometry.getAttribute('color') ? floats(geometry.getAttribute('color')) : null,
+    colorSize: geometry.getAttribute('color')?.itemSize || 3,
     joints: Uint16Array.from(geometry.getAttribute('skinIndex').array),
     weights: floats(geometry.getAttribute('skinWeight')),
     indices: Uint32Array.from(geometry.index.array),
@@ -55,6 +56,7 @@ export function rigMeshOf(gltf) {
     })),
     skin: { joints: skin.joints, inverseBind },
     map: skinned.material.map,
+    normalMap: skinned.material.normalMap,
   };
 }
 
@@ -89,13 +91,15 @@ export class ThreeArms {
     geometry.setAttribute('skinIndex', new Uint16BufferAttribute(Uint16Array.from(mesh.joints), 4));
     geometry.setAttribute('skinWeight', new Float32BufferAttribute(mesh.weights, 4));
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
-    const skin = library.materials.skin_medium,
-      material = new MeshStandardMaterial({
-        map: mesh.map,
-        color: skin.color,
-        metalness: skin.metalness,
-        roughness: skin.roughness,
-      }),
+    // COLOR_0 = (skin mask, roughness): the tone is picked per draw, see skin.js.
+    geometry.setAttribute(
+      'color',
+      new Float32BufferAttribute(
+        mesh.colors || new Float32Array((mesh.positions.length / 3) * 3).fill(1),
+        mesh.colors ? mesh.colorSize : 3,
+      ),
+    );
+    const material = skinMaterial({ map: mesh.map, normalMap: mesh.normalMap }),
       bones = mesh.skin.joints.map(() => new Bone()),
       skinned = new SkinnedMesh(geometry, material);
     // The IK returns finished skin matrices (posed global * inverse bind) in model space, so the
@@ -113,12 +117,12 @@ export class ThreeArms {
     skinned.frustumCulled = false;
     skinned.visible = false;
     this.scene.add(skinned);
-    Object.assign(entry, { mesh, rig, skinned, bones, ready: true });
+    Object.assign(entry, { mesh, rig, skinned, bones, material, ready: true });
   }
   hide() {
     for (const entry of this.entries.values()) if (entry.ready) entry.skinned.visible = false;
   }
-  // pose: { root, yaw, shoulders, elbows, hands, palms, grip, holds? } in world space (index 0 =
+  // pose: { root, yaw, shoulders, elbows, hands, palms, grip, holds?, tone? } in world space (index 0 =
   // left arm), exactly what AthleteArms.draw takes. Returns false while the arms load.
   draw(sex, pose) {
     const entry = this.load(sex);
@@ -155,6 +159,7 @@ export class ThreeArms {
     // can sit in the hands.
     this.reached = reached.map(toWorld);
     this.handles = handles.map((d) => d && dirToWorld(d));
+    entry.material.setTone(pose.tone);
     entry.bones.forEach((bone, i) => bone.matrixWorld.fromArray(skin, i * 16));
     entry.skinned.position.set(pose.root[0], pose.root[1], pose.root[2]);
     entry.skinned.rotation.y = turn;
