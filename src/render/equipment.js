@@ -1,7 +1,7 @@
 // Station equipment for the three.js renderer. The placement maths is the v1 logic (see
 // ArenaRenderer.stationProps and stationHolds) and still reads the pure pose functions; this file
 // only turns the resulting [prop, part, matrix] list into instanced meshes.
-import { InstancedMesh, MeshStandardMaterial } from 'three';
+import { Frustum, InstancedMesh, Matrix4, MeshStandardMaterial, Sphere } from 'three';
 import { place } from '../race/props.js';
 import { vec } from '../race/rig.js';
 import { STATION_PROPS, layout } from '../race/pose.js';
@@ -305,6 +305,27 @@ export function propMaterial(map) {
   return material;
 }
 
+const frustum = new Frustum(),
+  viewProjection = new Matrix4(),
+  ball = new Sphere(),
+  CULL_FAR = 50,
+  NEAR_KEEP = 6,
+  PART_RADIUS = 2.5;
+
+// Parts outside the view still matter when they sit close to the player, because the lit pool
+// of the shadow light lies there; everything else must touch the view frustum.
+function inRange(eye, m) {
+  const dx = m[12] - eye.x,
+    dy = m[13] - eye.y,
+    dz = m[14] - eye.z,
+    d2 = dx * dx + dy * dy + dz * dz;
+  if (d2 > CULL_FAR * CULL_FAR) return false;
+  if (d2 < NEAR_KEEP * NEAR_KEEP) return true;
+  ball.center.set(m[12], m[13], m[14]);
+  ball.radius = PART_RADIUS;
+  return frustum.intersectsSphere(ball);
+}
+
 // Draws a [prop, part, matrix] list: one InstancedMesh per prop part, so a part used by several
 // stations (the sled) or many times (rope segments) is a single draw call.
 export class EquipmentLayer {
@@ -331,9 +352,16 @@ export class EquipmentLayer {
     this.scene.add(pool);
     return pool;
   }
-  update(items) {
+  // Items outside the view and away from the player are skipped, and so are their shadows. The camera is optional so tests can feed plain lists.
+  update(items, camera = null) {
     const counts = new Map();
+    if (camera) {
+      camera.updateMatrixWorld();
+      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(viewProjection);
+    }
     for (const [name, part, matrix] of items) {
+      if (camera && !inRange(camera.position, matrix)) continue;
       const pool = this.pool(name, part);
       if (!pool) continue;
       const n = counts.get(pool) || 0;

@@ -285,7 +285,7 @@ export class ThreeRenderer {
     }
     this.targetLabels(profile);
 
-    this.equipment.update(items);
+    this.equipment.update(items, this.camera);
     this.people.end();
     this.labels.end();
     this.renderer.render(this.scene, this.camera);
