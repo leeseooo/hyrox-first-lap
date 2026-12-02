@@ -1,7 +1,7 @@
 // Station equipment for the three.js renderer. The placement maths is the v1 logic (see
 // ArenaRenderer.stationProps and stationHolds) and still reads the pure pose functions; this file
 // only turns the resulting [prop, part, matrix] list into instanced meshes.
-import { Frustum, InstancedMesh, Matrix4, MeshStandardMaterial, Sphere } from 'three';
+import { Color, Frustum, InstancedMesh, Matrix4, MeshStandardMaterial, Sphere } from 'three';
 import { place } from '../race/props.js';
 import { vec } from '../race/rig.js';
 import { STATION_PROPS, layout } from '../race/pose.js';
@@ -132,8 +132,14 @@ export function stationItems(j, eq, s, active, o) {
       origin = [x, 0, eq.sledZ],
       base = anchor('plates', origin);
     items.push([name, 'sled', place.at(origin)]);
+    // Three plates of one grey read as a single lump from a few metres, so each gets its own tone.
     for (let k = 0; k < (load <= 102 ? 2 : 3); k++)
-      items.push([name, 'plate', place.at(vec.add(base, [0, k * 0.062, 0]), k * 0.7)]);
+      items.push([
+        name,
+        'plate',
+        place.at(vec.add(base, [0, k * 0.062, 0]), k * 0.7),
+        PLATE_TINTS[k],
+      ]);
     if (j === 2) {
       const from = anchor('rope_eye', origin),
         // Held, the rope runs through both fists: the one nearer the sled first.
@@ -145,8 +151,13 @@ export function stationItems(j, eq, s, active, o) {
           p[1] -= Math.sin(q * Math.PI) * 0.12;
           return p;
         };
-      for (let k = 0; k < 12; k++)
-        items.push([name, 'rope', place.between(point(k / 12), point((k + 1) / 12))]);
+      for (let k = 0; k < ROPE_SEGMENTS; k++)
+        items.push([
+          name,
+          'rope',
+          place.between(point(k / ROPE_SEGMENTS), point((k + 1) / ROPE_SEGMENTS)),
+          strand(k),
+        ]);
       if (back) {
         // On through the back fist, then hanging down to the pile.
         const drop = vec.add(back, vec.scale(vec.normalize(vec.sub(back, front)), 0.12));
@@ -165,6 +176,7 @@ export function stationItems(j, eq, s, active, o) {
             [x + Math.cos(a) * 0.32, 0.02, 16.9 + Math.sin(a) * 0.32],
             [x + Math.cos(b) * 0.32, 0.02, 16.9 + Math.sin(b) * 0.32],
           ),
+          strand(k),
         ]);
       }
     }
@@ -217,6 +229,19 @@ export function stationItems(j, eq, s, active, o) {
   return items;
 }
 
+// Instance tints (they multiply the atlas colour). The rope is one unit tube repeated, so every
+// other segment is darker to give it the lay of a twisted strand.
+const PLATE_TINTS = [
+  [1.5, 1.45, 1.4],
+  [0.95, 1.0, 1.15],
+  [1.25, 1.25, 1.25],
+];
+const strand = (k) => (k % 2 ? [0.7, 0.7, 0.7] : [1.15, 1.15, 1.15]);
+// The rope is long, so many short segments are what let the strands alternate within sight.
+const ROPE_SEGMENTS = 48;
+const WHITE = [1, 1, 1];
+const TINTED_PARTS = new Set(['plate', 'rope']);
+
 const counterText = (j, s, active, settled) =>
   active ? String(Math.floor(s.progress * 1000)).padStart(4, '0') : settled ? '1000' : '0000';
 
@@ -233,7 +258,9 @@ export function stationLabels(j, eq, s, active, o) {
       : fallback;
   if (j === 1 || j === 2) {
     const load = j === 1 ? profile?.push : profile?.pull;
-    out.push([`sled-${j}`, `${load || 152} KG`, [x, 0.29, eq.sledZ + 0.68], 0.14, '#000000']);
+    // Light text above the plates: black on the dark plates could not be read, and a label at the
+    // height of the rope eye sat on top of the ring.
+    out.push([`sled-${j}`, `${load || 152} KG`, [x, 0.36, eq.sledZ + 0.68], 0.14, '#ffffff']);
   }
   if (j === 0)
     out.push([
@@ -300,6 +327,15 @@ export function propMaterial(map) {
       .replace(
         '#include <metalnessmap_fragment>',
         '#include <metalnessmap_fragment>\nmetalnessFactor = vShine * 0.6;',
+      )
+      // A faint edge glow on near-black parts only (SkiErg, rower, sled frame), so their outline
+      // parts from the dark floor. It is a material term, the scene lights stay as locked.
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+float edge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+float dark = 1.0 - smoothstep(0.02, 0.12, dot(diffuseColor.rgb, vec3(0.333)));
+totalEmissiveRadiance += vec3(0.13) * edge * dark;`,
       );
   };
   return material;
@@ -329,7 +365,7 @@ function inRange(eye, m) {
 // Draws a [prop, part, matrix] list: one InstancedMesh per prop part, so a part used by several
 // stations (the sled) or many times (rope segments) is a single draw call.
 export class EquipmentLayer {
-  constructor(scene, assets, capacity = 64) {
+  constructor(scene, assets, capacity = 96) {
     this.scene = scene;
     this.assets = assets;
     this.capacity = capacity;
@@ -346,6 +382,7 @@ export class EquipmentLayer {
       this.materials.set(name, propMaterial(this.assets.props.get(name).map));
     pool = new InstancedMesh(geometry, this.materials.get(name), this.capacity);
     pool.castShadow = pool.receiveShadow = true;
+    if (TINTED_PARTS.has(part)) pool.setColorAt(0, new Color(1, 1, 1));
     // Instances move every frame and the bounds come from the geometry alone.
     pool.frustumCulled = false;
     this.pools.set(key, pool);
@@ -360,19 +397,21 @@ export class EquipmentLayer {
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(viewProjection);
     }
-    for (const [name, part, matrix] of items) {
+    for (const [name, part, matrix, tint] of items) {
       if (camera && !inRange(camera.position, matrix)) continue;
       const pool = this.pool(name, part);
       if (!pool) continue;
       const n = counts.get(pool) || 0;
       if (n >= this.capacity) continue;
       pool.instanceMatrix.array.set(matrix, n * 16);
+      if (pool.instanceColor) pool.instanceColor.array.set(tint ?? WHITE, n * 3);
       counts.set(pool, n + 1);
     }
     for (const pool of this.pools.values()) {
       pool.count = counts.get(pool) || 0;
       pool.visible = pool.count > 0;
       pool.instanceMatrix.needsUpdate = true;
+      if (pool.instanceColor) pool.instanceColor.needsUpdate = true;
     }
   }
 }
