@@ -1,0 +1,422 @@
+{
+  "url": "http://localhost:5176/?art=v2",
+  "seconds": 5,
+  "results": [
+    {
+      "cond": "cpu4",
+      "device": "desktop",
+      "view": "sled",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1.9,
+        "p95": 2.5,
+        "max": 3.4,
+        "over": 0
+      },
+      "calls": 60,
+      "tris": 67554,
+      "memory": {
+        "geometries": 55,
+        "textures": 42
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "desktop",
+      "view": "wall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1.8,
+        "p95": 2.6,
+        "max": 3.5,
+        "over": 0
+      },
+      "calls": 60,
+      "tris": 75399,
+      "memory": {
+        "geometries": 57,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "desktop",
+      "view": "finish",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 117,
+        "mean": 1.7,
+        "p95": 2.4,
+        "max": 3.5,
+        "over": 0
+      },
+      "calls": 29,
+      "tris": 36636,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "desktop",
+      "view": "hall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1.9,
+        "p95": 2.8,
+        "max": 4.9,
+        "over": 0
+      },
+      "calls": 83,
+      "tris": 96734,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "mobile",
+      "view": "sled",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1.8,
+        "p95": 2.6,
+        "max": 6.7,
+        "over": 0
+      },
+      "calls": 46,
+      "tris": 55052,
+      "memory": {
+        "geometries": 53,
+        "textures": 42
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "mobile",
+      "view": "wall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1.9,
+        "p95": 2.6,
+        "max": 3.6,
+        "over": 0
+      },
+      "calls": 53,
+      "tris": 70343,
+      "memory": {
+        "geometries": 57,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "mobile",
+      "view": "finish",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 298,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 137,
+        "mean": 1.2,
+        "p95": 2.1,
+        "max": 2.4,
+        "over": 0
+      },
+      "calls": 28,
+      "tris": 24780,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu4",
+      "device": "mobile",
+      "view": "hall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 1,
+        "p95": 2,
+        "max": 5,
+        "over": 0
+      },
+      "calls": 72,
+      "tris": 80262,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "desktop",
+      "view": "sled",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 2.5,
+        "p95": 3.5,
+        "max": 11.1,
+        "over": 0
+      },
+      "calls": 60,
+      "tris": 67554,
+      "memory": {
+        "geometries": 55,
+        "textures": 42
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "desktop",
+      "view": "wall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 2.2,
+        "p95": 3.5,
+        "max": 4.8,
+        "over": 0
+      },
+      "calls": 60,
+      "tris": 75399,
+      "memory": {
+        "geometries": 57,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "desktop",
+      "view": "finish",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 127,
+        "mean": 1.9,
+        "p95": 3.1,
+        "max": 4,
+        "over": 0
+      },
+      "calls": 29,
+      "tris": 36636,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "desktop",
+      "view": "hall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 298,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 298,
+        "mean": 2.2,
+        "p95": 3.7,
+        "max": 4.6,
+        "over": 0
+      },
+      "calls": 83,
+      "tris": 96734,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "mobile",
+      "view": "sled",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 298,
+        "mean": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 298,
+        "mean": 2.1,
+        "p95": 3.1,
+        "max": 4,
+        "over": 0
+      },
+      "calls": 46,
+      "tris": 55052,
+      "memory": {
+        "geometries": 53,
+        "textures": 42
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "mobile",
+      "view": "wall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 297,
+        "mean": 2.1,
+        "p95": 3.3,
+        "max": 6.2,
+        "over": 0
+      },
+      "calls": 53,
+      "tris": 70343,
+      "memory": {
+        "geometries": 57,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "mobile",
+      "view": "finish",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 297,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 134,
+        "mean": 1.7,
+        "p95": 2.9,
+        "max": 3.7,
+        "over": 0
+      },
+      "calls": 28,
+      "tris": 24780,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    },
+    {
+      "cond": "cpu6",
+      "device": "mobile",
+      "view": "hall",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+      "frame": {
+        "n": 298,
+        "mean": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over": 0
+      },
+      "render": {
+        "n": 298,
+        "mean": 1.7,
+        "p95": 3,
+        "max": 4.1,
+        "over": 0
+      },
+      "calls": 72,
+      "tris": 80262,
+      "memory": {
+        "geometries": 60,
+        "textures": 44
+      }
+    }
+  ]
+}
