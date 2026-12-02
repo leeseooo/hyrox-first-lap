@@ -4,7 +4,7 @@
   "materials": {
     "steel_black": { "color": "#1c1d1f", "metalness": 0.65, "roughness": 0.42, "use": "슬레드 프레임, 스키에르그와 로잉머신 본체, 리그, 트러스" },
     "steel_chrome": { "color": "#c9ccd0", "metalness": 1.0, "roughness": 0.2, "use": "원판 꽂이, 볼트, 로잉 레일" },
-    "paint_yellow": { "color": "#e6d200", "metalness": 0.1, "roughness": 0.45, "use": "슬레드 포인트, 사인, 토템, 레인 그래픽" },
+    "paint_yellow": { "color": "#e6c800", "metalness": 0.1, "roughness": 0.45, "use": "슬레드 포인트, 사인, 토템, 레인 그래픽" },
     "rubber_black": { "color": "#131314", "metalness": 0.0, "roughness": 0.85, "use": "손잡이 기둥, 바닥 매트, 로프 보호대" },
     "turf_black": { "color": "#0f1011", "metalness": 0.0, "roughness": 0.95, "use": "레인 바닥 터프" },
     "turf_yellow": { "color": "#cdb900", "metalness": 0.0, "roughness": 0.9, "use": "레인 바닥 노랑 터프" },
