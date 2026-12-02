@@ -18,9 +18,14 @@ export const STROKES = [
   { period: 1.45, done: 0.95 }, // wall ball: the catch
 ];
 
-// Stations judged by counting reps, and what a full station counts to. The others are judged by
-// distance, which the monitors and the HUD already show.
-export const REP_TOTALS = { 3: 40, 6: 100, 7: 100 };
+// Stations whose judge says a running count, and what it counts to: the HUD target in the HUD's
+// own unit (burpee broad jumps and lunges are meters there, wall balls are reps), so a call never
+// reads differently from the number on screen. The others show quarter marks instead.
+export const REP_TOTALS = Object.fromEntries([3, 6, 7].map((i) => [i, stations[i].target]));
+
+// The words for a count: meter stations carry the unit like the quarter marks do ("12 M"), reps are bare.
+export const countLabel = (index, count) =>
+  stations[index].unit === 'm' ? `${count} M` : String(count);
 
 // How long a call stays up, in seconds of the stroke clock.
 export const CALL_WINDOW = 1.0;
@@ -76,8 +81,8 @@ export function noRepStrokes(index, who, total) {
   return picks;
 }
 
-// The count a judge says on a rep station: the same number the HUD shows (floor of progress times the
-// total), so a call never disagrees with the screen. A no rep changes nothing here and nothing in the
+// The count a judge says on a counted station: the same number the HUD shows (floor of progress times the
+// target), so a call never disagrees with the screen. A no rep changes nothing here and nothing in the
 // race: the call is only drawn. Null on the stations judged by distance.
 export function countAt(index, progress) {
   const total = REP_TOTALS[index];

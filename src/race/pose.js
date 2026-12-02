@@ -1,4 +1,5 @@
 // Pure pose and route math for the race. No rendering, so both renderers share it.
+import { PACING, speedOf } from './pacing.js';
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 export const ease = (x) => {
@@ -20,6 +21,18 @@ function curve(c, keys) {
 function cycle(t, period) {
   return (t % period) / period;
 }
+
+// Holding doubles the game clock, which would double footfalls and arm swing to a buzz (6 to 7 a
+// second) and whip the camera through every stroke. The clock itself stays honest (judges, strokes
+// and segment lengths use phaseTime); only what the eye sees is eased at the boost speed:
+// footfalls keep time at 1.25x instead of 2x, and the camera's own travel is cut by 30%.
+export const GAIT_BOOST = 0.25;
+export const CALM_BOOST = 0.3;
+// How fast the visual gait clock runs at a given screen speed.
+export const gaitRate = (speed) => (speed <= 1 ? speed : 1 + GAIT_BOOST * (speed - 1));
+// 1 at the resting speed, 1 - CALM_BOOST at the boost speed.
+const calmOf = (s) => 1 - CALM_BOOST * clamp(speedOf(s.sim?.pace ?? PACING.ease) - 1);
+const gaitOf = (s) => s.gait ?? s.phaseTime;
 
 export const layout = Array.from({ length: 8 }, (_, i) => [-28 + i * 8, 12]);
 
@@ -146,9 +159,9 @@ export function participantPose(s) {
     const p = clamp(s.progress),
       route = s.route,
       [x, z] = sampleRoute(route, p),
-      m = s.reduced ? 0.22 : 1,
+      m = (s.reduced ? 0.22 : 1) * calmOf(s),
       envelope = Math.sin(Math.PI * p),
-      step = s.phaseTime * 10.8;
+      step = gaitOf(s) * 10.8;
     let yaw = lerp(route.from.yaw, routeHeading(route, p), ease(p / 0.13));
     yaw = lerp(yaw, route.toYaw, ease((p - 0.87) / 0.13));
     const y =
@@ -243,6 +256,8 @@ export function workerPose(s) {
     mode: 'workout',
     phase: s.phase | 1,
     phaseTime: workTime,
+    // The teammate works at the resting speed: no gait lag or calm from the player's own pace.
+    ...(s.mode === 'workout' ? {} : { gait: workTime, sim: undefined }),
     progress: s.mode === 'handoff' ? 0.5 : s.progress,
     profile,
   });
@@ -285,9 +300,11 @@ export function watchPose(s) {
 export function exercisePose(s) {
   const p = s.progress,
     t = s.phaseTime * 1.04 * (1 - 0.055 * p),
+    // The same clock for the stepping stations, on the gait clock.
+    g = gaitOf(s) * 1.04 * (1 - 0.055 * p),
     i = Math.floor(s.phase / 2),
     run = s.phase % 2 === 0,
-    m = s.reduced ? 0.22 : 1;
+    m = (s.reduced ? 0.22 : 1) * calmOf(s);
   const pose = {
     root: [0, 0, 28],
     eye: [0, 1.68, 28],
@@ -325,7 +342,7 @@ export function exercisePose(s) {
     // The head turns into the corner over the last 9% of a long side, at least 4.5 m of a short one.
     const turn = Math.min(0.5, Math.max(0.09, 4.5 / RUN_LENGTHS[j]));
     pose.yaw += da * ease((q - (1 - turn)) / turn);
-    const step = t * 10.8;
+    const step = g * 10.8;
     y += Math.abs(Math.sin(step)) * 0.11 * m;
     pose.roll = Math.sin(step * 0.5) * 0.035 * m;
     pose.pitch = (Math.sin(step) * 0.026 - 0.1) * m;
@@ -354,7 +371,7 @@ export function exercisePose(s) {
     for (const side of [-1, 1])
       pose.hands.push([side * 0.36, lerp(2.27, 0.83, pull), lerp(-0.47, -0.73, pull)]);
   } else if (i === 1) {
-    const step = t * 9;
+    const step = g * 9;
     x = Math.sin(step * 0.5) * 0.055 * m;
     z = 28.5 - p * 20;
     y = 1.3 + Math.abs(Math.sin(step)) * 0.12 * m;
@@ -425,7 +442,7 @@ export function exercisePose(s) {
     for (const side of [-1, 1]) pose.hands.push([side * 0.22, 0.85, lerp(-0.78, -0.36, drive)]);
     pose.action = drive;
   } else if (i === 5) {
-    const step = t * 8;
+    const step = g * 8;
     z = 29 - p * 20;
     x = Math.sin(step * 0.5) * 0.09 * m;
     y = 1.68 + Math.abs(Math.sin(step)) * 0.09 * m;

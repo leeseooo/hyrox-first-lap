@@ -25,7 +25,7 @@ import {
 import library from '../../art/materials/materials.json';
 import { exercisePose, layout } from '../race/pose.js';
 import { stations } from '../data/stations.js';
-import { CALL_WINDOW, NO_REP_WINDOW, REP_TOTALS, judgeCall } from '../race/reps.js';
+import { CALL_WINDOW, NO_REP_WINDOW, REP_TOTALS, countLabel, judgeCall } from '../race/reps.js';
 import { modelFrame, rigMeshOf } from './arms.js';
 import { FIT, planAthlete } from './bodyplan.js';
 import { bodyRig, poseBody } from './bodyrig.js';
@@ -374,7 +374,7 @@ export class Judges {
     this.say(entry, call, eye);
   }
 
-  // The words above the head: the count after a good rep, NO REP after a bad one, or the distance mark.
+  // The words above the head: the count (in the HUD's unit) after a good rep, NO REP after a bad one, or the distance mark.
   say(entry, call, eye) {
     if (!call) return;
     const at = [entry.x, eye + 0.4, entry.z],
@@ -382,7 +382,14 @@ export class Judges {
     if (call.noRep && call.stroke.since < NO_REP_WINDOW)
       this.labels.show(`${key}-no`, 'NO REP', at, 0.2, '#ffffff', '#2b2d30');
     else if (REP_TOTALS[entry.j] && call.stroke.n > 0 && call.stroke.since < CALL_WINDOW)
-      this.labels.show(`${key}-count`, String(call.count), at, 0.24, '#ffffff', '#2b2d30');
+      this.labels.show(
+        `${key}-count`,
+        countLabel(entry.j, call.count),
+        at,
+        0.24,
+        '#ffffff',
+        '#2b2d30',
+      );
     else if (call.distance)
       this.labels.show(`${key}-dist`, call.distance.text, at, 0.2, '#ffffff', '#2b2d30');
   }

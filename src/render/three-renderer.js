@@ -44,7 +44,7 @@ import { Judges } from './judges.js';
 import { Crowd } from './crowd.js';
 import { Field } from './field.js';
 import { People } from './people.js';
-import { prepareObjects } from './prepare.js';
+import { nextFrame, prepareObjects, warmScene } from './prepare.js';
 import { Roxzone } from './roxzone.js';
 
 // Library entries become MeshStandardMaterial so every asset shares one set of values.
@@ -76,10 +76,7 @@ export class ThreeRenderer {
     this.scene = new Scene();
     this.scene.background = new Color('#0a0a0a');
     this.scene.fog = new Fog('#0a0a0a', 12, 60);
-    const pmrem = new PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.3;
-    pmrem.dispose();
     // Far plane just past the fog end (60 m): what lies beyond is the background colour anyway.
     this.camera = new PerspectiveCamera(72, 1, 0.055, 62);
     this.camera.rotation.order = 'YXZ';
@@ -98,7 +95,13 @@ export class ThreeRenderer {
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
     this.people = new People(this.scene, () => (this.dirty = true), this.assets);
-    const prepare = (objects) => prepareObjects(this.renderer, this.camera, this.scene, objects);
+    // Lazy parts compile their shaders only once the environment map is on the scene, or the
+    // programs would be built twice.
+    this.environment = this.makeEnvironment();
+    const prepare = async (objects) => {
+      await this.environment;
+      await prepareObjects(this.renderer, this.camera, this.scene, objects);
+    };
     this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.field = new Field(this.scene, this.assets, () => (this.dirty = true), {
@@ -112,11 +115,48 @@ export class ThreeRenderer {
     this.confetti = new Confetti(this.scene, library.materials.paint_yellow.color);
     this.signs.show('out', 'OUT', [-40, 1.6, 23], 0.35, '#d8d8d4');
     this.roxzone = new Roxzone(this.scene, hall, () => (this.dirty = true), this.signs, prepare);
-    this.assets.loadProps().then(() => this.propsLoaded());
+    this.hall = hall;
+    this.warm = false;
+    this.warming = false;
+    this.born = performance.now();
+    this.assets.loadProps().then(() => {
+      this.propsReady = true;
+      this.propsLoaded();
+    });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
     this.resize();
+  }
+
+  // The room environment (PMREM) is built one frame after the constructor, off the module's own
+  // long frame; the first draw waits for it.
+  async makeEnvironment() {
+    await nextFrame();
+    try {
+      const pmrem = new PMREMGenerator(this.renderer);
+      this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    } catch (error) {
+      console.warn('environment map failed', error);
+    }
+  }
+
+  // Nothing is drawn until the hall, the props and the environment are in: the shaders of what the
+  // first frame shows link in parallel and its textures upload across frames, so the first drawn
+  // frame is not the one that builds them (it used to take 200 ms and more). The canvas stays the
+  // page's own dark colour meanwhile.
+  warmUp() {
+    const waited = performance.now() - this.born;
+    if (this.warming || !(waited > 8000 || (this.hall.visible && this.propsReady))) return;
+    this.warming = true;
+    this.environment
+      .then(() => warmScene(this.renderer, this.camera, this.scene))
+      .catch((error) => console.warn('warm-up failed', error))
+      .finally(() => {
+        this.warm = true;
+        this.dirty = true;
+      });
   }
 
   resize() {
@@ -309,6 +349,7 @@ export class ThreeRenderer {
     this.equipment.update(items, this.camera);
     this.people.end();
     this.labels.end();
-    this.renderer.render(this.scene, this.camera);
+    if (!this.warm) this.warmUp();
+    else this.renderer.render(this.scene, this.camera);
   }
 }

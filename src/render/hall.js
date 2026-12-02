@@ -13,6 +13,7 @@ import {
   DoubleSide,
   Group,
   HemisphereLight,
+  ImageBitmapLoader,
   InstancedMesh,
   LinearMipmapLinearFilter,
   Mesh,
@@ -25,7 +26,7 @@ import {
   RepeatWrapping,
   SpotLight,
   SRGBColorSpace,
-  TextureLoader,
+  Texture,
 } from 'three';
 import { layout } from '../race/pose.js';
 import { createLoader, nodeName } from './assets.js';
@@ -237,16 +238,25 @@ export function buildHall(scene, m, onChange = () => {}) {
   const hall = new Group();
   hall.visible = false;
   scene.add(hall);
-  const loader = new TextureLoader();
+  // ImageBitmapLoader decodes the image off the main thread, so the later GPU upload is a copy
+  // and not a decode (the old TextureLoader decoded inside texSubImage2D). The bitmap is flipped
+  // while decoding, which is what flipY would do at upload.
+  const loader = new ImageBitmapLoader().setOptions({
+    imageOrientation: 'flipY',
+    premultiplyAlpha: 'none',
+  });
   const load = (file, { srgb = true, wrap = true } = {}) =>
     new Promise((resolve) => {
       loader.load(
         `/textures/${file}`,
-        (texture) => {
+        (bitmap) => {
+          const texture = new Texture(bitmap);
+          texture.flipY = false;
           texture.colorSpace = srgb ? SRGBColorSpace : '';
           texture.wrapS = texture.wrapT = wrap ? RepeatWrapping : ClampToEdgeWrapping;
           texture.anisotropy = 8;
           texture.minFilter = LinearMipmapLinearFilter;
+          texture.needsUpdate = true;
           resolve(texture);
         },
         undefined,

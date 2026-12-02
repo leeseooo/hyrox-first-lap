@@ -5,6 +5,7 @@ import {
   REP_TOTALS,
   STROKES,
   countAt,
+  countLabel,
   judgeCall,
   milestone,
   noRepStrokes,
@@ -82,8 +83,14 @@ describe('the count', () => {
       expect(countAt(Number(index), 0)).toBe(0);
       expect(countAt(Number(index), 0.5)).toBe(target / 2);
       expect(countAt(Number(index), 1)).toBe(target);
-      expect(target).toBe(Number(index) === 3 ? 40 : 100);
+      expect(target).toBe(stations[Number(index)].target);
     }
+  });
+
+  it('speaks in the unit the HUD shows: meters for burpees and lunges, bare reps for wall balls', () => {
+    expect(countLabel(3, countAt(3, 0.15))).toBe('12 M');
+    expect(countLabel(6, countAt(6, 0.37))).toBe('37 M');
+    expect(countLabel(7, countAt(7, 0.37))).toBe('37');
   });
 
   it('is null for the stations judged by distance', () => {

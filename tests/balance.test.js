@@ -6,9 +6,9 @@ import { RACE_SCALE } from '../src/race/record.js';
 
 const DT = 1 / 60;
 // Walks one race the way main.js frame() does and returns the race clock.
-// The effort constants are unchanged from the old rules: effort still reads the 0..1 pace, and
-// only the screen progress goes through speedOf. These checks hold with the same numbers, so the
-// heart-rate game keeps its shape: the red line still pays, holding all the way still blows up.
+// Effort still reads the 0..1 pace and only the screen progress goes through speedOf. Holding
+// all the way is now twice as fast while it lasts, so PACING.rise and blownMin were retuned to
+// keep the old shape: the red line still pays, holding all the way still blows up and loses.
 function simulate(doubles, holdWhen) {
   let sim = createPacing(),
     time = 0;
@@ -34,9 +34,10 @@ describe.each(divisions)('balance — $label', ({ doubles }) => {
     expect(rides[2].time).toBeLessThan(rides[1].time);
     for (const r of rides) expect(r.blowups).toBe(0);
   });
-  it('makes holding all the way at least 10% slower than the best ride', () => {
-    expect(hold.blowups).toBeGreaterThan(0);
-    expect(hold.time).toBeGreaterThan(rides[2].time * 1.1);
+  it('makes holding all the way blow up and land 15-30% behind the best ride', () => {
+    expect(hold.blowups).toBeGreaterThanOrEqual(3);
+    expect(hold.time).toBeGreaterThan(rides[2].time * 1.15);
+    expect(hold.time).toBeLessThan(rides[2].time * 1.3);
   });
   it('makes never pushing the slowest', () => {
     expect(ease.time).toBeGreaterThan(hold.time);

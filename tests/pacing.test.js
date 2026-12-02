@@ -55,10 +55,12 @@ describe('stepPacing', () => {
     expect(next.blown).toBe(true);
   });
 
-  it('needs both three seconds and effort under 0.7 to recover', () => {
+  it('needs both the minimum blown time and effort under 0.7 to recover', () => {
     expect(step(at({ pace: 0.15, effort: 0.5, blown: true, blownFor: 2 }), true).blown).toBe(true);
     expect(step(at({ pace: 0.15, effort: 0.95, blown: true, blownFor: 5 }), true).blown).toBe(true);
-    expect(step(at({ pace: 0.15, effort: 0.5, blown: true, blownFor: 2.95 }), true)).toMatchObject({
+    expect(
+      step(at({ pace: 0.15, effort: 0.5, blown: true, blownFor: PACING.blownMin - 0.05 }), true),
+    ).toMatchObject({
       blown: false,
       blownFor: 0,
     });
