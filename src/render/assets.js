@@ -77,6 +77,7 @@ export class Assets {
     this.loader = createLoader();
     this.props = new Map();
     this.arms = new Map();
+    this.people = new Map();
   }
   // Resolves once every prop has settled; a failed file leaves its prop out instead of throwing.
   async loadProps(base = '/models/props/') {
@@ -112,5 +113,20 @@ export class Assets {
       );
     }
     return this.arms.get(sex);
+  }
+  // The athlete body of one sex (fine and far meshes on one skeleton) or the crowd figures
+  // ('crowd'): resolved lazily, null when the file fails so drawn people stand in.
+  loadPeople(name, base = '/models/people/') {
+    if (!this.people.has(name)) {
+      const file = name === 'crowd' ? 'crowd' : `body-${name}`;
+      this.people.set(
+        name,
+        this.loader.loadAsync(`${base}${file}.glb`).catch((error) => {
+          console.error(`people ${name} failed to load`, error);
+          return null;
+        }),
+      );
+    }
+    return this.people.get(name);
   }
 }

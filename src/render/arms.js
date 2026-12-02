@@ -11,7 +11,9 @@ import {
   SkinnedMesh,
   Uint16BufferAttribute,
 } from 'three';
+import { lerp } from '../race/pose.js';
 import { armRig, compactSkin, poseArms, vec } from '../race/rig.js';
+import { worldPoint } from './equipment.js';
 import { skinMaterial } from './skin.js';
 
 const floats = (attribute) => {
@@ -57,6 +59,76 @@ export function rigMeshOf(gltf) {
     skin: { joints: skin.joints, inverseBind },
     map: skinned.material.map,
     normalMap: skinned.material.normalMap,
+  };
+}
+
+// Which way the left palm faces in the athlete's own frame (x right, y up, -z ahead).
+const PALMS = [
+  [0.7, -0.7, 0.2],
+  [0.2, 0, -1],
+  [0.6, -0.8, 0],
+  [0, -1, 0],
+  [0, -1, 0.2],
+  [1, 0, 0],
+  [0.4, 0.3, -0.85],
+  // Facing the ball between the hands, as when holding it, so letting go does not turn the hands.
+  [0.9, 0.3, -0.15],
+];
+// How tightly the hands close per station: handles and bells are gripped, pushes stay open.
+const GRIPS = [0.85, 0.15, 0.85, 0.1, 0.85, 0.9, 0.6, 0.25];
+export function gripFor(pose) {
+  if (pose.celebrating) return 0.1;
+  if (pose.run || pose.travel || pose.watching) return 0.45;
+  return GRIPS[pose.index] ?? 0.45;
+}
+export function palmFor(pose) {
+  if (pose.celebrating) return [0.3, 0, -1];
+  if (pose.run || pose.travel || pose.watching) return [1, -0.2, 0];
+  return PALMS[pose.index] || [1, -0.2, 0];
+}
+
+const SIDES = [-1, 1];
+
+// What ThreeArms.draw takes for a pose: shoulders, elbows, hands and palms in world space (index 0
+// is the left arm). extra overrides fields, e.g. shoulders that follow a body, a skin tone.
+export function armPose(pose, holds = null, extra = {}) {
+  const palm = palmFor(pose),
+    c = Math.cos(pose.yaw),
+    s = Math.sin(pose.yaw),
+    turn = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
+  return {
+    root: pose.root,
+    yaw: pose.yaw,
+    shoulders: SIDES.map((side) => worldPoint(pose, [side * 0.22, pose.shoulderY, 0.1])),
+    elbows: SIDES.map((side, j) =>
+      worldPoint(pose, [
+        side * 0.42,
+        lerp(pose.shoulderY, pose.hands[j][1], 0.58) - 0.14,
+        lerp(0.1, pose.hands[j][2], 0.47) + 0.12,
+      ]),
+    ),
+    hands: SIDES.map((_, j) => worldPoint(pose, pose.hands[j])),
+    palms: SIDES.map((side) => turn([-side * palm[0], palm[1], palm[2]])),
+    grip: gripFor(pose),
+    holds,
+    ...extra,
+  };
+}
+
+// The model faces +z with its left side on +x; a person at root looking along yaw faces -z at
+// yaw 0, so the model is turned by yaw + PI about its root.
+export function modelFrame(root, yaw) {
+  const turn = yaw + Math.PI,
+    c = Math.cos(turn),
+    s = Math.sin(turn),
+    dirToModel = (d) => [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c],
+    dirToWorld = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
+  return {
+    turn,
+    dirToModel,
+    dirToWorld,
+    toModel: (p) => dirToModel([p[0] - root[0], p[1] - root[1], p[2] - root[2]]),
+    toWorld: (p) => vec.add(root, dirToWorld(p)),
   };
 }
 
@@ -129,17 +201,7 @@ export class ThreeArms {
     this.hide();
     if (!entry.ready) return false;
     // The model faces +z with its left hand on +x; the player looks down -z with the left hand on -x.
-    const turn = pose.yaw + Math.PI,
-      c = Math.cos(turn),
-      s = Math.sin(turn),
-      toModel = (p) => {
-        const x = p[0] - pose.root[0],
-          z = p[2] - pose.root[2];
-        return [x * c - z * s, p[1] - pose.root[1], x * s + z * c];
-      },
-      dirToModel = (d) => [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c],
-      dirToWorld = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c],
-      toWorld = (p) => vec.add(pose.root, dirToWorld(p));
+    const { turn, toModel, dirToModel, dirToWorld, toWorld } = modelFrame(pose.root, pose.yaw);
     const targets = [0, 1].map((j) => ({
       shoulder: toModel(pose.shoulders[j]),
       elbow: toModel(pose.elbows[j]),

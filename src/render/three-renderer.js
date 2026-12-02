@@ -28,7 +28,7 @@ import {
   workerPose,
 } from '../race/pose.js';
 import { Assets } from './assets.js';
-import { ThreeArms } from './arms.js';
+import { ThreeArms, armPose } from './arms.js';
 import { Confetti, RouteRibbon } from './effects.js';
 import {
   EquipmentLayer,
@@ -56,33 +56,6 @@ function buildMaterials() {
     ]),
   );
 }
-
-// Which way the left palm faces in the athlete's own frame (x right, y up, -z ahead).
-const PALMS = [
-  [0.7, -0.7, 0.2],
-  [0.2, 0, -1],
-  [0.6, -0.8, 0],
-  [0, -1, 0],
-  [0, -1, 0.2],
-  [1, 0, 0],
-  [0.4, 0.3, -0.85],
-  // Facing the ball between the hands, as when holding it, so letting go does not turn the hands.
-  [0.9, 0.3, -0.15],
-];
-// How tightly the hands close per station: handles and bells are gripped, pushes stay open.
-const GRIPS = [0.85, 0.15, 0.85, 0.1, 0.85, 0.9, 0.6, 0.25];
-function gripFor(pose) {
-  if (pose.celebrating) return 0.1;
-  if (pose.run || pose.travel || pose.watching) return 0.45;
-  return GRIPS[pose.index] ?? 0.45;
-}
-function palmFor(pose) {
-  if (pose.celebrating) return [0.3, 0, -1];
-  if (pose.run || pose.travel || pose.watching) return [1, -0.2, 0];
-  return PALMS[pose.index] || [1, -0.2, 0];
-}
-
-const SIDES = [-1, 1];
 
 export class ThreeRenderer {
   constructor(canvas) {
@@ -115,7 +88,7 @@ export class ThreeRenderer {
     this.spots = buildLights(this.scene);
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
-    this.people = new People(this.scene);
+    this.people = new People(this.scene, () => (this.dirty = true), this.assets);
     this.labels = new Labels(this.scene);
     this.signs = new Labels(this.scene);
     this.arms = new ThreeArms(this.scene, this.assets, () => (this.dirty = true));
@@ -166,26 +139,7 @@ export class ThreeRenderer {
   // The modelled arms for the player; returns false while they load so drawn arms stand in.
   playerArms(pose, profile, holds = null) {
     if (!profile?.playerSex) return false;
-    const palm = palmFor(pose),
-      c = Math.cos(pose.yaw),
-      s = Math.sin(pose.yaw),
-      turn = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
-    return this.arms.draw(profile.playerSex, {
-      root: pose.root,
-      yaw: pose.yaw,
-      shoulders: SIDES.map((side) => worldPoint(pose, [side * 0.22, pose.shoulderY, 0.1])),
-      elbows: SIDES.map((side, j) =>
-        worldPoint(pose, [
-          side * 0.42,
-          lerp(pose.shoulderY, pose.hands[j][1], 0.58) - 0.14,
-          lerp(0.1, pose.hands[j][2], 0.47) + 0.12,
-        ]),
-      ),
-      hands: SIDES.map((_, j) => worldPoint(pose, pose.hands[j])),
-      palms: SIDES.map((side) => turn([-side * palm[0], palm[1], palm[2]])),
-      grip: gripFor(pose),
-      holds,
-    });
+    return this.arms.draw(profile.playerSex, armPose(pose, holds));
   }
 
   // The partner in doubles, posed like v1: working, resting, handing over or following.
