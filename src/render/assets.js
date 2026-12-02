@@ -114,11 +114,11 @@ export class Assets {
     }
     return this.arms.get(sex);
   }
-  // The athlete body of one sex (fine and far meshes on one skeleton) or the crowd figures
-  // ('crowd'): resolved lazily, null when the file fails so drawn people stand in.
+  // The athlete body of one sex (fine and far meshes on one skeleton): resolved lazily, null when
+  // the file fails so drawn people stand in. The spectators load themselves in crowd.js.
   loadPeople(name, base = '/models/people/') {
     if (!this.people.has(name)) {
-      const file = name === 'crowd' ? 'crowd' : `body-${name}`;
+      const file = `body-${name}`;
       this.people.set(
         name,
         this.loader.loadAsync(`${base}${file}.glb`).catch((error) => {

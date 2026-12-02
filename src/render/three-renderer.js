@@ -39,6 +39,8 @@ import {
 } from './equipment.js';
 import { SPOT_OFFSETS, buildHall, buildLights } from './hall.js';
 import { Labels } from './labels.js';
+import { Boards } from './boards.js';
+import { Crowd } from './crowd.js';
 import { People } from './people.js';
 
 // Library entries become MeshStandardMaterial so every asset shares one set of values.
@@ -89,6 +91,8 @@ export class ThreeRenderer {
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
     this.people = new People(this.scene, () => (this.dirty = true), this.assets);
+    this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true));
+    this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true));
     this.labels = new Labels(this.scene);
     this.signs = new Labels(this.scene);
     this.arms = new ThreeArms(this.scene, this.assets, () => (this.dirty = true));
@@ -241,7 +245,8 @@ export class ThreeRenderer {
     this.route.show(Boolean(s.route && pose.travel));
 
     const finishing = ['finish', 'celebrate', 'complete'].includes(s.mode);
-    this.people.crowd(s.time || 0, finishing, this.camera);
+    this.crowd.update(this.camera, finishing);
+    this.boards.update(this.camera);
     this.confetti.update(t, Boolean(pose.celebrating));
 
     if (profile?.doubles) {

@@ -271,22 +271,65 @@ describe('athlete body through GLTFLoader', () => {
     expect([...rig.names].sort()).toEqual([...BODY_JOINTS].sort());
   });
 
-  it('crowd figures stay under 600 triangles and carry no textures', async () => {
-    const gltf = await read('people/crowd.glb'),
+  it('crowd figures stay under 600 triangles, no textures, with the arm pivots for the shader', async () => {
+    const gltf = await read('crowd/crowd.glb'),
       meshes = meshesOf(gltf);
-    expect(meshes.map((m) => m.name).sort()).toEqual(
+    expect(meshes.map((m) => nodeName(m)).sort()).toEqual(
       ['male', 'female']
-        .flatMap((sex) => ['idle', 'cheerA', 'cheerB'].map((p) => `crowd_${sex}_${p}`))
+        .flatMap((sex) => ['near', 'far'].map((lod) => `crowd_${sex}_${lod}`))
         .sort(),
     );
     for (const mesh of meshes) {
       expect(triangles(mesh)).toBeLessThanOrEqual(600);
       expect(mesh.geometry.getAttribute('color').itemSize).toBe(4);
+      // arm weights (uv, uv1) and the position along arm and leg (uv2) ride in the uv layers
+      for (const layer of ['uv', 'uv1', 'uv2'])
+        expect(mesh.geometry.getAttribute(layer)).toBeTruthy();
+      expect(mesh.userData.pivots).toHaveLength(6);
     }
     expect(gltf.parser.json.images ?? []).toHaveLength(0);
+    expect(statSync(new URL('crowd/crowd.glb', dir)).size).toBeLessThanOrEqual(100 * 1024);
   });
 
-  it('keeps the first play under 4 MB with the arms and the crowd in it', () => {
+  it('hall dressing kit is one material on one power of two atlas of at most 1024 px', async () => {
+    const file = 'boards/boards.glb',
+      gltf = await read(file),
+      meshes = meshesOf(gltf),
+      json = gltf.parser.json;
+    expect(meshes.map((m) => nodeName(m)).sort()).toEqual(
+      ['ad_frame', 'fence', 'led_frame', 'mat', 'stand'].sort(),
+    );
+    // Every hall part is instanced by boards.js, so the kit itself stays small.
+    expect(meshes.reduce((sum, m) => sum + triangles(m), 0)).toBeLessThanOrEqual(1000);
+    expect(json.materials).toHaveLength(1);
+    expect(json.materials[0].name).toBe('boards_kit');
+    for (const mesh of meshes) expect(mesh.geometry.getAttribute('uv')).toBeTruthy();
+    const bytes = readFileSync(new URL(file, dir)),
+      binary = bytes.subarray(20 + bytes.readUInt32LE(12) + 8);
+    for (const image of json.images) {
+      const view = json.bufferViews[image.bufferView],
+        data = binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      let w = 0,
+        h = 0;
+      if (data[0] === 0x89) [w, h] = [data.readUInt32BE(16), data.readUInt32BE(20)];
+      else
+        for (let i = 2; i < data.length;) {
+          const marker = data[i + 1];
+          if (marker >= 0xc0 && marker <= 0xc3) {
+            [w, h] = [data.readUInt16BE(i + 7), data.readUInt16BE(i + 5)];
+            break;
+          }
+          i += 2 + data.readUInt16BE(i + 2);
+        }
+      expect(w).toBeLessThanOrEqual(1024);
+      expect(h).toBeLessThanOrEqual(1024);
+      expect(Math.log2(w) % 1).toBe(0);
+      expect(Math.log2(h) % 1).toBe(0);
+    }
+    expect(statSync(new URL(file, dir)).size).toBeLessThanOrEqual(500 * 1024);
+  });
+
+  it('keeps the first play under 4 MB; the crowd and the hall dressing load lazily', () => {
     const size = (file) => statSync(new URL(file, dir)).size,
       props = PROP_FILES.reduce((sum, name) => sum + size(`props/${name}.glb`), 0),
       hall =
@@ -294,11 +337,19 @@ describe('athlete body through GLTFLoader', () => {
         HALL_TEXTURES.reduce((sum, name) => sum + statSync(textureFile(name)).size, 0),
       arms = ['male', 'female'].map((sex) => size(`arms-${sex}.glb`)),
       bodies = ['male', 'female'].map((sex) => size(`people/body-${sex}.glb`));
-    // The partner's body only downloads in doubles, when the teammate first shows up.
-    expect(props + hall + Math.max(...arms) + size('people/crowd.glb')).toBeLessThanOrEqual(4 * MB);
+    // The partner's body only downloads in doubles, when the teammate first shows up. The crowd and the
+    // boards kit start loading a moment after the scene is up and are not part of the first play.
+    expect(props + hall + Math.max(...arms)).toBeLessThanOrEqual(4 * MB);
     for (const body of bodies) expect(body).toBeLessThanOrEqual(0.7 * MB);
     const everything =
-      props + hall + arms[0] + arms[1] + bodies[0] + bodies[1] + size('people/crowd.glb');
+      props +
+      hall +
+      arms[0] +
+      arms[1] +
+      bodies[0] +
+      bodies[1] +
+      size('crowd/crowd.glb') +
+      size('boards/boards.glb');
     expect(everything).toBeLessThanOrEqual(14 * MB);
   });
 });

@@ -1,8 +1,7 @@
-// Athletes and the crowd. The athlete is the skinned body of public/models/people (a fine mesh with
+// Athletes. The athlete is the skinned body of public/models/people (a fine mesh with
 // the modelled arms of arms.js near the camera, a coarse mesh with its own arms beyond LOD_DISTANCE)
-// posed by bodyrig.js; the crowd is a handful of instanced figures from crowd.glb. While a model
-// loads, or if it fails, people are drawn from a few instanced primitives (sphere, cylinder) with
-// one colour per instance, as before.
+// posed by bodyrig.js. While a model loads, or if it fails, people are drawn from a few instanced
+// primitives (sphere, cylinder) with one colour per instance. The spectators live in crowd.js.
 import {
   Bone,
   Color,
@@ -26,7 +25,7 @@ import { ThreeArms, armPose, modelFrame, rigMeshOf } from './arms.js';
 import { FIT, planAthlete } from './bodyplan.js';
 import { bodyRig, poseBody, posedPoint } from './bodyrig.js';
 import { worldPoint } from './equipment.js';
-import { flatMaterial, skinMaterial, tintFor } from './skin.js';
+import { flatMaterial, skinMaterial } from './skin.js';
 
 // Closer than this to the camera a person uses the fine shapes (metres).
 export const LOD_DISTANCE = 8;
@@ -49,13 +48,6 @@ export const TONES = {
   shorts: new Color('#1e1e1e'),
   shoe: new Color('#2b2b2b'),
   band: new Color('#ffed00'),
-  crowd: new Color('#33353a'),
-  crowdTop: [
-    new Color('#2c3036'),
-    new Color('#3a3430'),
-    new Color('#262b33'),
-    new Color('#35383d'),
-  ],
 };
 
 const UP = new Vector3(0, 1, 0),
@@ -64,32 +56,6 @@ const UP = new Vector3(0, 1, 0),
   dir = new Vector3(),
   quat = new Quaternion();
 
-// The supporters: two rows behind the barriers on either side of the finish straight.
-const CROWD_SHIRTS = ['#2c3036', '#3a3430', '#d9d9d6', '#ffed00', '#5b6068', '#262b33', '#7a4a3a'];
-const CROWD_SEXES = ['male', 'female'];
-
-export function crowdLayout() {
-  const figures = [];
-  for (const side of [-1, 1])
-    for (let row = 0; row < 2; row++)
-      for (let k = 0; k < 7; k++) {
-        const n = figures.length,
-          jitter = Math.sin(n * 12.9898) * 0.5 + 0.5;
-        figures.push({
-          x: 40 + side * (4.3 + row * 0.85 + jitter * 0.25),
-          z: -11.4 - k * 2.05 - row * 0.9 - jitter * 0.5,
-          // Facing the lane and a little towards the runners coming down it.
-          yaw: -side * (Math.PI / 2) + side * 0.3 + (jitter - 0.5) * 0.4,
-          scale: 0.94 + ((n * 7) % 5) * 0.03,
-          sex: CROWD_SEXES[n % 2],
-          shirt: new Color(CROWD_SHIRTS[(n * 3 + row) % CROWD_SHIRTS.length]),
-          skin: tintFor(['light', 'medium', 'tan', 'deep', 'medium', 'dark'][n % 6]),
-          phase: jitter * 6.28,
-        });
-      }
-  return figures;
-}
-
 export class People {
   constructor(scene, onReady = () => {}, assets = null) {
     this.scene = scene;
@@ -97,9 +63,6 @@ export class People {
     this.assets = assets;
     this.bodies = new Map();
     this.armLayer = assets ? new ThreeArms(scene, assets, onReady) : null;
-    this.figures = crowdLayout();
-    this.crowdMeshes = null;
-    if (assets) this.loadCrowd();
     const material = new MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
     this.meshes = {};
     for (const [shape, makers] of Object.entries(SHAPES))
@@ -118,7 +81,6 @@ export class People {
     for (const entry of this.bodies.values())
       if (entry.ready) entry.fine.visible = entry.coarse.visible = false;
     this.armLayer?.hide();
-    if (this.crowdMeshes) for (const mesh of this.crowdMeshes.values()) mesh.count = 0;
   }
   end() {
     for (const mesh of Object.values(this.meshes)) {
@@ -126,13 +88,6 @@ export class People {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.instanceColor.needsUpdate = true;
     }
-    if (this.crowdMeshes)
-      for (const mesh of this.crowdMeshes.values()) {
-        mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.geometry.getAttribute('aShirt').needsUpdate = true;
-        mesh.geometry.getAttribute('aSkin').needsUpdate = true;
-      }
   }
   // ---- the modelled athlete -------------------------------------------------------------------
   loadBody(sex) {
@@ -236,33 +191,6 @@ export class People {
       ? 'fine'
       : 'coarse';
   }
-  // The supporters behind the finish straight; their arms go up while the finish is on.
-  crowdDrawn(t, cheering, camera) {
-    for (const side of [-1, 1])
-      for (let j = 0; j < 4; j++) {
-        const x = 40 + side * (3.25 + (j % 2) * 0.15),
-          z = -16 - j * 4.2,
-          y = 1.35,
-          lod = this.lodFor(camera, [x, 0, z]),
-          top = TONES.crowdTop[(j + (side > 0 ? 2 : 0)) % TONES.crowdTop.length];
-        this.ball(lod, [x, 1.78, z], [0.27, 0.3, 0.27], TONES.skin);
-        this.rod(lod, [x, 0.95, z], [x, 1.55, z], 0.3, top);
-        for (const leg of [-1, 1])
-          this.rod(lod, [x + leg * 0.1, 0.97, z], [x + leg * 0.15, 0.1, z], 0.12, TONES.crowd);
-        const wave = cheering ? Math.sin(t * 7 + j) * 0.1 : 0;
-        for (const arm of [-1, 1]) {
-          const hand = [
-              x + arm * (cheering ? 0.34 + wave : 0.34),
-              cheering ? 2.13 + wave : 1.36,
-              z - 0.12,
-            ],
-            elbow = [x + arm * 0.3, cheering ? 1.82 : 1.12, z];
-          this.rod(lod, [x + arm * 0.14, y + 0.16, z], elbow, 0.09, top);
-          this.rod(lod, elbow, hand, 0.075, TONES.skin);
-          this.ball(lod, hand, [0.09, 0.13, 0.075], TONES.skin);
-        }
-      }
-  }
   // Arms drawn from the pose targets, for the teammate (the player has the modelled arms).
   arms(pose, lod) {
     for (let j = 0; j < 2; j++) {
@@ -330,54 +258,5 @@ export class People {
   athlete(pose, index, t, sex, camera) {
     if (!this.body(pose, index, t, sex, this.lodFor(camera, pose.root)))
       this.athleteDrawn(pose, index, t, sex, camera);
-  }
-  // ---- the crowd --------------------------------------------------------------------------------
-  loadCrowd() {
-    this.assets.loadPeople('crowd').then((gltf) => {
-      if (!gltf) return;
-      this.crowdMeshes = new Map();
-      gltf.scene.traverse((node) => {
-        if (!node.isMesh) return;
-        const capacity = this.figures.length,
-          geometry = node.geometry;
-        geometry.setAttribute(
-          'aShirt',
-          new InstancedBufferAttribute(new Float32Array(capacity * 3), 3),
-        );
-        geometry.setAttribute(
-          'aSkin',
-          new InstancedBufferAttribute(new Float32Array(capacity * 3), 3),
-        );
-        const mesh = new InstancedMesh(geometry, this.crowdMaterial(), capacity);
-        mesh.castShadow = true;
-        mesh.frustumCulled = false;
-        mesh.count = 0;
-        this.scene.add(mesh);
-        this.crowdMeshes.set(node.name.replace('crowd_', ''), mesh);
-      });
-      this.onReady();
-    });
-  }
-  crowdMaterial() {
-    this.flatCrowd ??= flatMaterial({ instanced: true });
-    return this.flatCrowd;
-  }
-  // The supporters behind the finish straight; their arms go up while the finish is on.
-  crowd(t, cheering, camera) {
-    if (!this.crowdMeshes) return this.crowdDrawn(t, cheering, camera);
-    for (const f of this.figures) {
-      const pose = !cheering ? 'idle' : Math.floor(t * 3.2 + f.phase) % 2 ? 'cheerA' : 'cheerB',
-        mesh = this.crowdMeshes.get(`${f.sex}_${pose}`);
-      if (!mesh) continue;
-      const hop = cheering ? Math.abs(Math.sin(t * 5.5 + f.phase)) * 0.07 : 0;
-      dummy.position.set(f.x, hop, f.z);
-      dummy.rotation.set(0, f.yaw, 0);
-      dummy.scale.setScalar(f.scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(mesh.count, dummy.matrix);
-      f.shirt.toArray(mesh.geometry.getAttribute('aShirt').array, mesh.count * 3);
-      f.skin.toArray(mesh.geometry.getAttribute('aSkin').array, mesh.count * 3);
-      mesh.count++;
-    }
   }
 }
