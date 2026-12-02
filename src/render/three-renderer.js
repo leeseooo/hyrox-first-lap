@@ -109,8 +109,9 @@ export class ThreeRenderer {
     this.settled = new Map();
     this.idlePoses = new Map();
     this.dirty = true;
+    if (import.meta.env?.DEV) window.__three = this;
 
-    buildHall(this.scene, this.materials);
+    buildHall(this.scene, this.materials, () => (this.dirty = true));
     this.spots = buildLights(this.scene);
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
