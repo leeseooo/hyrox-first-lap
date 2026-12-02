@@ -3,8 +3,11 @@
 // shader link (a blocking wait on the GPU process), the texture uploads and the canvas painting.
 // Measured on the dev server: one frame of 33 to 183 ms. Here the shaders compile in parallel
 // without blocking (compileAsync) and the textures upload one per frame; only then the caller adds
-// the objects to the scene.
+// the objects to the scene. The first frame of the whole scene gets the same treatment (warmScene).
 import { Group } from 'three';
+
+// Milliseconds of texture upload one frame may carry before the rest waits for the next frame.
+const UPLOAD_BUDGET = 6;
 
 // Resolves on the next animation frame, or after `fallback` ms when the tab is hidden and frames
 // do not come, so a background tab never leaves a lazy file stuck.
@@ -36,6 +39,18 @@ export function texturesOf(objects) {
   return [...found];
 }
 
+// Uploads textures to the GPU, as many as fit in the frame budget, then continues next frame.
+export async function uploadTextures(renderer, textures, budget = UPLOAD_BUDGET) {
+  let began = performance.now();
+  for (const texture of textures) {
+    renderer.initTexture(texture);
+    if (performance.now() - began > budget) {
+      await nextFrame();
+      began = performance.now();
+    }
+  }
+}
+
 // `objects` are built but not in the scene yet. They are parked in a throwaway group while the
 // shaders compile, which is why the caller adds them to the scene afterwards.
 export async function prepareObjects(renderer, camera, scene, objects) {
@@ -47,10 +62,18 @@ export async function prepareObjects(renderer, camera, scene, objects) {
   } catch (error) {
     console.warn('shader precompile failed', error);
   }
-  for (const texture of texturesOf(objects)) {
-    renderer.initTexture(texture);
-    await nextFrame();
+  await uploadTextures(renderer, texturesOf(objects));
+}
+
+// The scene as it stands (hidden objects included): shaders link in parallel, then the textures
+// upload, so the first drawn frame has nothing left to build.
+export async function warmScene(renderer, camera, scene) {
+  try {
+    await renderer.compileAsync(scene, camera, scene);
+  } catch (error) {
+    console.warn('shader precompile failed', error);
   }
+  await uploadTextures(renderer, texturesOf([scene]));
 }
 
 // What the lazy parts use when nobody gave them a renderer (tests, tools).
