@@ -1,8 +1,8 @@
 """Stage 2: unwrap the low arms into one 1024 atlas and bake the high-poly detail into it.
 
-  blender -b art/p4-people/arms_male.blend --python art/p4-people/02_uv_bake.py
+  blender -b art/p4-people/<kind>_<sex>.blend --python art/p4-people/02_uv_bake.py
 
-Writes tex/arms_<sex>_basecolor.jpg (colour x ambient occlusion) and tex/arms_<sex>_normal.jpg
+Writes tex/<kind>_<sex>_basecolor.png (colour x ambient occlusion) and tex/<kind>_<sex>_normal.png
 (tangent space), then saves the .blend with the UVs.
 """
 import math
@@ -22,13 +22,17 @@ os.makedirs(TEX, exist_ok=True)
 scene = bpy.context.scene
 objs = bpy.data.objects
 low = [o for o in objs if o.name.endswith('_low')][0]
-sex = low.name.split('_')[1]
+kind, sex = low.name.split('_')[:2]
 his = [o for o in objs if o.get('hi')]
 
 # texel share per part: the hand and wrist are what the camera sees up close
 WEIGHT = {
     'skin_arm': 1.25, 'skin_index': 1.5, 'skin_middle': 1.5, 'skin_ring': 1.5, 'skin_pinky': 1.4,
     'skin_thumb': 1.5, 'sleeve': 0.55, 'sleeve_lip': 0.35, 'sleeve_trim': 0.45, 'wristband': 0.9,
+    # the athlete body: the face is what a teammate shows up close
+    'head': 1.7, 'nose': 1.7, 'ear': 1.3, 'brow': 1.7, 'lips': 1.7, 'eye': 1.7, 'iris': 1.7, 'hair': 1.15,
+    'neck': 0.8, 'shirt': 0.95, 'shirt_trim': 0.5, 'shorts': 0.75, 'shorts_leg': 0.8, 'skin_leg': 0.95,
+    'sock': 0.7, 'shoe': 1.0, 'sole': 0.6, 'lace': 0.6, 'ponytail': 1.0, 'hairband': 0.5,
 }
 
 
@@ -72,7 +76,7 @@ uvl.data.foreach_get('uv', buf)
 buf = buf.reshape(-1, 2)
 loop_vert = np.empty(len(low.data.loops), dtype=np.int32)
 low.data.loops.foreach_get('vertex_index', loop_vert)
-factor = np.array([WEIGHT[names[i]] for i in pid], dtype=np.float32)[loop_vert]
+factor = np.array([WEIGHT.get(names[i], 1.0) for i in pid], dtype=np.float32)[loop_vert]
 uvl.data.foreach_set('uv', (buf * factor[:, None]).ravel())
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
@@ -103,7 +107,8 @@ world.use_nodes = True
 world.light_settings.distance = 0.2
 
 BAKE_ARGS = dict(
-    use_selected_to_active=True, cage_extrusion=0.006, max_ray_distance=0.02, margin=3,
+    use_selected_to_active=True, cage_extrusion=0.006 if kind == 'arms' else 0.010,
+    max_ray_distance=0.02 if kind == 'arms' else 0.03, margin=3,
     margin_type='EXTEND', use_clear=False, target='IMAGE_TEXTURES',
 )
 
@@ -156,10 +161,10 @@ final_lin = c * (1 - AO_STRENGTH + AO_STRENGTH * a)
 # Blender pixel row 0 is the bottom; image files run top to bottom
 rgb = lambda arr: (np.clip(arr, 0, 1) * 255 + 0.5).astype(np.uint8)[::-1]
 for name, data in (
-    (f'arms_{sex}_basecolor', rgb(srgb_encode(final_lin))),
-    (f'arms_{sex}_normal', rgb(n)),
-    (f'arms_{sex}_albedo_nao', rgb(srgb_encode(c))),
-    (f'arms_{sex}_ao', rgb(srgb_encode(a))),
+    (f'{kind}_{sex}_basecolor', rgb(srgb_encode(final_lin))),
+    (f'{kind}_{sex}_normal', rgb(n)),
+    (f'{kind}_{sex}_albedo_nao', rgb(srgb_encode(c))),
+    (f'{kind}_{sex}_ao', rgb(srgb_encode(a))),
 ):
     save_png(os.path.join(TEX, name + '.png'), data)
 
@@ -168,5 +173,5 @@ for img in (color, ao, normal):
 for m in bpy.data.materials:
     if m.node_tree and m.node_tree.nodes.get('bake'):
         m.node_tree.nodes.remove(m.node_tree.nodes['bake'])
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f'arms_{sex}.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, f'{kind}_{sex}.blend'))
 print('BAKED')
