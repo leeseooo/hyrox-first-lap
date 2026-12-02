@@ -56,7 +56,7 @@ describe.each(['male', 'female'])('%s arms model', (sex) => {
   it('ships a light skinned mesh with a base colour texture', () => {
     expect(mesh.indices.length / 3).toBeLessThanOrEqual(8000);
     expect(mesh.positions.length / 3).toBeLessThan(65536);
-    expect(mesh.image?.mimeType).toBe('image/jpeg');
+    expect(mesh.image?.mimeType).toBe('image/webp');
     // Only the arm, finger and thumb joints stay, well inside the smallest WebGL uniform budget.
     expect(rig.count).toBe(16);
     expect(rig.sides.every((side) => side.fingers?.length === 3 && side.thumb)).toBe(true);

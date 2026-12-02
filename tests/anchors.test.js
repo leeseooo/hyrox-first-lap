@@ -124,9 +124,22 @@ const publicDir = new URL('../public/', import.meta.url);
 const hallKitFile = new URL(HALL_KIT.slice(1), publicDir);
 const textureFile = (name) => new URL(`textures/${name}`, publicDir);
 
-// Width and height from the PNG header or the JPEG start-of-frame marker.
+// Width and height from a WebP header (lossy VP8, lossless VP8L or extended VP8X).
+const webpSize = (b) => {
+  const kind = b.toString('ascii', 12, 16);
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8L') {
+    const bits = b.readUInt32LE(21);
+    return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+  }
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+};
+
+// Width and height from the WebP or PNG header or the JPEG start-of-frame marker.
 const imageSize = (file) => {
   const b = readFileSync(file);
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP')
+    return webpSize(b);
   if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
   let at = 2;
   while (at < b.length) {

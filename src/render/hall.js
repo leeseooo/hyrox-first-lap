@@ -37,23 +37,23 @@ export const SPOT_OFFSETS = [1, -5, -11];
 
 export const HALL_KIT = '/models/hall/hall_kit.glb';
 export const HALL_TEXTURES = [
-  'floor_concrete.jpg',
-  'floor_concrete_n.jpg',
-  'turf.jpg',
-  'turf_n.jpg',
-  'wall_panel.jpg',
-  'wall_panel_n.jpg',
-  'wall_band.jpg',
+  'floor_concrete.webp',
+  'floor_concrete_n.webp',
+  'turf.webp',
+  'turf_n.webp',
+  'wall_panel.webp',
+  'wall_panel_n.webp',
+  'wall_band.webp',
   'led_strip.png',
-  'hall_lane.png',
-  'hall_signs.jpg',
+  'hall_lane.webp',
+  'hall_signs.webp',
 ];
 
 // Rig heights: the truss sits below the spots (7.4 m) so the fixtures hang in view.
 const TRUSS_Y = 6.5;
 const CLAMP_Y = TRUSS_Y - 0.2 - 0.03;
 const FLAT = -Math.PI / 2;
-// Atlas cells of hall_signs.jpg, in pixels (art/p4-hall/texgen.py).
+// Atlas cells of hall_signs.webp, in pixels (art/p4-hall/texgen.py).
 const SIGN_CELL = (j) => [(j % 2) * 512, Math.floor(j / 2) * 128, 512, 128];
 const CELLS = {
   finish: [0, 512, 512, 128],
@@ -62,7 +62,7 @@ const CELLS = {
   clothA: [0, 768, 1024, 128],
   clothB: [0, 896, 1024, 128],
 };
-// Atlas cells of hall_lane.png.
+// Atlas cells of hall_lane.webp.
 const LANE_CELLS = {
   bar: [0, 0, 1024, 96],
   line: [0, 96, 1024, 32],
@@ -254,16 +254,16 @@ export function buildHall(scene, m, onChange = () => {}) {
       );
     });
   const keys = [
-      ['concrete', 'floor_concrete.jpg'],
-      ['concreteN', 'floor_concrete_n.jpg', { srgb: false }],
-      ['turf', 'turf.jpg'],
-      ['turfN', 'turf_n.jpg', { srgb: false }],
-      ['wall', 'wall_panel.jpg'],
-      ['wallN', 'wall_panel_n.jpg', { srgb: false }],
-      ['band', 'wall_band.jpg'],
+      ['concrete', 'floor_concrete.webp'],
+      ['concreteN', 'floor_concrete_n.webp', { srgb: false }],
+      ['turf', 'turf.webp'],
+      ['turfN', 'turf_n.webp', { srgb: false }],
+      ['wall', 'wall_panel.webp'],
+      ['wallN', 'wall_panel_n.webp', { srgb: false }],
+      ['band', 'wall_band.webp'],
       ['led', 'led_strip.png', { wrap: false }],
-      ['lane', 'hall_lane.png', { wrap: false }],
-      ['signs', 'hall_signs.jpg', { wrap: false }],
+      ['lane', 'hall_lane.webp', { wrap: false }],
+      ['signs', 'hall_signs.webp', { wrap: false }],
     ],
     textures = Promise.all(keys.map(([, file, options]) => load(file, options))).then((list) =>
       Object.fromEntries(keys.map(([key], i) => [key, list[i]])),

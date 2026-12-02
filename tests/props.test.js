@@ -32,7 +32,7 @@ describe('baked props', () => {
         scene.nodes.filter((n) => (n.mesh !== null) === withMesh).map((n) => n.name);
     expect(nodes(true).sort()).toEqual([...NEEDS[name].parts].sort());
     expect(nodes(false).sort()).toEqual([...NEEDS[name].anchors].sort());
-    expect(scene.image?.mimeType).toBe('image/jpeg');
+    expect(scene.image?.mimeType).toBe('image/webp');
     const triangles = scene.meshes.reduce((sum, m) => sum + m.indices.length / 3, 0);
     expect(triangles).toBeLessThanOrEqual(10000);
     expect(bytes).toBeLessThanOrEqual(400 * 1024);
