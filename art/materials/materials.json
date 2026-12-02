@@ -92,6 +92,12 @@
       "roughness": 0.55,
       "use": "팔과 손 기본 피부"
     },
+    "vest_orange": {
+      "color": "#ff6a00",
+      "metalness": 0.0,
+      "roughness": 0.85,
+      "use": "심판 조끼. 노랑은 표지와 레인 페인트 전용이라 조끼는 주황으로 낸다"
+    },
     "led_white": {
       "color": "#ffffff",
       "metalness": 0.0,

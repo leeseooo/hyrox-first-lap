@@ -41,6 +41,7 @@
 | 바닥과 모니터 | `concrete_floor`, `plastic_monitor`         | 바닥은 베이크한 콘크리트 텍스처를 얹는다    |
 | 무게          | `nylon_*`, `urethane_*`                     | 흰색, 회색, 검정 3단                        |
 | 피부와 빛     | `skin_medium`, `led_white`                  | 피부는 팔과 손 기본값                       |
+| 심판 조끼     | `vest_orange`, `nylon_white`                | 주황 바탕에 흰 줄이다. 노랑은 쓰지 않는다   |
 
 ## 4. 조명 규칙 (스파이크 3라운드 확정값)
 

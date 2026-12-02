@@ -13,3 +13,4 @@ art/p*/**/__pycache__/
 __pycache__/
 *.blend1
 *.npz
+art/p6-judges/shots/
