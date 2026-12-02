@@ -80,7 +80,8 @@ export class ThreeRenderer {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.3;
     pmrem.dispose();
-    this.camera = new PerspectiveCamera(72, 1, 0.055, 170);
+    // Far plane just past the fog end (60 m): what lies beyond is the background colour anyway.
+    this.camera = new PerspectiveCamera(72, 1, 0.055, 62);
     this.camera.rotation.order = 'YXZ';
 
     this.materials = buildMaterials();

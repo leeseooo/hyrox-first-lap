@@ -166,8 +166,9 @@ export class People {
       const shoulders = ['L', 'R'].map((side) =>
         frame.toWorld(posedPoint(rig, skin, 'chest', rig.head(`arm_${side}`)).map((c) => c * FIT)),
       );
+      // A field runner's arms stay out of the shadow pass: their cost is the body's again.
       const extra = look
-        ? { shoulders, tone: look.tone, shirt: look.shirt, shadow: look.shadow }
+        ? { shoulders, tone: look.tone, shirt: look.shirt, shadow: false }
         : { shoulders };
       if (!this.armLayer?.draw(sex, armPose(pose, null, extra))) this.arms(pose, lod);
     }

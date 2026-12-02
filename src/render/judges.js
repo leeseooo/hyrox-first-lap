@@ -243,6 +243,9 @@ export class Judges {
         entry.mesh.visible = entry.board.visible = entry.pen.visible = false;
         continue;
       }
+      // Only a judge near the player can fall inside the shadow map.
+      entry.mesh.castShadow =
+        Math.hypot(camera.position.x - entry.x, camera.position.z - entry.z) < 14;
       this.draw(entry, athlete, camera, time);
     }
   }

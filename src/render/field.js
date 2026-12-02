@@ -21,11 +21,12 @@ import { People } from './people.js';
 // Metres: how far a runner is drawn, how near one casts a shadow, how near a bib is read.
 const RANGE = 62,
   SHADOW_RANGE = 7,
-  FINE_RANGE = 5.5,
-  FINE_BODIES = 3,
+  FINE_RANGE = 4.5,
+  FINE_BODIES = 1,
   BIB_RANGE = 9,
   BIBS = 4,
-  SLOT_RANGE = 24;
+  SLOT_RANGE = 24,
+  KIT_RANGE = 34; // neighbour kit beyond this is mostly fog
 // Bib and shirt of runners moving upright; bent over a sled or a rower the back is no place for it.
 const UPRIGHT = new Set(['run', 'enter', 'exit', 'finish']);
 
@@ -44,6 +45,9 @@ export class Field {
     this.limit = coarse ? 6 : 9;
     this.pool = [];
     this.layer = new EquipmentLayer(scene, assets, 160);
+    // Neighbour kit only receives shadows: casting them would double its cost for little gain.
+    this.layer.noShadow = true;
+    this.layer.far = KIT_RANGE;
     this.labels = new Labels(scene);
     // The target of the last lane (x = 32) hangs on a frame that stops at the hall's last station.
     this.frame = new Mesh(
@@ -200,7 +204,5 @@ export class Field {
     }
     this.frame.visible = frame;
     this.layer.update(items, camera);
-    // Neighbour kit only receives shadows: casting them would double its cost for little gain.
-    for (const pool of this.layer.pools.values()) pool.castShadow = false;
   }
 }
