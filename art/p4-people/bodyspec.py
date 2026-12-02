@@ -13,6 +13,7 @@ import numpy as np
 
 import humanlib as H
 
+LITE = ('coarse', 'crowd')
 SEX = {
     'male': dict(S=0.205, hip=0.090, shoulder=1.0, waist=1.0, hipw=1.0, leg=1.0, head=1.0, neck=1.0, calf=1.0,
                  U=0.2503, L=0.2572, chest_z=1.0),
@@ -25,6 +26,7 @@ DETAIL = {
     'high': dict(torso=36, limb=28, head=32, small=16, dense=2.2),
     'low': dict(torso=16, limb=12, head=14, small=8, dense=1.0),
     'coarse': dict(torso=8, limb=6, head=8, small=5, dense=0.45),
+    'crowd': dict(torso=6, limb=4, head=6, small=3, dense=0.25),
 }
 
 SKELETON = {
@@ -173,7 +175,7 @@ def build(sex, detail):
 
     H.loft(hem, tv.path, [(hs0, 1.0), (hs1, 1.0)], hem_shape, D['torso'], power=2.5)
     # the trim is a thin ring, but the shirt body below it stays dark: skip the hem on low detail
-    if detail != 'coarse':
+    if detail not in LITE:
         parts.append(hem)
 
     # =============================== shorts ========================================================
@@ -251,7 +253,7 @@ def build(sex, detail):
     sshape = shape_of(rows)
     sst = [r[0] * scale for r in rows]
     shoe = H.Part('shoe', 'shoe', chain='foot', skin=0.0, rough=0.7)
-    H.loft(shoe, sp, [(s, 1.0) for s in sst] + dome(L, 0.02, 3 if detail != 'coarse' else 2), sshape, D['small'] + (4 if detail != 'coarse' else 2), power=2.8,
+    H.loft(shoe, sp, [(s, 1.0) for s in sst] + dome(L, 0.02, 3 if detail not in LITE else 2), sshape, D['small'] + (4 if detail not in LITE else 2), power=2.8,
            cap_start='fan')
     parts.append(shoe)
     # the midsole
@@ -262,9 +264,9 @@ def build(sex, detail):
                  (0.24, 0.054, 0.054, 0.017, 0.017), (0.30, 0.049, 0.049, 0.017, 0.017), (0.33, 0.040, 0.040, 0.015, 0.015)]
     sc = SL / 0.33
     sole_shape = shape_of([(r[0] * sc,) + r[1:] for r in sole_rows])
-    H.loft(sole, sop, [(r[0] * sc, 1.0) for r in sole_rows] + dome(SL, 0.02, 3 if detail != 'coarse' else 2), sole_shape,
+    H.loft(sole, sop, [(r[0] * sc, 1.0) for r in sole_rows] + dome(SL, 0.02, 3 if detail not in LITE else 2), sole_shape,
            D['small'] + 4, power=3.2, cap_start='fan')
-    if detail != 'coarse':
+    if detail not in LITE:
         parts.append(sole)
     if detail == 'high':
         # laces: a few short bars across the instep
@@ -282,7 +284,7 @@ def build(sex, detail):
     neck = H.Part('neck', 'skin', chain='spine', skin=1.0, rough=0.55)
     nrows = [(nv.s(1.42), 0.066 * nk, 0.066 * nk, 0.058 * nk, 0.064 * nk), (nv.s(1.50), 0.060 * nk, 0.060 * nk,
              0.054 * nk, 0.060 * nk), (nv.s(1.60), 0.056 * nk, 0.056 * nk, 0.052 * nk, 0.058 * nk)]
-    H.loft(neck, nv.path, [(nv.s(y), 1.0) for y in ((1.42, 1.46, 1.50, 1.55, 1.60) if detail != 'coarse' else (1.42, 1.52, 1.60))], shape_of(nrows), D['small'] + (2 if detail != 'coarse' else 1),
+    H.loft(neck, nv.path, [(nv.s(y), 1.0) for y in ((1.42, 1.46, 1.50, 1.55, 1.60) if detail not in LITE else (1.42, 1.52, 1.60))], shape_of(nrows), D['small'] + (2 if detail not in LITE else 1),
            power=2.1, cap_start='fan', cap_end='fan')
     parts.append(neck)
 
@@ -317,9 +319,9 @@ def build(sex, detail):
     epth = H.Path([(0.071 * hd, 1.658, -0.004), (0.090 * hd, 1.658, -0.004)], pref=(0, 0, 1))
     H.loft(ear, epth, [(s, 1.0) for s in np.linspace(0, epth.length, 3)],
            lambda s: dict(wt=0.027, wk=0.025, pp=0.015, pb=0.013, cp=0.0), D['small'], power=2.0, cap_start='fan', cap_end='fan')
-    if detail != 'coarse':
+    if detail not in LITE:
         parts.append(ear)
-    if detail != 'coarse':
+    if detail not in LITE:
         brow = H.Part('brow', 'hair', chain='head', skin=0.0, rough=0.85)
         bp = H.Path([(0.012 * hd, 1.703, 0.098 * hd), (0.034 * hd, 1.708, 0.097 * hd), (0.058 * hd, 1.700, 0.090 * hd)],
                     pref=(0, 1, 0))
@@ -384,7 +386,7 @@ def build(sex, detail):
         parts.append(band)
 
     # =============================== arms (coarse LOD only) ==========================================
-    if detail == 'coarse':
+    if detail in LITE:
         S, E, W, T = pts['S'], pts['E'], pts['W'], pts['tip']
         top = S + H.unit(S - E) * 0.05
         ap = H.Path([top, S, E, W, T], pref=(-1, 0, 0))
