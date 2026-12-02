@@ -1,0 +1,28 @@
+00:00.855  blend            | Read blend: "/Users/zero/orca/hyrox-first-lap/art/p4-skierg/skierg.blend"
+/Users/zero/orca/hyrox-first-lap/art/p4-skierg/03_export.py:52: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+INFO Draco is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_draco_bridge.dylib
+INFO MeshOptimizer is available, use library at /Applications/Blender.app/Contents/Resources/5.2/scripts/addons_core/io_scene_gltf2/libbf_intern_meshopt_bridge.dylib
+18:28:49 | INFO: Starting glTF 2.0 export
+18:28:49 | INFO: Extracting primitive: cord
+18:28:49 | INFO: Primitives created: 1
+18:28:49 | INFO: Extracting primitive: frame
+18:28:49 | INFO: Primitives created: 1
+18:28:49 | INFO: Extracting primitive: handle
+18:28:49 | INFO: Primitives created: 1
+18:28:49 | INFO: Finished glTF 2.0 export in 0.054074764251708984 s
+
+GAME /Users/zero/orca/hyrox-first-lap/art/p4-skierg/skierg_game.glb tris 6336 bytes 397460
+18:28:49 | INFO: Starting glTF 2.0 export
+18:28:49 | INFO: Extracting primitive: cord
+18:28:49 | INFO: Primitives created: 1
+18:28:49 | INFO: Extracting primitive: frame
+18:28:49 | INFO: Primitives created: 7
+18:28:49 | INFO: Extracting primitive: handle
+18:28:49 | INFO: Primitives created: 3
+18:28:49 | INFO: Finished glTF 2.0 export in 0.011039018630981445 s
+
+SPLIT /Users/zero/orca/hyrox-first-lap/art/p4-skierg/skierg_split_materials.glb 276292 ['steel_chrome', 'nylon_grey', 'plastic_monitor', 'screen', 'rubber_black', 'housing', 'led_white', 'steel_black']
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit

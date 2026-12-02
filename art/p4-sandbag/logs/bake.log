@@ -1,0 +1,22 @@
+00:00.349  blend            | Read blend: "/Users/zero/orca/hyrox-first-lap/art/p4-sandbag/sandbag.blend"
+/Users/zero/orca/hyrox-first-lap/art/p4-sandbag/02_uv_bake.py:95: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+DENSITY shell min 937 median 959 max 1006 px/m
+DENSITY handles min 814 median 957 max 1191 px/m
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+COVERAGE 86.5% of the atlas
+RELIEF std 0.153
+Info: Saved as "sandbag.blend"
+BAKED
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit

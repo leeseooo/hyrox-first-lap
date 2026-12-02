@@ -7,9 +7,9 @@ Source models (CC0, no login): Grab3D "Man Base Mesh" and "Woman Base Mesh", rig
 Usage:
   blender -b --python scripts/bake-arms.py -- <in.glb> <out.glb> [triangles] [texture px]
 
-Keeps only the vertices driven by the arm bones, adds two finger bones per hand so the game
-can close the fist (the source rig has none), decimates to the triangle budget, shrinks the
-textures and exports a skinned GLB in the rest (A) pose without animations.
+Keeps only the vertices driven by the arm bones, adds finger and thumb bones per hand so the
+game can wrap the hands around equipment (the source rig has none), decimates to the triangle
+budget, shrinks the textures and exports a skinned GLB in the rest (A) pose without animations.
 """
 
 import sys
@@ -24,7 +24,7 @@ TEXTURE = int(ARGS[3]) if len(ARGS) > 3 else 1024
 ARM_BONES = {
     f'{side}{part}'
     for side in ('Left', 'Right')
-    for part in ('Arm', 'ForeArm', 'Hand', 'Fingers', 'FingerTips')
+    for part in ('Arm', 'ForeArm', 'Hand', 'Fingers', 'FingerMid', 'FingerTips', 'Thumb', 'ThumbTip')
 }
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -67,7 +67,7 @@ def smooth(edge0, edge1, x):
 
 
 def add_fingers(side, sign):
-    """Two bones curl the four fingers together; the thumb stays on the hand bone.
+    """Three bones curl the four fingers together and two bend the thumb.
 
     Hand frame: a runs from the wrist to the fingertips, n is the palm normal (the palms face
     the thighs in the A-pose) and s = a x n runs across the knuckles, thumb on the sign side.
@@ -131,7 +131,9 @@ def add_fingers(side, sign):
     if not thumb:
         raise SystemExit(f'No thumb found on the {side} hand')
     knuckle = cut * tip
-    middle = knuckle + 0.5 * (tip - knuckle)
+    # Finger joints at typical phalanx proportions: proximal 46 %, middle 29 %, distal 25 %.
+    middle = knuckle + 0.46 * (tip - knuckle)
+    distal = knuckle + 0.75 * (tip - knuckle)
 
     def is_thumb(i):
         return i in thumb
@@ -140,33 +142,59 @@ def add_fingers(side, sign):
         near = [points[i] for i, f in frame.items() if abs(f[0] - level) < 0.006 and not is_thumb(i)]
         return sum(near, Vector()) / len(near)
 
+    # The thumb bends where it leaves the palm and again half way to its tip.
+    root = [points[i] for i in thumb if frame[i][0] < knuckle + 0.008]
+    thumb_base = sum(root, Vector()) / len(root)
+    thumb_tip = max((points[i] for i in thumb), key=lambda p: (p - thumb_base).length)
+    thumb_axis = (thumb_tip - thumb_base).normalized()
+    thumb_length = (thumb_tip - thumb_base).length
+    thumb_joint = thumb_base + thumb_axis * (0.5 * thumb_length)
+
     to_local = world.inverted()
     bpy.context.view_layer.objects.active = armature
     bpy.ops.object.mode_set(mode='EDIT')
     bones = armature.data.edit_bones
-    base = bones.new(side + 'Fingers')
-    base.head = to_local @ centre_at(knuckle)
-    base.tail = to_local @ (centre_at(knuckle) + a * 0.03)
-    base.parent = bones[side + 'Hand']
-    tips = bones.new(side + 'FingerTips')
-    tips.head = to_local @ centre_at(middle)
-    tips.tail = to_local @ (centre_at(middle) + a * 0.02)
-    tips.parent = base
+
+    def bone(name, at, direction, parent):
+        b = bones.new(side + name)
+        b.head = to_local @ at
+        b.tail = to_local @ (at + direction * 0.02)
+        b.parent = parent
+        return b
+
+    parent = bones[side + 'Hand']
+    for name, level in (('Fingers', knuckle), ('FingerMid', middle), ('FingerTips', distal)):
+        parent = bone(name, centre_at(level), a, parent)
+    thumb_bone = bone('Thumb', thumb_base, thumb_axis, bones[side + 'Hand'])
+    bone('ThumbTip', thumb_joint, thumb_axis, thumb_bone)
     bpy.ops.object.mode_set(mode='OBJECT')
 
     hand = mesh.vertex_groups[side + 'Hand']
-    first = mesh.vertex_groups.new(name=side + 'Fingers')
-    second = mesh.vertex_groups.new(name=side + 'FingerTips')
+    groups = [
+        mesh.vertex_groups.new(name=side + name)
+        for name in ('Fingers', 'FingerMid', 'FingerTips', 'Thumb', 'ThumbTip')
+    ]
     for i, (t, _, _) in frame.items():
-        u = 0 if is_thumb(i) else smooth(knuckle - 0.012, knuckle + 0.012, t)
-        if u <= 0:
+        if is_thumb(i):
+            along = (points[i] - thumb_base).dot(thumb_axis)
+            joint = 0.5 * thumb_length
+            ramps = [smooth(-0.004, 0.008, along), smooth(joint - 0.006, joint + 0.006, along)]
+            chain = groups[3:]
+        else:
+            ramps = [smooth(level - 0.012, level + 0.012, t) for level in (knuckle, middle, distal)]
+            chain = groups[:3]
+        if ramps[0] <= 0:
             continue
-        v = smooth(middle - 0.012, middle + 0.012, t)
+        # Each ramp hands the vertex on from one bone to the next one along the digit.
         weight = hand.weight(i)
-        hand.add([i], weight * (1 - u), 'REPLACE')
-        first.add([i], weight * u * (1 - v), 'REPLACE')
-        second.add([i], weight * u * v, 'REPLACE')
-    print(f'FINGERS {side} tip={tip:.3f} knuckle={knuckle:.3f} thumb={len(thumb)}')
+        hand.add([i], weight * (1 - ramps[0]), 'REPLACE')
+        for k, group in enumerate(chain):
+            share = ramps[k] - (ramps[k + 1] if k + 1 < len(ramps) else 0)
+            group.add([i], weight * share, 'REPLACE')
+    print(
+        f'FINGERS {side} tip={tip:.3f} knuckle={knuckle:.3f} thumb={len(thumb)} '
+        f'thumb_length={thumb_length:.3f}'
+    )
 
 
 add_fingers('Left', -1)

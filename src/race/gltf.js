@@ -1,4 +1,5 @@
-// Minimal binary glTF (GLB) reader for one skinned, textured mesh — enough for the athlete arms.
+// Minimal binary glTF (GLB) reader: one skinned, textured mesh (the athlete arms) or a small
+// static scene of named parts and anchors (the station props).
 const MAGIC = 0x46546c67,
   JSON_CHUNK = 0x4e4f534a,
   BIN_CHUNK = 0x004e4942;
@@ -92,6 +93,59 @@ export function readSkinnedMesh(buffer) {
       joints: skin.joints,
       inverseBind: readAccessor(glb, skin.inverseBindMatrices),
     },
+    image: image ? { mimeType: image.mimeType, bytes: bytesOf(glb, image.bufferView) } : null,
+  };
+}
+
+// Normalised integer accessors (vertex colours) as floats in 0..1.
+function readFloats(glb, index) {
+  const a = glb.json.accessors[index],
+    values = readAccessor(glb, index);
+  if (values instanceof Float32Array) return values;
+  const max = { 5121: 255, 5123: 65535 }[a.componentType] || 1;
+  return Float32Array.from(values, (v) => (a.normalized ? v / max : v));
+}
+
+// Every node with its local transform, the first primitive of each mesh and the base colour image.
+// Vertex colour channel 0 comes back as shine (0 matte .. 1 polished), one value per vertex.
+export function readScene(buffer) {
+  const glb = parseGlb(buffer),
+    { json } = glb;
+  const parents = new Array(json.nodes.length).fill(-1);
+  json.nodes.forEach((n, i) => (n.children || []).forEach((c) => (parents[c] = i)));
+  const nodes = json.nodes.map((n, i) => ({
+    name: n.name || `node${i}`,
+    parent: parents[i],
+    translation: n.translation || [0, 0, 0],
+    rotation: n.rotation || [0, 0, 0, 1],
+    scale: n.scale || [1, 1, 1],
+    mesh: n.mesh ?? null,
+  }));
+  const meshes = (json.meshes || []).map((mesh) => {
+    const primitive = mesh.primitives[0],
+      attr = primitive.attributes,
+      positions = readAccessor(glb, attr.POSITION),
+      count = positions.length / 3;
+    let shine = new Float32Array(count);
+    if (attr.COLOR_0 !== undefined) {
+      const colors = readFloats(glb, attr.COLOR_0),
+        size = colors.length / count;
+      shine = shine.map((_, i) => colors[i * size]);
+    }
+    let indices = readAccessor(glb, primitive.indices);
+    if (indices instanceof Uint32Array && count <= 65536) indices = Uint16Array.from(indices);
+    return {
+      positions,
+      normals: readAccessor(glb, attr.NORMAL),
+      uvs: attr.TEXCOORD_0 === undefined ? null : readAccessor(glb, attr.TEXCOORD_0),
+      shine,
+      indices,
+    };
+  });
+  const image = json.images?.[0];
+  return {
+    nodes,
+    meshes,
     image: image ? { mimeType: image.mimeType, bytes: bytesOf(glb, image.bufferView) } : null,
   };
 }

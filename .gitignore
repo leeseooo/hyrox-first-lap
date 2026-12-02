@@ -3,3 +3,13 @@ node_modules/
 dist/
 .DS_Store
 .internal/
+art/baseline/
+art/reference/
+art/spike/
+art/p*/turntable/
+art/p*/tex/
+art/p*/ingame/
+art/p*/**/__pycache__/
+__pycache__/
+*.blend1
+*.npz

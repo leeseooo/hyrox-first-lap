@@ -24,7 +24,7 @@
 HYROX는 1 km 달리기와 운동 종목 8개를 번갈아 하는 피트니스 레이스입니다.
 룰북을 읽어도 실제 경기 흐름은 잘 그려지지 않아서, 경기장 안을 직접 지나가 보는 방식으로 만들었습니다.
 
-- **1인칭 경기장**: 라이브러리 없이 WebGL로 직접 그린 아레나를 선수 시점으로 이동
+- **1인칭 경기장**: three.js로 그린 모델링 아레나(홀, 장비 6종, 관중, 결승 구역)를 선수 시점으로 이동. 열리지 않는 브라우저에서는 직접 구현한 WebGL 렌더러로 되돌아갑니다
 - **페이스 조절**: 마우스·터치·스페이스바를 누르면 빨라지고 심박이 오릅니다. 100%에 닿으면 퍼지므로 빨간 선 바로 밑을 타야 기록이 줄어듭니다 (약 6분)
 - **대회 환산 기록**: 게임 1초를 실제 대회 15초로 쳐서 `1:24:36`처럼 보여 줍니다. 잘 탄 판이 1시간 25분 안팎이고, 저장은 실제 플레이 시간으로 합니다
 - **개인 최고 기록**: 참가 방식별로 브라우저에 저장합니다. 건너뛰기를 쓴 판은 연습 완주로 끝납니다
@@ -43,13 +43,13 @@ HYROX는 1 km 달리기와 운동 종목 8개를 번갈아 하는 피트니스 �
 
 ## 기술 스택
 
-| 영역   | 사용 기술                                                                        |
-| ------ | -------------------------------------------------------------------------------- |
-| UI     | Vanilla JS (ES Modules), HTML, CSS — 프레임워크 없음                             |
-| 렌더링 | WebGL 직접 구현 (면과 선, 점으로 그린 3D 아레나, 스킨 메시 팔, 경로 보간 카메라) |
-| 빌드   | Vite — 해시 파일명으로 캐시 무효화                                               |
-| 품질   | Vitest, ESLint, Prettier, EditorConfig                                           |
-| 배포   | Cloudflare Pages, GitHub Actions                                                 |
+| 영역   | 사용 기술                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| UI     | Vanilla JS (ES Modules), HTML, CSS — 프레임워크 없음                                                   |
+| 렌더링 | three.js (glb 모델과 베이크 텍스처, 스킨 메시 팔과 몸, 경로 보간 카메라). `?art=v1` 은 옛 WebGL 렌더러 |
+| 빌드   | Vite — 해시 파일명으로 캐시 무효화                                                                     |
+| 품질   | Vitest, ESLint, Prettier, EditorConfig                                                                 |
+| 배포   | Cloudflare Pages, GitHub Actions                                                                       |
 
 ## 아키텍처
 
@@ -84,9 +84,11 @@ hyrox-first-lap/
 ├── public/
 │   ├── _headers              # CSP · 보안 헤더 · 에셋 캐시 정책
 │   ├── models/               # 1인칭 팔 모델 (남자, 여자 GLB)
+│   │   └── props/            # 종목 장비 7종 (스키에르그, 썰매, 로잉 머신 등 GLB)
 │   └── og.png                # 링크 미리보기 이미지 (1200×630)
 ├── scripts/
 │   ├── bake-arms.py          # Blender로 원본 캐릭터에서 팔만 잘라 줄이기
+│   ├── build-props.py        # Blender로 종목 장비를 실제 크기로 만들어 텍스처 하나로 굽기
 │   └── screenshots.js        # 헤드리스 Chrome으로 README·OG 이미지 생성
 ├── src/
 │   ├── main.js               # 진입점, 레이스 상태 머신과 DOM 바인딩
@@ -95,7 +97,8 @@ hyrox-first-lap/
 │   │   ├── arena.js          # WebGL 렌더러, 카메라·선수 포즈
 │   │   ├── palette.js        # 경기장 재질별 면, 윤곽선, 글자 색
 │   │   ├── athlete.js        # 1인칭 팔 모델 불러오기와 그리기
-│   │   ├── rig.js            # 팔 관절 계산 (2관절 IK, 손목 비틀기)
+│   │   ├── rig.js            # 팔 관절 계산 (2관절 IK, 손목 비틀기, 손잡이 쥐기)
+│   │   ├── props.js          # 종목 장비 모델 불러오기와 부품별 배치
 │   │   ├── gltf.js           # GLB 파일 읽기
 │   │   ├── course.js         # 참가 방식별 구간 길이 · 버틸 수 있는 페이스
 │   │   ├── pacing.js         # 심박 · 페이스 · 퍼짐 계산
@@ -166,8 +169,14 @@ flowchart LR
 ## 에셋
 
 1인칭 팔은 Grab3D의 [Man Base Mesh](https://grab3d.com/models/characters/man-base-character/)와
-[Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/)(CC0)에서 팔만 잘라 면 6천 개로 줄이고, 주먹을 쥘 수 있게 손가락 관절을 더한 것입니다.
+[Woman Base Mesh](https://grab3d.com/models/characters/woman-base-character/)(CC0)에서 팔만 잘라 면 6천 개로 줄이고, 손가락 세 마디와 엄지 두 마디 관절을 더한 것입니다.
+장비를 잡을 때는 손잡이 굵기에 맞춰 손가락 마디가 차례로 손잡이에 닿을 때까지 굽고, 엄지가 반대쪽에서 감쌉니다.
 다시 만들 때는 원본 rigged GLB를 받아 `blender -b --python scripts/bake-arms.py -- <원본.glb> public/models/arms-male.glb`를 실행합니다.
+
+종목 장비(스키에르그, 썰매, 로잉 머신, 케틀벨, 샌드백, 월볼, 과녁)는 `scripts/build-props.py`가 Blender에서 실제 크기로 만들고, 재질 색과 주변 가림을 텍스처 하나로 굽습니다.
+재질 사진은 [ambientCG](https://ambientcg.com/)(CC0)의 1K 텍스처입니다. 쓰는 세트 이름은 스크립트 맨 위 `MATERIALS`에 있습니다.
+다시 만들 때는 세트를 `<텍스처 폴더>/<세트>/` 아래에 풀고 `blender -b --python scripts/build-props.py -- <텍스처 폴더> public/models/props`를 실행합니다.
+모델을 아직 받지 못했거나 받기에 실패하면 원래의 면과 선으로 그린 장비가 대신 보입니다.
 
 ## 면책
 
