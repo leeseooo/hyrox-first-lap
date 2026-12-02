@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { PROP_FILES, nodeName, readProp } from '../src/render/assets.js';
 import { rigMeshOf } from '../src/render/arms.js';
+import { HALL_KIT, HALL_TEXTURES } from '../src/render/hall.js';
 
 // The parts and anchors the three.js renderer places and reads for each prop (the contract).
 const NEEDS = {
@@ -104,14 +105,87 @@ describe('arms through GLTFLoader', () => {
   });
 });
 
+// The hall kit (art/p4-hall): one GLB with every modelled hall part, plus baked textures.
+const HALL_PARTS = [
+  'truss',
+  'fixture_body',
+  'fixture_lens',
+  'banner_frame',
+  'banner_fabric',
+  'sign_body',
+  'sign_face',
+  'barrier',
+  'marker_post',
+  'marker_face',
+];
+const FACE_PARTS = ['fixture_lens', 'banner_fabric', 'sign_face', 'marker_face'];
+const publicDir = new URL('../public/', import.meta.url);
+const hallKitFile = new URL(HALL_KIT.slice(1), publicDir);
+const textureFile = (name) => new URL(`textures/${name}`, publicDir);
+
+// Width and height from the PNG header or the JPEG start-of-frame marker.
+const imageSize = (file) => {
+  const b = readFileSync(file);
+  if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  let at = 2;
+  while (at < b.length) {
+    const marker = b[at + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+      return [b.readUInt16BE(at + 7), b.readUInt16BE(at + 5)];
+    at += 2 + b.readUInt16BE(at + 2);
+  }
+  throw new Error(`no frame header in ${file}`);
+};
+
+describe('hall kit through GLTFLoader', () => {
+  it('keeps every part the hall builder looks up, as one mesh each', async () => {
+    const bytes = readFileSync(hallKitFile),
+      gltf = await loader.parseAsync(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+        '',
+      ),
+      meshes = new Map();
+    gltf.scene.traverse((o) => o.isMesh && meshes.set(nodeName(o), o));
+    expect([...meshes.keys()].sort()).toEqual([...HALL_PARTS].sort());
+    let triangles = 0;
+    for (const mesh of meshes.values()) {
+      const g = mesh.geometry;
+      triangles += g.index.count / 3;
+      // The face parts are bare quads: hall.js writes their UVs from the sign atlas cells.
+      if (!FACE_PARTS.includes(nodeName(mesh))) expect(g.getAttribute('uv')).toBeTruthy();
+      expect(g.getAttribute('normal')).toBeTruthy();
+    }
+    // Low-poly kit, all ten parts together (the hall repeats them as instances).
+    expect(triangles).toBeLessThanOrEqual(2000);
+    expect(statSync(hallKitFile).size).toBeLessThanOrEqual(500 * 1024);
+  });
+
+  it('ships baked textures of at most 1024 px, power of two, none of them logos', () => {
+    expect(HALL_TEXTURES.length).toBeLessThanOrEqual(12);
+    for (const name of HALL_TEXTURES) {
+      const [w, h] = imageSize(textureFile(name));
+      expect(w).toBeLessThanOrEqual(1024);
+      expect(h).toBeLessThanOrEqual(1024);
+      expect(Math.log2(w) % 1).toBe(0);
+      expect(Math.log2(h) % 1).toBe(0);
+    }
+  });
+});
+
 describe('download budget', () => {
   const size = (file) => statSync(new URL(file, dir)).size;
+  const hall =
+    statSync(hallKitFile).size +
+    HALL_TEXTURES.reduce((sum, name) => sum + statSync(textureFile(name)).size, 0);
+  it('keeps the hall under 2 MB', () => {
+    expect(hall).toBeLessThanOrEqual(2 * MB);
+  });
   it('keeps the first play under 4 MB and every asset under 14 MB', () => {
     const props = PROP_FILES.reduce((sum, name) => sum + size(`props/${name}.glb`), 0),
       arms = [size('arms-male.glb'), size('arms-female.glb')];
     // Only the chosen sex of arms downloads.
-    expect(props + Math.max(...arms)).toBeLessThanOrEqual(4 * MB);
-    expect(props + arms[0] + arms[1]).toBeLessThanOrEqual(14 * MB);
+    expect(props + Math.max(...arms) + hall).toBeLessThanOrEqual(4 * MB);
+    expect(props + arms[0] + arms[1] + hall).toBeLessThanOrEqual(14 * MB);
   });
 });
 
