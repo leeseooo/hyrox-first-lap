@@ -88,7 +88,9 @@ export class ThreeRenderer {
     if (import.meta.env?.DEV) window.__three = this;
 
     const hall = buildHall(this.scene, this.materials, () => (this.dirty = true));
-    this.spots = buildLights(this.scene);
+    // Touch devices get the cheaper tier: a quarter of the shadow map and a lower pixel ratio cap.
+    this.coarse = matchMedia('(pointer: coarse)').matches;
+    this.spots = buildLights(this.scene, this.coarse ? 1024 : 2048);
     this.assets = new Assets();
     this.equipment = new EquipmentLayer(this.scene, this.assets);
     this.people = new People(this.scene, () => (this.dirty = true), this.assets);
@@ -110,7 +112,7 @@ export class ThreeRenderer {
 
   resize() {
     const c = this.canvas;
-    this.dpr = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.35 : 1.7);
+    this.dpr = Math.min(devicePixelRatio, this.coarse ? 1.35 : 1.7);
     this.dirty = true;
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setSize(Math.max(1, c.clientWidth), Math.max(1, c.clientHeight), false);

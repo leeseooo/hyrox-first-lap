@@ -524,13 +524,13 @@ function buildKit(hall, m, t, kit) {
 
 // Spots over the lane follow the player; one casts the shadow. Cheap pools on the floor under
 // every lane stand in for the lights that are not real.
-export function buildLights(scene) {
+export function buildLights(scene, shadowSize = 2048) {
   scene.add(new HemisphereLight('#5a6068', '#0a0a0a', 0.3));
   const spots = SPOT_OFFSETS.map((_, i) => {
     const spot = new SpotLight('#fff1dc', 650, 40, 0.4, 0.9, 2);
     if (i === 0) {
       spot.castShadow = true;
-      spot.shadow.mapSize.set(2048, 2048);
+      spot.shadow.mapSize.set(shadowSize, shadowSize);
       spot.shadow.bias = -0.0004;
     }
     scene.add(spot, spot.target);
