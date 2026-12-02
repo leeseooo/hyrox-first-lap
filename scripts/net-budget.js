@@ -72,7 +72,7 @@ cdp.on('Network.loadingFinished', (e) => {
 });
 
 const t0 = Date.now();
-let playableAt = null;
+let playableAt;
 await page.addInitScript(() => localStorage.setItem('first-lap-language', 'ko'));
 // Same-origin only: analytics and fonts from other hosts are not part of the asset budget.
 await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
