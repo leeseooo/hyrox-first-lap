@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { PROP_FILES, nodeName, readProp } from '../src/render/assets.js';
 import { rigMeshOf } from '../src/render/arms.js';
+import { bodyRig } from '../src/render/bodyrig.js';
 import { HALL_KIT, HALL_TEXTURES } from '../src/render/hall.js';
 
 // The parts and anchors the three.js renderer places and reads for each prop (the contract).
@@ -193,5 +194,111 @@ describe('node names', () => {
   it('prefers the original name GLTFLoader keeps in userData', () => {
     expect(nodeName({ name: 'handlecord', userData: { name: 'handle.cord' } })).toBe('handle.cord');
     expect(nodeName({ name: 'frame', userData: {} })).toBe('frame');
+  });
+});
+
+// The athlete body and the crowd (art/p4-people): one atlas JPEG per body, no textures on the crowd.
+const BODY_JOINTS = [
+  'root',
+  'hips',
+  'spine',
+  'chest',
+  'neck',
+  'head',
+  'arm_L',
+  'forearm_L',
+  'hand_L',
+  'arm_R',
+  'forearm_R',
+  'hand_R',
+  'thigh_L',
+  'shin_L',
+  'foot_L',
+  'thigh_R',
+  'shin_R',
+  'foot_R',
+];
+const triangles = (node) => node.geometry.index.count / 3;
+const meshesOf = (gltf) => {
+  const found = [];
+  gltf.scene.traverse((node) => node.isMesh && found.push(node));
+  return found;
+};
+// Width and height of the first JPEG or PNG image in a GLB.
+const glbImageSize = (gltf) => {
+  const json = gltf.parser.json,
+    view = json.bufferViews[json.images[0].bufferView],
+    bytes = readFileSync(new URL('people/' + gltf.__file, dir)),
+    binary = bytes.subarray(20 + bytes.readUInt32LE(12) + 8),
+    image = binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+  if (image[0] === 0x89) return [image.readUInt32BE(16), image.readUInt32BE(20)];
+  for (let i = 2; i < image.length;) {
+    const marker = image[i + 1];
+    if (marker >= 0xc0 && marker <= 0xc3)
+      return [image.readUInt16BE(i + 7), image.readUInt16BE(i + 5)];
+    i += 2 + image.readUInt16BE(i + 2);
+  }
+  return [0, 0];
+};
+
+describe('athlete body through GLTFLoader', () => {
+  it.each(['male', 'female'])('%s body has a fine and a far mesh on one skeleton', async (sex) => {
+    const file = `body-${sex}.glb`,
+      gltf = await read(`people/${file}`);
+    gltf.__file = file;
+    const meshes = meshesOf(gltf),
+      fine = meshes.find((m) => m.name.endsWith('_low')),
+      coarse = meshes.find((m) => m.name.endsWith('_coarse'));
+    expect(meshes).toHaveLength(2);
+    expect(triangles(fine)).toBeLessThanOrEqual(8000);
+    expect(triangles(coarse)).toBeLessThanOrEqual(2000);
+    expect(fine.geometry.getAttribute('uv')).toBeTruthy();
+    expect(fine.geometry.getAttribute('color')).toBeTruthy();
+    expect(coarse.geometry.getAttribute('color').itemSize).toBe(4);
+    // One shared skin, so one set of bone matrices drives both.
+    expect(fine.skeleton.bones.map((b) => b.name)).toEqual(
+      coarse.skeleton.bones.map((b) => b.name),
+    );
+    const json = gltf.parser.json;
+    expect(json.skins).toHaveLength(1);
+    expect(json.images).toHaveLength(2);
+    expect(json.materials.length).toBeLessThanOrEqual(2);
+    const [w, h] = glbImageSize(gltf);
+    expect(w).toBeLessThanOrEqual(1024);
+    expect(h).toBeLessThanOrEqual(1024);
+    expect(Math.log2(w) % 1).toBe(0);
+    const rig = bodyRig(rigMeshOf(gltf).nodes, rigMeshOf(gltf).skin);
+    expect([...rig.names].sort()).toEqual([...BODY_JOINTS].sort());
+  });
+
+  it('crowd figures stay under 600 triangles and carry no textures', async () => {
+    const gltf = await read('people/crowd.glb'),
+      meshes = meshesOf(gltf);
+    expect(meshes.map((m) => m.name).sort()).toEqual(
+      ['male', 'female']
+        .flatMap((sex) => ['idle', 'cheerA', 'cheerB'].map((p) => `crowd_${sex}_${p}`))
+        .sort(),
+    );
+    for (const mesh of meshes) {
+      expect(triangles(mesh)).toBeLessThanOrEqual(600);
+      expect(mesh.geometry.getAttribute('color').itemSize).toBe(4);
+    }
+    expect(gltf.parser.json.images ?? []).toHaveLength(0);
+  });
+
+  it('keeps the first play under 4 MB with the arms and the crowd in it', () => {
+    const size = (file) => statSync(new URL(file, dir)).size,
+      props = PROP_FILES.reduce((sum, name) => sum + size(`props/${name}.glb`), 0),
+      hall =
+        statSync(hallKitFile).size +
+        HALL_TEXTURES.reduce((sum, name) => sum + statSync(textureFile(name)).size, 0),
+      arms = ['male', 'female'].map((sex) => size(`arms-${sex}.glb`)),
+      bodies = ['male', 'female'].map((sex) => size(`people/body-${sex}.glb`));
+    // The partner's body only downloads in doubles, when the teammate first shows up.
+    expect(props + hall + Math.max(...arms) + size('people/crowd.glb')).toBeLessThanOrEqual(4 * MB);
+    for (const body of bodies) expect(body).toBeLessThanOrEqual(0.7 * MB);
+    const everything =
+      props + hall + arms[0] + arms[1] + bodies[0] + bodies[1] + size('people/crowd.glb');
+    expect(everything).toBeLessThanOrEqual(14 * MB);
   });
 });
