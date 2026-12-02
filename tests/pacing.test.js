@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PACING, createPacing, stepPacing } from '../src/race/pacing.js';
+import {
+  PACING,
+  RULES_VERSION,
+  SPEED,
+  createPacing,
+  speedOf,
+  stepPacing,
+} from '../src/race/pacing.js';
 
 const run = { mode: 'run', length: 9, threshold: 0.75, auto: false, clock: true };
 const partner = {
@@ -66,5 +73,34 @@ describe('stepPacing', () => {
   it('keeps effort between 0 and 1', () => {
     expect(step(at({ pace: 1, effort: 0.99 }), true, run, 10).effort).toBe(1);
     expect(step(at({ pace: 0.3, effort: 0.01 }), false, run, 10).effort).toBe(0);
+  });
+});
+
+describe('speedOf', () => {
+  it('moves at the resting speed when released and doubles it when held', () => {
+    expect(speedOf(PACING.ease)).toBe(SPEED.rest);
+    expect(speedOf(PACING.hold)).toBe(SPEED.boost);
+    expect(SPEED.boost / SPEED.rest).toBe(2);
+  });
+
+  it('blends smoothly between the two', () => {
+    const mid = (PACING.ease + PACING.hold) / 2;
+    expect(speedOf(mid)).toBeCloseTo(1.5);
+    let previous = 0;
+    for (let pace = 0; pace <= 1.2; pace += 0.01) {
+      const speed = speedOf(pace);
+      expect(speed).toBeGreaterThanOrEqual(previous);
+      previous = speed;
+    }
+  });
+
+  it('slows to half speed when blown up and never passes the boost', () => {
+    expect(speedOf(PACING.blownPace)).toBeCloseTo(0.5);
+    expect(speedOf(0)).toBe(0);
+    expect(speedOf(5)).toBe(SPEED.boost);
+  });
+
+  it('ties the old records to a rules version that changed with the speed', () => {
+    expect(RULES_VERSION).toBeGreaterThan(1);
   });
 });

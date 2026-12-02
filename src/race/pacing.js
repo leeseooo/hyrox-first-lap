@@ -14,8 +14,21 @@ export const PACING = {
   blownMin: 3,
   recoverBelow: 0.7,
 };
+// Screen speed multipliers (1 = the old full-hold speed): letting go keeps the race moving at
+// REST, holding doubles it. Segment lengths are seconds at REST speed.
+export const SPEED = { rest: 1, boost: 2 };
 // Bump when the numbers above change, so old personal bests stop counting.
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
+
+// How fast the screen moves at a given pace. The heart rate keeps using the 0..1 pace; this only
+// maps it to progress. Easing pace = REST, holding pace = BOOST, linear in between, and below the
+// easing pace it falls off toward standing still (so the blown pace of 0.15 walks at half speed).
+export function speedOf(pace) {
+  const p = PACING;
+  if (pace <= p.ease) return (Math.max(0, pace) / p.ease) * SPEED.rest;
+  const t = Math.min(1, (pace - p.ease) / (p.hold - p.ease));
+  return SPEED.rest + (SPEED.boost - SPEED.rest) * t;
+}
 
 export function createPacing() {
   return { pace: 0, effort: 0, blown: false, blownFor: 0, blowups: 0 };

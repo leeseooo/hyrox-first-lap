@@ -32,15 +32,15 @@ const result = (time) => ({
 
 describe('formatRaceClock', () => {
   it('scales game seconds to a real race time', () => {
-    expect(RACE_SCALE).toBe(15);
+    expect(RACE_SCALE).toBe(34);
     expect(formatRaceClock(0)).toBe('0:00:00');
-    expect(formatRaceClock(4)).toBe('0:01:00');
-    expect(formatRaceClock(338.4)).toBe('1:24:36');
-    expect(formatRaceClock(400.7)).toBe('1:40:10');
+    expect(formatRaceClock(3)).toBe('0:01:42');
+    expect(formatRaceClock(148.7)).toBe('1:24:15');
+    expect(formatRaceClock(181)).toBe('1:42:34');
   });
 
   it('drops partial seconds so the live clock never runs ahead', () => {
-    expect(formatRaceClock(0.06)).toBe('0:00:00');
+    expect(formatRaceClock(0.02)).toBe('0:00:00');
     expect(formatRaceClock(-3)).toBe('0:00:00');
   });
 });

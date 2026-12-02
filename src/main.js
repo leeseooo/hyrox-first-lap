@@ -8,19 +8,13 @@ import {
   setLocale,
   applyStaticLanguage,
 } from './i18n/index.js';
-import {
-  ArenaRenderer,
-  participantPose,
-  workerPose,
-  watchPose,
-  makeRoute,
-  layout,
-} from './race/arena.js';
+import { ArenaRenderer, participantPose, workerPose, watchPose, makeRoute } from './race/arena.js';
+import { travelKnots } from './race/pose.js';
 import { divisions, makeProfile, stationLoad } from './data/divisions.js';
 import { stations } from './data/stations.js';
 import { registerWebMcpTools } from './webmcp.js';
 import { segmentFor } from './race/course.js';
-import { createPacing, stepPacing } from './race/pacing.js';
+import { createPacing, speedOf, stepPacing } from './race/pacing.js';
 import { formatRaceClock, formatRaceTime, loadBest, saveIfBest } from './race/record.js';
 import {
   alongPath,
@@ -167,39 +161,6 @@ function selectPhase(p, internal = false) {
   renderer?.setStage(p);
   lastDisplay = -1;
   update();
-}
-// The path a travel segment follows on the floor, as [x, z] points between two eyes.
-function travelKnots(mode, from, to, i) {
-  const [fx, , fz] = from;
-  if (mode === 'enter') {
-    const [x] = layout[i];
-    return [
-      [fx, fz],
-      [x, 26],
-      [x, 20],
-      [to[0], to[2]],
-    ];
-  }
-  if (mode === 'handoff')
-    return [
-      [fx, fz],
-      [fx + 2, fz + 1],
-      [to[0], to[2]],
-    ];
-  if (mode === 'finish')
-    return [
-      [fx, fz],
-      [fx + 3, fz],
-      [40, fz],
-      [40, -24],
-    ];
-  return [
-    [fx, fz],
-    [fx - 2.5, fz],
-    [fx - 2.5, 21],
-    [-44, 21],
-    [-44, 26],
-  ];
 }
 function beginTravel(mode, from, to) {
   state.mode = mode;
@@ -444,9 +405,7 @@ function updateControl() {
           ? 'Teammate is working'
           : state.active
             ? 'Release to breathe'
-            : mode === 'workout'
-              ? `Hold to ${s.verb}`
-              : 'Hold to speed up',
+            : 'Hold to speed up',
   );
   $('stateLabel').textContent = tr(
     state.complete
@@ -477,8 +436,8 @@ function updateControl() {
     state.paused || attemptStarted
       ? 'Hold again to pick up where you paused.'
       : touchScreen
-        ? 'Hold to speed up, release to breathe. Keep your heart rate out of the red.'
-        : 'Hold the arena, the button, or Space to speed up. Release to breathe. Keep your heart rate out of the red.',
+        ? 'Hold to go 2x faster. Let go and the race keeps moving. Keep your heart rate out of the red.'
+        : 'Hold the arena, the button, or Space to go 2x faster. Let go and the race keeps moving. Keep your heart rate out of the red.',
   );
   $('motionLabel').textContent = tr(
     state.sim.blown
@@ -584,7 +543,7 @@ function update() {
             ? 'Both athletes run the full 1 km together, then enter the workout zone together.'
             : 'Run 1 km, then follow the entrance into the workout zone. You run before every station.'
           : mode === 'enter'
-            ? 'Keep holding to jog into your lane. The workout starts only after you reach the equipment.'
+            ? 'Jog into your lane. The workout starts only after you reach the equipment.'
             : mode === 'exit'
               ? 'Your station is done. Follow the exit route back to the running track.'
               : mode === 'finish'
@@ -1034,7 +993,7 @@ function frame(t) {
     state.sim = stepPacing(state.sim, { holding: state.active, segment: seg, dt });
     state.time += dt;
     if (seg.clock) state.raceTime += dt;
-    state.phaseTime += dt * state.sim.pace;
+    state.phaseTime += dt * speedOf(state.sim.pace);
     const segmentProgress = Math.min(1, state.phaseTime / seg.length);
     state.progress =
       state.mode === 'partner'

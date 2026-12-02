@@ -1,14 +1,16 @@
 import { stations } from '../data/stations.js';
+import { PACING } from './pacing.js';
 
-// Segment lengths are seconds at pace 1.0 — the old hold-to-move durations.
+// Segment lengths are seconds at the resting screen speed (1x, speedOf(PACING.ease)), the old
+// full-hold durations. Holding doubles the speed, so a held segment takes half as long.
 const RUN_LENGTH = 9;
 const TRAVEL_LENGTH = { enter: 4, exit: 4, handoff: 2.5, finish: 6 };
 const CELEBRATE_LENGTH = 3;
 // The pace each segment can sustain before the heart rate climbs.
 const RUN_THRESHOLD = 0.75;
 const TRAVEL_THRESHOLD = 0.9;
-// Doubles: the teammate works the second half on their own at this pace.
-const PARTNER_PACE = 0.8;
+// Doubles: the teammate works the second half on their own at the resting speed.
+const PARTNER_PACE = PACING.ease;
 
 export function segmentFor(mode, stationIndex, doubles) {
   if (mode === 'run')
@@ -27,8 +29,15 @@ export function segmentFor(mode, stationIndex, doubles) {
     return { mode, length: half, threshold: station.threshold, auto: false, clock: true };
   if (mode === 'partner')
     return { mode, length: half, threshold: 1, auto: true, autoPace: PARTNER_PACE, clock: true };
-  // celebrate · complete: the clock has stopped at the finish line.
-  return { mode, length: CELEBRATE_LENGTH, threshold: 1, auto: true, autoPace: 1, clock: false };
+  // celebrate, complete: the clock has stopped at the finish line.
+  return {
+    mode,
+    length: CELEBRATE_LENGTH,
+    threshold: 1,
+    auto: true,
+    autoPace: PACING.ease,
+    clock: false,
+  };
 }
 
 // Every segment of one race in order, as main.js walks through them.

@@ -65,7 +65,7 @@ const HAIR = [
 const TONES = ['light', 'medium', 'tan', 'deep', 'medium', 'dark', 'light', 'tan'];
 const FAR_FROM = 12.5; // beyond this distance a spectator is drawn with the coarse mesh
 const NEAR_TO = 10.5; // and returns to the fine one inside this
-const DRAW_TO = 62; // the fog has taken everything past here
+const DRAW_TO = 48; // the fog has taken nearly everything past here
 const LOAD_AFTER = 1200;
 
 const rand = (n) => {

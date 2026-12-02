@@ -40,7 +40,9 @@ import {
 import { SPOT_OFFSETS, buildHall, buildLights } from './hall.js';
 import { Labels } from './labels.js';
 import { Boards } from './boards.js';
+import { Judges } from './judges.js';
 import { Crowd } from './crowd.js';
+import { Field } from './field.js';
 import { People } from './people.js';
 import { prepareObjects } from './prepare.js';
 import { Roxzone } from './roxzone.js';
@@ -78,7 +80,8 @@ export class ThreeRenderer {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.3;
     pmrem.dispose();
-    this.camera = new PerspectiveCamera(72, 1, 0.055, 170);
+    // Far plane just past the fog end (60 m): what lies beyond is the background colour anyway.
+    this.camera = new PerspectiveCamera(72, 1, 0.055, 62);
     this.camera.rotation.order = 'YXZ';
 
     this.materials = buildMaterials();
@@ -98,7 +101,11 @@ export class ThreeRenderer {
     const prepare = (objects) => prepareObjects(this.renderer, this.camera, this.scene, objects);
     this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true), prepare);
+    this.field = new Field(this.scene, this.assets, () => (this.dirty = true), {
+      coarse: this.coarse,
+    });
     this.labels = new Labels(this.scene);
+    this.judges = new Judges(this.scene, this.assets, this.labels, () => (this.dirty = true));
     this.signs = new Labels(this.scene);
     this.arms = new ThreeArms(this.scene, this.assets, () => (this.dirty = true));
     this.route = new RouteRibbon(this.scene, library.materials.paint_yellow.color);
@@ -254,6 +261,9 @@ export class ThreeRenderer {
     this.crowd.update(this.camera, finishing);
     this.boards.update(this.camera);
     this.confetti.update(t, Boolean(pose.celebrating));
+    this.field.update(this.camera, s, profile);
+    this.judges.field = this.field.working();
+    this.judges.update(this.camera, s, worker);
 
     if (profile?.doubles) {
       const teammate = this.teammatePose(s, pose, worker),

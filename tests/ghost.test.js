@@ -11,10 +11,11 @@ import {
 } from '../src/race/ghost.js';
 import { RULES_VERSION } from '../src/race/pacing.js';
 
-// A plausible race: every clocked segment takes its full length at pace 0.9.
+// A plausible race: every clocked segment takes its full length at 1.5x screen speed
+// (between letting go, 1x, and holding, 2x).
 const race = (doubles) => {
   let t = 0;
-  return clockedPlan(doubles).map((segment) => (t += segment.length / 0.9));
+  return clockedPlan(doubles).map((segment) => (t += segment.length / 1.5));
 };
 
 describe('clockedPlan', () => {
@@ -88,12 +89,12 @@ describe('ghostAt', () => {
 
 describe('formatDelta', () => {
   it('shows the gap in race time with a sign', () => {
-    // 0.8 game seconds is 12 race seconds.
-    expect(formatDelta(-0.8)).toBe('-0:12');
-    expect(formatDelta(3)).toBe('+0:45');
-    expect(formatDelta(300)).toBe('+1:15:00');
+    // 0.5 game seconds is 17 race seconds (RACE_SCALE 34).
+    expect(formatDelta(-0.5)).toBe('-0:17');
+    expect(formatDelta(3)).toBe('+1:42');
+    expect(formatDelta(300)).toBe('+2:50:00');
     expect(formatDelta(0.01)).toBe('0:00');
-    expect(formatDelta(3, false)).toBe('0:45');
+    expect(formatDelta(3, false)).toBe('1:42');
   });
 });
 

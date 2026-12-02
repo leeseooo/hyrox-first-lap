@@ -346,16 +346,22 @@ const frustum = new Frustum(),
   ball = new Sphere(),
   CULL_FAR = 50,
   NEAR_KEEP = 6,
-  PART_RADIUS = 2.5;
+  PART_RADIUS = 2.5,
+  // The shadow light hangs 7.4 m over the player and leans toward -z, so its cone lights a patch
+  // up to about 7 m ahead and 4.5 m aside; parts that cannot touch it stay out of the shadow pass
+  // (a whole instanced pool is drawn into it otherwise).
+  SHADOW_AHEAD = 9.5,
+  SHADOW_BEHIND = 3.6,
+  SHADOW_ASIDE = 7;
 
 // Parts outside the view still matter when they sit close to the player, because the lit pool
 // of the shadow light lies there; everything else must touch the view frustum.
-function inRange(eye, m) {
+function inRange(eye, m, far) {
   const dx = m[12] - eye.x,
     dy = m[13] - eye.y,
     dz = m[14] - eye.z,
     d2 = dx * dx + dy * dy + dz * dz;
-  if (d2 > CULL_FAR * CULL_FAR) return false;
+  if (d2 > far * far) return false;
   if (d2 < NEAR_KEEP * NEAR_KEEP) return true;
   ball.center.set(m[12], m[13], m[14]);
   ball.radius = PART_RADIUS;
@@ -369,6 +375,8 @@ export class EquipmentLayer {
     this.scene = scene;
     this.assets = assets;
     this.capacity = capacity;
+    // Parts farther than this from the camera are skipped.
+    this.far = CULL_FAR;
     this.pools = new Map();
     this.materials = new Map();
   }
@@ -382,6 +390,15 @@ export class EquipmentLayer {
       this.materials.set(name, propMaterial(this.assets.props.get(name).map));
     pool = new InstancedMesh(geometry, this.materials.get(name), this.capacity);
     pool.castShadow = pool.receiveShadow = true;
+    // Near parts come first in the pool, so the shadow pass can draw just that prefix.
+    pool.onBeforeShadow = () => {
+      pool.drawn = pool.count;
+      pool.count = pool.shadowCount;
+    };
+    pool.onAfterShadow = () => {
+      pool.count = pool.drawn;
+    };
+    pool.shadowCount = 0;
     if (TINTED_PARTS.has(part)) pool.setColorAt(0, new Color(1, 1, 1));
     // Instances move every frame and the bounds come from the geometry alone.
     pool.frustumCulled = false;
@@ -397,19 +414,40 @@ export class EquipmentLayer {
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(viewProjection);
     }
-    for (const [name, part, matrix, tint] of items) {
-      if (camera && !inRange(camera.position, matrix)) continue;
-      const pool = this.pool(name, part);
-      if (!pool) continue;
-      const n = counts.get(pool) || 0;
-      if (n >= this.capacity) continue;
-      pool.instanceMatrix.array.set(matrix, n * 16);
-      if (pool.instanceColor) pool.instanceColor.array.set(tint ?? WHITE, n * 3);
-      counts.set(pool, n + 1);
+    // Two passes: parts that can reach the shadow map first, then the rest.
+    const near = [],
+      far = [];
+    for (const item of items) {
+      const matrix = item[2];
+      if (camera && !inRange(camera.position, matrix, this.far)) continue;
+      if (!camera) {
+        near.push(item);
+        continue;
+      }
+      const dx = matrix[12] - camera.position.x,
+        dz = matrix[14] - camera.position.z;
+      (Math.abs(dx) < SHADOW_ASIDE && dz > -SHADOW_AHEAD && dz < SHADOW_BEHIND ? near : far).push(
+        item,
+      );
     }
+    const shadowed = new Map();
+    for (const list of [near, far])
+      for (const [name, part, matrix, tint] of list) {
+        const pool = this.pool(name, part);
+        if (!pool) continue;
+        const n = counts.get(pool) || 0;
+        if (n >= this.capacity) continue;
+        pool.instanceMatrix.array.set(matrix, n * 16);
+        if (pool.instanceColor) pool.instanceColor.array.set(tint ?? WHITE, n * 3);
+        counts.set(pool, n + 1);
+        if (list === near) shadowed.set(pool, n + 1);
+      }
     for (const pool of this.pools.values()) {
       pool.count = counts.get(pool) || 0;
+      pool.shadowCount = shadowed.get(pool) || 0;
       pool.visible = pool.count > 0;
+      // A pool with no near part skips the shadow pass whole (the Field turns shadows off for its own).
+      pool.castShadow = !this.noShadow && pool.shadowCount > 0;
       pool.instanceMatrix.needsUpdate = true;
       if (pool.instanceColor) pool.instanceColor.needsUpdate = true;
     }
