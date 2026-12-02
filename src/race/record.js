@@ -3,8 +3,8 @@ import { RULES_VERSION } from './pacing.js';
 const KEY = 'first-lap-best';
 
 // One game second stands for RACE_SCALE seconds of a real race, so a well-paced
-// 5:38 game reads as 1:24:30, about a first-timer's HYROX finish. Stored times stay in game seconds.
-export const RACE_SCALE = 15;
+// 2:29 game reads as about 1:24, a first-timer's HYROX finish. Stored times stay in game seconds.
+export const RACE_SCALE = 34;
 
 export function formatRaceClock(seconds) {
   const total = Math.max(0, Math.floor(seconds * RACE_SCALE)),

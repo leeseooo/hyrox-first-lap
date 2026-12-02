@@ -134,8 +134,8 @@ export const korean = {
     '두 선수 모두 1km를 함께 달리고, 운동 구역에도 함께 들어갑니다.',
   'Run 1 km, then follow the entrance into the workout zone. You run before every station.':
     '1km를 달린 뒤 입구를 따라 운동 구역으로 들어갑니다. 모든 종목 전에 달리기가 있습니다.',
-  'Keep holding to jog into your lane. The workout starts only after you reach the equipment.':
-    '계속 길게 눌러 레인으로 이동하세요. 장비에 도착한 뒤 운동이 시작됩니다.',
+  'Jog into your lane. The workout starts only after you reach the equipment.':
+    '레인으로 이동하세요. 장비에 도착한 뒤 운동이 시작됩니다.',
   'Your station is done. Follow the exit route back to the running track.':
     '종목을 완료했습니다. 퇴장 동선을 따라 달리기 코스로 돌아갑니다.',
   'All eight workouts are complete. Keep moving and cross the finish line.':
@@ -171,14 +171,6 @@ export const korean = {
   'WALL BALLS': '월볼',
   SANDBAG: '샌드백',
   'WALL BALL': '월볼',
-  'Hold to ski': '길게 눌러 스키',
-  'Hold to push': '길게 눌러 밀기',
-  'Hold to pull': '길게 눌러 당기기',
-  'Hold to burpee': '길게 눌러 버피',
-  'Hold to row': '길게 눌러 로잉',
-  'Hold to carry': '길게 눌러 운반',
-  'Hold to lunge': '길게 눌러 런지',
-  'Hold to throw': '길게 눌러 던지기',
   'Reach high, then drive both handles down with your core. Recover smoothly and find a rhythm you can sustain.':
     '양손을 높이 뻗고 코어에 힘을 주어 손잡이를 아래로 당깁니다. 부드럽게 돌아오며 끝까지 유지할 수 있는 리듬을 찾으세요.',
   'Lean into the handles. Take short, powerful steps and keep the sled moving at a repeatable pace.':
@@ -239,13 +231,13 @@ export const korean = {
   'HYROX FIRST RACE EXPERIENCE': '하이록스 첫 레이스 체험',
   'You crossed the finish line. All eight stations complete!':
     '피니시라인을 통과했습니다. 8개 종목 모두 완료!',
-  'Hold to push. Release to breathe.': '누르면 밀고, 떼면 숨 고르기.',
-  'Hold to speed up through the race. Release to breathe.':
-    '누르고 있으면 속도가 오르고, 떼면 숨을 고릅니다.',
-  'Hold the arena, the button, or Space to speed up. Release to breathe. Keep your heart rate out of the red.':
-    '경기장 · 버튼 · 스페이스바를 누르고 있으면 속도가 오르고, 떼면 숨을 고릅니다. 심박이 빨간 구간에 닿지 않게 조절하세요.',
-  'Hold to speed up, release to breathe. Keep your heart rate out of the red.':
-    '누르고 있으면 속도가 오르고, 떼면 숨을 고릅니다. 심박이 빨간 구간에 닿지 않게 조절하세요.',
+  'Hold to go 2x. Let go and the race keeps moving.': '누르면 2배 빨라지고, 떼도 멈추지 않습니다.',
+  'Hold to go 2x through the race. Let go and it keeps moving.':
+    '누르면 경기가 2배 빨라지고, 떼도 멈추지 않습니다.',
+  'Hold the arena, the button, or Space to go 2x faster. Let go and the race keeps moving. Keep your heart rate out of the red.':
+    '경기장, 버튼, 스페이스바를 누르면 2배 빨라집니다. 떼도 멈추지 않고 보통 속도로 계속 갑니다. 심박이 빨간 구간에 닿지 않게 조절하세요.',
+  'Hold to go 2x faster. Let go and the race keeps moving. Keep your heart rate out of the red.':
+    '누르면 2배 빨라집니다. 떼도 멈추지 않고 보통 속도로 계속 갑니다. 심박이 빨간 구간에 닿지 않게 조절하세요.',
   'Hold to speed up': '눌러서 속도 올리기',
   'HOLD TO SPEED UP': '눌러서 속도 올리기',
   'Release to breathe': '떼면 숨 고르기',

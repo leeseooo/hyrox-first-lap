@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { divisions } from '../src/data/divisions.js';
 import { coursePlan } from '../src/race/course.js';
-import { createPacing, stepPacing } from '../src/race/pacing.js';
+import { createPacing, speedOf, stepPacing } from '../src/race/pacing.js';
+import { RACE_SCALE } from '../src/race/record.js';
 
 const DT = 1 / 60;
 // Walks one race the way main.js frame() does and returns the race clock.
+// The effort constants are unchanged from the old rules: effort still reads the 0..1 pace, and
+// only the screen progress goes through speedOf. These checks hold with the same numbers, so the
+// heart-rate game keeps its shape: the red line still pays, holding all the way still blows up.
 function simulate(doubles, holdWhen) {
   let sim = createPacing(),
     time = 0;
@@ -13,7 +17,7 @@ function simulate(doubles, holdWhen) {
     while (phaseTime < segment.length) {
       sim = stepPacing(sim, { holding: holdWhen(sim), segment, dt: DT });
       if (segment.clock) time += DT;
-      phaseTime += DT * sim.pace;
+      phaseTime += DT * speedOf(sim.pace);
     }
   }
   return { time, blowups: sim.blowups };
@@ -36,5 +40,13 @@ describe.each(divisions)('balance — $label', ({ doubles }) => {
   });
   it('makes never pushing the slowest', () => {
     expect(ease.time).toBeGreaterThan(hold.time);
+  });
+  it('keeps the race clock readable: a well-paced ride lands near a first-timer finish', () => {
+    const clock = rides[2].time * RACE_SCALE;
+    expect(clock).toBeGreaterThan(75 * 60);
+    expect(clock).toBeLessThan(95 * 60);
+  });
+  it('lets the resting speed alone finish in under two and a half hours of race time', () => {
+    expect(ease.time * RACE_SCALE).toBeLessThan(150 * 60);
   });
 });

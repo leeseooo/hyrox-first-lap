@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stations } from '../src/data/stations.js';
 import { coursePlan, segmentFor } from '../src/race/course.js';
+import { PACING, speedOf } from '../src/race/pacing.js';
 
 describe('station thresholds', () => {
   it('gives each station the pace it can sustain', () => {
@@ -30,10 +31,16 @@ describe('segmentFor', () => {
   it('lets the teammate and the celebration run on their own', () => {
     expect(segmentFor('partner', 0, true)).toMatchObject({
       auto: true,
-      autoPace: 0.8,
+      autoPace: PACING.ease,
       clock: true,
     });
-    expect(segmentFor('celebrate', 7, false)).toMatchObject({ auto: true, clock: false });
+    // Both run at the resting speed (1x), not the boosted one.
+    expect(speedOf(segmentFor('partner', 0, true).autoPace)).toBe(1);
+    expect(segmentFor('celebrate', 7, false)).toMatchObject({
+      auto: true,
+      autoPace: PACING.ease,
+      clock: false,
+    });
   });
 });
 
