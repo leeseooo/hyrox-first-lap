@@ -8,14 +8,8 @@ import {
   setLocale,
   applyStaticLanguage,
 } from './i18n/index.js';
-import {
-  ArenaRenderer,
-  participantPose,
-  workerPose,
-  watchPose,
-  makeRoute,
-  layout,
-} from './race/arena.js';
+import { ArenaRenderer, participantPose, workerPose, watchPose, makeRoute } from './race/arena.js';
+import { travelKnots } from './race/pose.js';
 import { divisions, makeProfile, stationLoad } from './data/divisions.js';
 import { stations } from './data/stations.js';
 import { registerWebMcpTools } from './webmcp.js';
@@ -167,39 +161,6 @@ function selectPhase(p, internal = false) {
   renderer?.setStage(p);
   lastDisplay = -1;
   update();
-}
-// The path a travel segment follows on the floor, as [x, z] points between two eyes.
-function travelKnots(mode, from, to, i) {
-  const [fx, , fz] = from;
-  if (mode === 'enter') {
-    const [x] = layout[i];
-    return [
-      [fx, fz],
-      [x, 26],
-      [x, 20],
-      [to[0], to[2]],
-    ];
-  }
-  if (mode === 'handoff')
-    return [
-      [fx, fz],
-      [fx + 2, fz + 1],
-      [to[0], to[2]],
-    ];
-  if (mode === 'finish')
-    return [
-      [fx, fz],
-      [fx + 3, fz],
-      [40, fz],
-      [40, -24],
-    ];
-  return [
-    [fx, fz],
-    [fx - 2.5, fz],
-    [fx - 2.5, 21],
-    [-44, 21],
-    [-44, 26],
-  ];
 }
 function beginTravel(mode, from, to) {
   state.mode = mode;

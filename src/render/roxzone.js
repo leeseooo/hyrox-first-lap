@@ -24,8 +24,8 @@ export const ROXZONE_KIT = '/models/roxzone/roxzone_kit.glb';
 export const KIT_PARTS = ['gate', 'bench', 'table', 'barrier', 'arch'];
 export const FACE_PARTS = ['gate_face', 'table_face', 'arch_face'];
 
-// Where the runner walks (see travelKnots in main.js): in along x of the lane from z 26 to 20, out
-// along z 21 to x -44 and then to z 26. The zone sits behind the number posts (z 18.6) and the truss
+// Where the runner walks (see travelKnots in pose.js): in along x of the lane from z 26.3 to 20, out
+// along z 21 to x -44 and then to z 26.3. The zone sits behind the number posts (z 18.6) and the truss
 // line (z 20), so the corridor at z 21 stays clear.
 const GATE_Z = 23.2;
 const EXIT_X = -44;
