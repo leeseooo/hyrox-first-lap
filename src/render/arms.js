@@ -222,6 +222,8 @@ export class ThreeArms {
     this.reached = reached.map(toWorld);
     this.handles = handles.map((d) => d && dirToWorld(d));
     entry.material.setTone(pose.tone);
+    entry.material.setShirt?.(pose.shirt ?? null);
+    entry.skinned.castShadow = pose.shadow !== false;
     entry.bones.forEach((bone, i) => bone.matrixWorld.fromArray(skin, i * 16));
     entry.skinned.position.set(pose.root[0], pose.root[1], pose.root[2]);
     entry.skinned.rotation.y = turn;
