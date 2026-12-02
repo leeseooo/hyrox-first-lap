@@ -136,6 +136,23 @@ export class Field {
     this.lanes(camera);
     this.labels.end();
   }
+  // Who is working a station now, in the shape the judges watch: { lane, root, yaw, phaseTime, progress, who }.
+  working() {
+    const out = [];
+    for (const a of this.field.athletes) {
+      const st = stateAt(a, this.time);
+      if (!st || st.mode !== 'workout' || st.standing) continue;
+      out.push({
+        lane: st.station,
+        root: st.pose.root,
+        yaw: st.pose.yaw,
+        phaseTime: st.time,
+        progress: st.q,
+        who: a.id + 1,
+      });
+    }
+    return out;
+  }
   // The number on the runner's back, facing the way their back faces.
   bib(athlete, pose) {
     const [x, , z] = worldPoint(pose, [0, 0, 0.24]),

@@ -259,9 +259,10 @@ export class ThreeRenderer {
     const finishing = ['finish', 'celebrate', 'complete'].includes(s.mode);
     this.crowd.update(this.camera, finishing);
     this.boards.update(this.camera);
-    this.judges.update(this.camera, s, worker);
     this.confetti.update(t, Boolean(pose.celebrating));
     this.field.update(this.camera, s, profile);
+    this.judges.field = this.field.working();
+    this.judges.update(this.camera, s, worker);
 
     if (profile?.doubles) {
       const teammate = this.teammatePose(s, pose, worker),

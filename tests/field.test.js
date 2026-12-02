@@ -13,7 +13,7 @@ import {
   slotX,
   stateAt,
 } from '../src/race/field.js';
-import { layout } from '../src/race/pose.js';
+import { RUN_PATH, layout } from '../src/race/pose.js';
 
 const TIMES = Array.from({ length: 1400 }, (_, k) => k * 0.5);
 
@@ -61,9 +61,23 @@ describe('the field', () => {
           side = a.lateral,
           x = root[0] - side * Math.cos(yaw),
           z = root[2] + side * Math.sin(yaw),
-          onX = Math.abs(Math.abs(x) - 44) < 1e-6 && Math.abs(z) <= 26 + 1e-6,
-          onZ = Math.abs(Math.abs(z) - 26) < 1e-6 && x >= -50 && x <= 44 + 1e-6;
-        expect(onX || onZ).toBe(true);
+          onLap = RUN_PATH.slice(1).some((b, k) => {
+            const a = RUN_PATH[k],
+              q = Math.max(
+                0,
+                Math.min(
+                  1,
+                  ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) /
+                    ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2),
+                ),
+              );
+            return (
+              Math.hypot(x - (a[0] + q * (b[0] - a[0])), z - (a[1] + q * (b[1] - a[1]))) < 1e-6
+            );
+          });
+        // The pack is also staged on the run-up behind the start line.
+        const behind = Math.abs(z - RUN_PATH[0][1]) < 1e-6 && x >= -50 && x <= RUN_PATH[0][0];
+        expect(onLap || behind).toBe(true);
         expect(Math.abs(side)).toBeGreaterThanOrEqual(1.2);
       }
     expect(runs).toBeGreaterThan(500);
