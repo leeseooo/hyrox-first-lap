@@ -57,7 +57,8 @@ const UP = new Vector3(0, 1, 0),
   quat = new Quaternion();
 
 export class People {
-  constructor(scene, onReady = () => {}, assets = null) {
+  // primitives = false skips the instanced stand-ins (a field athlete waits for the model instead).
+  constructor(scene, onReady = () => {}, assets = null, { primitives = true } = {}) {
     this.scene = scene;
     this.onReady = onReady;
     this.assets = assets;
@@ -65,7 +66,7 @@ export class People {
     this.armLayer = assets ? new ThreeArms(scene, assets, onReady) : null;
     const material = new MeshStandardMaterial({ roughness: 0.7, metalness: 0 });
     this.meshes = {};
-    for (const [shape, makers] of Object.entries(SHAPES))
+    for (const [shape, makers] of primitives ? Object.entries(SHAPES) : [])
       for (const lod of ['fine', 'coarse']) {
         const mesh = new InstancedMesh(makers[lod](), material, CAPACITY[shape]);
         mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(CAPACITY[shape] * 3), 3);
@@ -139,7 +140,8 @@ export class People {
     });
   }
   // Draws the partner from a pose; false while the model loads (the caller draws primitives).
-  body(pose, index, t, sex, lod) {
+  // look = { shirt, tone, shadow } dresses one athlete (hex shirt, skin tone name, casts a shadow).
+  body(pose, index, t, sex, lod, look = null) {
     const entry = this.loadBody(sex);
     if (!entry.ready) return false;
     const frame = modelFrame(pose.root, pose.yaw),
@@ -149,6 +151,13 @@ export class People {
     poseBody(rig, { ...plan, arms: lod === 'coarse' ? plan.arms : null }, skin);
     entry.bones.forEach((bone, i) => bone.matrixWorld.fromArray(skin, i * 16));
     const shown = lod === 'coarse' ? entry.coarse : entry.fine;
+    if (look) {
+      for (const mesh of [entry.fine, entry.coarse]) {
+        mesh.material.setShirt(look.shirt ?? null);
+        mesh.material.setTone(look.tone);
+        mesh.castShadow = look.shadow !== false;
+      }
+    }
     shown.position.set(pose.root[0], pose.root[1], pose.root[2]);
     shown.rotation.y = frame.turn;
     shown.visible = true;
@@ -157,12 +166,16 @@ export class People {
       const shoulders = ['L', 'R'].map((side) =>
         frame.toWorld(posedPoint(rig, skin, 'chest', rig.head(`arm_${side}`)).map((c) => c * FIT)),
       );
-      if (!this.armLayer?.draw(sex, armPose(pose, null, { shoulders }))) this.arms(pose, lod);
+      const extra = look
+        ? { shoulders, tone: look.tone, shirt: look.shirt, shadow: look.shadow }
+        : { shoulders };
+      if (!this.armLayer?.draw(sex, armPose(pose, null, extra))) this.arms(pose, lod);
     }
     return true;
   }
   push(key, color) {
     const mesh = this.meshes[key];
+    if (!mesh) return;
     if (mesh.count >= CAPACITY[key.split('/')[0]]) return;
     mesh.setMatrixAt(mesh.count, dummy.matrix);
     color.toArray(mesh.instanceColor.array, mesh.count * 3);

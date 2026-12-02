@@ -42,6 +42,7 @@ import { Labels } from './labels.js';
 import { Boards } from './boards.js';
 import { Judges } from './judges.js';
 import { Crowd } from './crowd.js';
+import { Field } from './field.js';
 import { People } from './people.js';
 import { prepareObjects } from './prepare.js';
 import { Roxzone } from './roxzone.js';
@@ -99,6 +100,9 @@ export class ThreeRenderer {
     const prepare = (objects) => prepareObjects(this.renderer, this.camera, this.scene, objects);
     this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true), prepare);
+    this.field = new Field(this.scene, this.assets, () => (this.dirty = true), {
+      coarse: this.coarse,
+    });
     this.labels = new Labels(this.scene);
     this.judges = new Judges(this.scene, this.assets, this.labels, () => (this.dirty = true));
     this.signs = new Labels(this.scene);
@@ -257,6 +261,7 @@ export class ThreeRenderer {
     this.boards.update(this.camera);
     this.judges.update(this.camera, s, worker);
     this.confetti.update(t, Boolean(pose.celebrating));
+    this.field.update(this.camera, s, profile);
 
     if (profile?.doubles) {
       const teammate = this.teammatePose(s, pose, worker),
