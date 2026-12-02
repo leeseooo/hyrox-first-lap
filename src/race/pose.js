@@ -22,6 +22,59 @@ function cycle(t, period) {
 }
 
 export const layout = Array.from({ length: 8 }, (_, i) => [-28 + i * 8, 12]);
+
+// The running track, one lap of 280 m, as corners of a closed loop of [x, z]. It is the old
+// 88 x 52 m rectangle with its far right corner stepped round the finish straight: the stands,
+// advertising boards, fences and chute barriers stand at x 32 to 48 and z -34 to -10, so the lap
+// crosses the straight at z -8 and runs down the gap between lane 8 (x 29.7) and the west stand
+// (x 32.1). A stair keeps the length (88 + 52 each way), so a run is still 280 m per progress.
+// The near side sits at z 26.3 to clear the benches of the Roxzone (z up to 25.9).
+export const RUN_PATH = [
+  [-44, 26.3],
+  [44, 26.3],
+  [44, -8],
+  [30.9, -8],
+  [30.9, -25.7],
+  [-44, -25.7],
+  [-44, 26.3],
+];
+const RUN_LENGTHS = RUN_PATH.slice(1).map((b, k) =>
+    Math.hypot(b[0] - RUN_PATH[k][0], b[1] - RUN_PATH[k][1]),
+  ),
+  RUN_LENGTH = RUN_LENGTHS.reduce((sum, v) => sum + v, 0);
+// The path a travel segment follows on the floor, as [x, z] points between two eyes.
+export function travelKnots(mode, from, to, i) {
+  const [fx, , fz] = from;
+  if (mode === 'enter') {
+    const [x] = layout[i];
+    return [
+      [fx, fz],
+      [x, fz],
+      [x, 20],
+      [to[0], to[2]],
+    ];
+  }
+  if (mode === 'handoff')
+    return [
+      [fx, fz],
+      [fx + 2, fz + 1],
+      [to[0], to[2]],
+    ];
+  if (mode === 'finish')
+    return [
+      [fx, fz],
+      [fx + 3, fz],
+      [40, fz],
+      [40, -24],
+    ];
+  return [
+    [fx, fz],
+    [fx - 2.5, fz],
+    [fx - 2.5, 21],
+    [to[0], 21],
+    [to[0], to[2]],
+  ];
+}
 export function makeRoute(from, to, points) {
   const knots = points.filter(
       (p, i) => i === 0 || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) > 0.01,
@@ -200,7 +253,9 @@ export function watchPose(s) {
     m = s.reduced ? 0.22 : 1,
     moving = [1, 3, 5, 6].includes(i),
     dx = moving ? 0.65 : 1.8,
-    dz = i === 7 ? -0.25 : 3;
+    // The sled pull lane has its number post 2.15 m to the side and 0.6 m behind the lane end, right
+    // where the teammate would stand at 3 m, so there they stand a step nearer.
+    dz = i === 7 ? -0.25 : i === 2 ? 1.8 : 3;
   const x = worker.root[0] + dx,
     z = worker.root[2] + dz,
     step = s.phaseTime * 8;
@@ -249,32 +304,27 @@ export function exercisePose(s) {
     z = 28,
     hip = 0;
   if (run) {
-    const points = [
-        [-44, 26],
-        [44, 26],
-        [44, -26],
-        [-44, -26],
-        [-44, 26],
-      ],
-      lengths = [88, 52, 88, 52],
-      distance = p * 280;
+    const points = RUN_PATH,
+      distance = p * RUN_LENGTH;
     let total = 0,
       j = 0;
-    for (; j < 3; j++) {
-      if (distance < total + lengths[j]) break;
-      total += lengths[j];
+    for (; j < RUN_LENGTHS.length - 1; j++) {
+      if (distance < total + RUN_LENGTHS[j]) break;
+      total += RUN_LENGTHS[j];
     }
-    const q = (distance - total) / lengths[j],
+    const q = (distance - total) / RUN_LENGTHS[j],
       a = points[j],
       b = points[j + 1];
     x = lerp(a[0], b[0], q);
     z = lerp(a[1], b[1], q);
     pose.yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
-    const n = points[(j + 2) % 4];
+    const n = points[(j + 2) % RUN_LENGTHS.length];
     let da = Math.atan2(-(n[0] - b[0]), -(n[1] - b[1])) - pose.yaw;
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
-    pose.yaw += da * ease((q - 0.91) / 0.09);
+    // The head turns into the corner over the last 9% of a long side, at least 4.5 m of a short one.
+    const turn = Math.min(0.5, Math.max(0.09, 4.5 / RUN_LENGTHS[j]));
+    pose.yaw += da * ease((q - (1 - turn)) / turn);
     const step = t * 10.8;
     y += Math.abs(Math.sin(step)) * 0.11 * m;
     pose.roll = Math.sin(step * 0.5) * 0.035 * m;
