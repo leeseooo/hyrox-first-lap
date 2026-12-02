@@ -1,0 +1,36 @@
+{
+  "url": "http://localhost:5176/?art=v2",
+  "rounds": 4,
+  "rows": [
+    {
+      "round": "start",
+      "textures": 42,
+      "geometries": 53,
+      "programs": 27
+    },
+    {
+      "round": 1,
+      "textures": 46,
+      "geometries": 59,
+      "programs": 27
+    },
+    {
+      "round": 2,
+      "textures": 46,
+      "geometries": 59,
+      "programs": 27
+    },
+    {
+      "round": 3,
+      "textures": 46,
+      "geometries": 59,
+      "programs": 27
+    },
+    {
+      "round": 4,
+      "textures": 46,
+      "geometries": 59,
+      "programs": 27
+    }
+  ]
+}
