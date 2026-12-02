@@ -40,6 +40,7 @@ import {
 import { SPOT_OFFSETS, buildHall, buildLights } from './hall.js';
 import { Labels } from './labels.js';
 import { Boards } from './boards.js';
+import { Judges } from './judges.js';
 import { Crowd } from './crowd.js';
 import { People } from './people.js';
 import { prepareObjects } from './prepare.js';
@@ -99,6 +100,7 @@ export class ThreeRenderer {
     this.crowd = new Crowd(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.boards = new Boards(this.scene, this.assets, () => (this.dirty = true), prepare);
     this.labels = new Labels(this.scene);
+    this.judges = new Judges(this.scene, this.assets, this.labels, () => (this.dirty = true));
     this.signs = new Labels(this.scene);
     this.arms = new ThreeArms(this.scene, this.assets, () => (this.dirty = true));
     this.route = new RouteRibbon(this.scene, library.materials.paint_yellow.color);
@@ -253,6 +255,7 @@ export class ThreeRenderer {
     const finishing = ['finish', 'celebrate', 'complete'].includes(s.mode);
     this.crowd.update(this.camera, finishing);
     this.boards.update(this.camera);
+    this.judges.update(this.camera, s, worker);
     this.confetti.update(t, Boolean(pose.celebrating));
 
     if (profile?.doubles) {
