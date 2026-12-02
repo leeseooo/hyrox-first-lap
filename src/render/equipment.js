@@ -328,14 +328,21 @@ export function propMaterial(map) {
         '#include <metalnessmap_fragment>',
         '#include <metalnessmap_fragment>\nmetalnessFactor = vShine * 0.6;',
       )
-      // A faint edge glow on near-black parts only (SkiErg, rower, sled frame), so their outline
-      // parts from the dark floor. It is a material term, the scene lights stay as locked.
+      // Near-black parts (SkiErg, rower, sled frame, handles, kettlebells, the wall target board)
+      // read as one black mass in the dark hall. A material term, the scene lights stay as locked:
+      // a floor of light that follows the surface (tops lighter than sides), split by what the
+      // part is made of, plus an edge glow. Steel (high shine) leans cool and glossy, rubber and
+      // cloth (low shine) leans warm and flat, so a steel rail and its rubber grip part from
+      // each other even when the baked colours differ by a few levels.
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-float edge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+float facing = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+float edge = pow(1.0 - facing, 3.0);
 float dark = 1.0 - smoothstep(0.02, 0.12, dot(diffuseColor.rgb, vec3(0.333)));
-totalEmissiveRadiance += vec3(0.13) * edge * dark;`,
+float skyward = inverseTransformDirection(normalize(normal), viewMatrix).y * 0.5 + 0.5;
+vec3 tone = mix(vec3(0.34, 0.30, 0.27), vec3(0.28, 0.33, 0.42), vShine);
+totalEmissiveRadiance += dark * tone * (0.03 + 0.1 * skyward * skyward + edge * mix(0.5, 0.9, vShine));`,
       );
   };
   return material;

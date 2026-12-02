@@ -30,7 +30,7 @@ export const FACE_PARTS = ['gate_face', 'table_face', 'arch_face'];
 const GATE_Z = 23.2;
 const EXIT_X = -44;
 const EXIT_Z = 23.4;
-const TABLE_Z = 24.6;
+const TABLE_Z = 24.4;
 const BENCH_Z = 25.7;
 const FINISH_X = 40;
 const FINISH_Z = -20;
@@ -44,7 +44,9 @@ export function roxzonePlacements() {
     ...layout.map(([x]) => ({ x, z: GATE_Z, ry: 0, sign: 'in' })),
     { x: EXIT_X, z: EXIT_Z, ry: Math.PI, sign: 'out' },
   ];
-  const tables = MIDS.map((x) => ({ x, z: TABLE_Z, ry: 0 }));
+  // The long side of a table faces along x, the way the runner walks the corridor, so the word on it
+  // is seen almost head on from 8 to 10 m (on the old front the same word was seen at about 70 degrees).
+  const tables = MIDS.map((x) => ({ x, z: TABLE_Z, ry: Math.PI / 2 }));
   const benches = MIDS.flatMap((x) => [-1.1, 1.1].map((dx) => ({ x: x + dx, z: BENCH_Z, ry: 0 })));
   const barriers = [];
   for (const side of [-1, 1])
@@ -59,14 +61,30 @@ export const CELL_EDGES = [-20, 4, 28];
 export const cellOf = (x) => CELL_EDGES.filter((edge) => x >= edge).length;
 
 // Sign atlas, in pixels of a 1024 x 512 canvas: [x, y, width, height], and the aspect of the face
-// the cell is stretched onto (the text is drawn narrower or wider to cancel the stretch).
+// the cell is stretched onto (the text is drawn narrower or wider to cancel the stretch). Cells use
+// yellow with dark type unless they give `ink` and `paper`: the supply table words are white on a
+// dark panel with a yellow rule, the highest contrast the hall allows from across the corridor.
 const ATLAS = { w: 1024, h: 512 };
+// The table face quad in the GLB is 0.8 x 0.2 m; it is stretched to this size on the cloth.
+export const TABLE_FACE = { w: 1.7, h: 0.56, y: 0.5 };
 export const SIGN_CELLS = {
-  in: { rect: [0, 0, 1024, 104], face: 4.18 / 0.46, text: 'ROXZONE IN' },
-  out: { rect: [0, 104, 1024, 104], face: 4.18 / 0.46, text: 'ROXZONE OUT' },
-  finish: { rect: [0, 208, 1024, 240], face: 4.06 / 1.01, text: 'FINISH' },
-  water: { rect: [0, 448, 512, 64], face: 0.8 / 0.2, text: 'WATER' },
-  towels: { rect: [512, 448, 512, 64], face: 0.8 / 0.2, text: 'TOWELS' },
+  in: { rect: [0, 0, 1024, 88], face: 4.18 / 0.46, text: 'ROXZONE IN' },
+  out: { rect: [0, 88, 1024, 88], face: 4.18 / 0.46, text: 'ROXZONE OUT' },
+  finish: { rect: [0, 176, 1024, 240], face: 4.06 / 1.01, text: 'FINISH' },
+  water: {
+    rect: [0, 416, 512, 96],
+    face: TABLE_FACE.w / TABLE_FACE.h,
+    text: 'WATER',
+    ink: '#ffffff',
+    paper: '#101010',
+  },
+  towels: {
+    rect: [512, 416, 512, 96],
+    face: TABLE_FACE.w / TABLE_FACE.h,
+    text: 'TOWELS',
+    ink: '#ffffff',
+    paper: '#101010',
+  },
 };
 const SIGN_YELLOW = '#ffed00';
 const SIGN_INK = '#101010';
@@ -78,27 +96,37 @@ function signCanvas() {
   const g = canvas.getContext('2d');
   g.fillStyle = SIGN_INK;
   g.fillRect(0, 0, ATLAS.w, ATLAS.h);
-  for (const { rect, face, text } of Object.values(SIGN_CELLS)) {
+  for (const { rect, face, text, ink = SIGN_INK, paper = SIGN_YELLOW } of Object.values(
+    SIGN_CELLS,
+  )) {
     const [x, y, w, h] = rect,
       squash = face / (w / h);
     g.save();
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
-    g.fillStyle = SIGN_YELLOW;
+    g.fillStyle = paper;
     g.fillRect(x, y, w, h);
+    if (paper !== SIGN_YELLOW) {
+      g.fillStyle = SIGN_YELLOW;
+      g.fillRect(x, y, w, h * 0.06);
+      g.fillRect(x, y + h * 0.94, w, h * 0.06);
+    }
     g.translate(x + w / 2, y + h / 2);
     g.scale(squash, 1);
-    g.fillStyle = SIGN_INK;
+    g.fillStyle = ink;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     // widest letters first: shrink the type until the word fits the cell with a margin
-    let size = h * 0.76;
+    let size = h * (paper === SIGN_YELLOW ? 0.76 : 0.8);
     g.font = `800 ${size}px Arial, Helvetica, sans-serif`;
-    const room = (w / squash) * 0.9,
+    const room = (w / squash) * 0.92,
       width = g.measureText(text).width;
     if (width > room) {
-      size *= room / width;
+      // the table words are narrowed a little first (down to 72%) so the letters stay tall
+      const narrow = paper === SIGN_YELLOW ? 1 : Math.max(room / width, 0.72);
+      g.scale(narrow, 1);
+      size *= Math.min(1, room / (width * narrow));
       g.font = `800 ${size}px Arial, Helvetica, sans-serif`;
     }
     g.fillText(text, 0, size * 0.04);
@@ -141,6 +169,22 @@ function sign(geometry, placement, cell) {
   return g;
 }
 
+// The table face quad grown about its own centre to TABLE_FACE (a scale of the GLB part, so the
+// triangle count stays at two) and lifted so the bigger panel sits in the middle of the cloth.
+export function growFace(geometry) {
+  const g = geometry.clone();
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox,
+    cx = (min.x + max.x) / 2,
+    cz = (min.z + max.z) / 2,
+    w = max.x - min.x || 1,
+    h = max.y - min.y || 1;
+  g.translate(-cx, -(min.y + max.y) / 2, -cz);
+  g.scale(TABLE_FACE.w / w, TABLE_FACE.h / h, 1);
+  g.translate(cx, TABLE_FACE.y, cz);
+  return g;
+}
+
 // Hall.js still draws its own plain finish (arch of truss modules, sign, grey mat, barriers). Once
 // the kit is in, the top level pieces that lie entirely inside the finish straight are hidden. The
 // wide lane paint and the station signs reach past it and stay.
@@ -172,10 +216,8 @@ export function buildZone(kit) {
   });
   plan.tables.forEach((p) => {
     put('table', p);
-    signs.push(
-      sign(parts.get('table_face'), p, 'water'),
-      sign(parts.get('table_face'), { ...p, ry: Math.PI }, 'towels'),
-    );
+    const face = growFace(parts.get('table_face'));
+    signs.push(sign(face, p, 'water'), sign(face, { ...p, ry: p.ry + Math.PI }, 'towels'));
   });
   plan.benches.forEach((p) => put('bench', p));
   plan.barriers.forEach((p) => put('barrier', p));

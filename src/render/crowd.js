@@ -233,7 +233,12 @@ float skinMix = clamp(isSkin * (1.0 - longSleeve) + bareLeg, 0.0, 1.0);
 float shirtMix = max(isShirt, longSleeve);
 float pantsMix = isPants * (1.0 - bareLeg);
 float rest = clamp(1.0 - skinMix - shirtMix - pantsMix - isHair, 0.0, 1.0);
-vec3 painted = skinMix * ${SKIN_BASE} * vSkin + shirtMix * vShirt.rgb + pantsMix * vPants.rgb
+// the hand is a blunt wedge at close range: a darker line at the wrist and a lighter, warmer palm and
+// back of the hand set it off from the forearm, so it reads as a hand and not as the end of a stick
+float handT = smoothstep(1.0, 1.12, vAlong.x) * step(0.0, vAlong.x);
+float wristLine = (1.0 - smoothstep(0.0, 0.14, abs(vAlong.x - 1.0))) * step(0.0, vAlong.x);
+vec3 handTone = mix(vec3(1.0), vec3(1.4, 1.15, 1.0), handT) * (1.0 - 0.45 * wristLine);
+vec3 painted = skinMix * ${SKIN_BASE} * vSkin * handTone + shirtMix * vShirt.rgb + pantsMix * vPants.rgb
   + isHair * vHair + rest * vColor.rgb;
 diffuseColor.rgb *= painted * vAo;
 `;
@@ -263,7 +268,7 @@ function crowdMaterial(pivots) {
         '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.92, 0.6, skinMix);',
       );
   };
-  material.customProgramCacheKey = () => 'crowd-pose-v1';
+  material.customProgramCacheKey = () => 'crowd-pose-v2';
   material.uniformsRef = uniforms;
   return material;
 }
