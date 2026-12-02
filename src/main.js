@@ -9,7 +9,7 @@ import {
   applyStaticLanguage,
 } from './i18n/index.js';
 import { ArenaRenderer, participantPose, workerPose, watchPose, makeRoute } from './race/arena.js';
-import { travelKnots } from './race/pose.js';
+import { gaitRate, travelKnots } from './race/pose.js';
 import { divisions, makeProfile, stationLoad } from './data/divisions.js';
 import { stations } from './data/stations.js';
 import { registerWebMcpTools } from './webmcp.js';
@@ -42,6 +42,8 @@ const state = {
   // Race clock: starts on the first hold, stops at the finish line, keeps running on release.
   raceTime: 0,
   phaseTime: 0,
+  // Visual clock of footfalls and arm swing: phaseTime, but slower than it while holding (see gaitRate).
+  gait: 0,
   paused: false,
   sim: createPacing(),
   // { phase, mode, t } at the end of every clocked segment — the ghost race replays these.
@@ -141,6 +143,10 @@ function pause() {
   state.paused = true;
   updateControl();
 }
+function setPhaseTime(t) {
+  state.phaseTime = t;
+  state.gait = t;
+}
 function selectPhase(p, internal = false) {
   if (!Number.isInteger(p) || p < 0 || p > 15)
     throw new Error('Choose an integer phase from 0 to 15.');
@@ -152,7 +158,7 @@ function selectPhase(p, internal = false) {
   state.phase = p;
   state.mode = p % 2 ? 'workout' : 'run';
   state.progress = 0;
-  state.phaseTime = 0;
+  setPhaseTime(0);
   state.route = null;
   state.complete = false;
   state.started = false;
@@ -165,7 +171,7 @@ function selectPhase(p, internal = false) {
 function beginTravel(mode, from, to) {
   state.mode = mode;
   state.progress = 0;
-  state.phaseTime = 0;
+  setPhaseTime(0);
   state.route = makeRoute(from, to, travelKnots(mode, from.eye, to.eye, index()));
   lastDisplay = -1;
   update();
@@ -322,14 +328,14 @@ function advance() {
   } else if (state.mode === 'enter') {
     state.mode = 'workout';
     state.progress = 0;
-    state.phaseTime = 0;
+    setPhaseTime(0);
     state.route = null;
     lastDisplay = -1;
     update();
   } else if (state.mode === 'workout') {
     if (state.profile.doubles) {
       state.progress = 0.5;
-      state.phaseTime = stations[index()].duration / 2;
+      setPhaseTime(stations[index()].duration / 2);
       const from = participantPose(state),
         to = watchPose({ ...state, mode: 'partner', phaseTime: 0 });
       beginTravel('handoff', from, to);
@@ -337,7 +343,7 @@ function advance() {
   } else if (state.mode === 'handoff') {
     state.mode = 'partner';
     state.progress = 0.5;
-    state.phaseTime = 0;
+    setPhaseTime(0);
     state.route = null;
     lastDisplay = -1;
     update();
@@ -346,7 +352,7 @@ function advance() {
     state.phase++;
     state.mode = 'run';
     state.progress = 0;
-    state.phaseTime = 0;
+    setPhaseTime(0);
     state.route = null;
     renderer?.setStage(state.phase);
     lastDisplay = -1;
@@ -354,7 +360,7 @@ function advance() {
   } else if (state.mode === 'finish') {
     state.mode = 'celebrate';
     state.progress = 0;
-    state.phaseTime = 0;
+    setPhaseTime(0);
     state.route = null;
     lastDisplay = -1;
     update();
@@ -816,7 +822,7 @@ function skipRun() {
   track('run_skip', metrics({ station_number: index() + 1 }));
   stop();
   state.progress = 1;
-  state.phaseTime = 9;
+  setPhaseTime(9);
   advance();
   state.started = false;
   updateControl();
@@ -964,7 +970,7 @@ $('skip').onclick = () => {
   track('segment_skip', metrics({ station_number: index() + 1, segment: state.mode }));
   stop();
   state.progress = 1;
-  state.phaseTime = duration();
+  setPhaseTime(duration());
   advance();
   state.started = false;
   updateControl();
@@ -993,7 +999,9 @@ function frame(t) {
     state.sim = stepPacing(state.sim, { holding: state.active, segment: seg, dt });
     state.time += dt;
     if (seg.clock) state.raceTime += dt;
-    state.phaseTime += dt * speedOf(state.sim.pace);
+    const speed = speedOf(state.sim.pace);
+    state.phaseTime += dt * speed;
+    state.gait += dt * gaitRate(speed);
     const segmentProgress = Math.min(1, state.phaseTime / seg.length);
     state.progress =
       state.mode === 'partner'
