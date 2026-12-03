@@ -1,0 +1,259 @@
+/* 음악 패널(월드 장면 오른쪽 아래). 모양은 원판 패널(plates.css)과 대화창(talk.css)을 따른다. 운동 장면에서는 #world-hud 째로 숨는다. */
+.mu {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 46px);
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(20, 20, 24, 0.82);
+  color: #fff;
+  pointer-events: auto;
+  user-select: none;
+}
+.mu[data-folded='true'] {
+  width: min(280px, calc(100vw - 32px));
+}
+.mu button,
+.mu input {
+  font: inherit;
+  color: inherit;
+}
+.mu button {
+  cursor: pointer;
+}
+.mu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mu-title {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.8;
+}
+.mu-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.mu-fold {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 플레이어 화면: 최소 200x200 을 지킨다. 접어도 재생 중이면 200x200 으로 남고, 멈춰 있고 접혔을 때만 감춘다. */
+.mu-stage {
+  display: none;
+  flex: none;
+  height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+.mu-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.mu[data-track='true'] .mu-stage {
+  display: block;
+}
+.mu[data-folded='true'][data-playing='false'] .mu-stage {
+  display: none;
+}
+.mu[data-folded='true'][data-playing='true'] {
+  width: 224px; /* 안쪽 200 이 플레이어 최소 폭 */
+}
+.mu[data-folded='true'][data-playing='true'] .mu-title {
+  display: none;
+}
+
+.mu-ctrl {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.mu[data-track='true'] .mu-ctrl {
+  display: flex;
+}
+.mu-play,
+.mu-next,
+.mu-favbtn,
+.mu-go {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mu-play {
+  background: #9fd4ff;
+  border-color: #9fd4ff;
+  color: #222;
+}
+.mu-favbtn[data-on='true'],
+.mu-star[data-on='true'] {
+  color: #ffd166;
+}
+.mu-vol {
+  flex: 1;
+  min-width: 0;
+  accent-color: #9fd4ff;
+}
+.mu[data-folded='true'] .mu-next,
+.mu[data-folded='true'] .mu-favbtn,
+.mu[data-folded='true'] .mu-vol {
+  display: none;
+}
+
+.mu-search,
+.mu-note,
+.mu-tabs,
+.mu-list {
+  display: none;
+}
+.mu[data-folded='false'] .mu-search {
+  display: flex;
+  gap: 6px;
+}
+.mu[data-folded='false'] .mu-note:not(:empty) {
+  display: block;
+}
+.mu[data-folded='false'] .mu-tabs {
+  display: flex;
+  gap: 6px;
+}
+.mu[data-folded='false'] .mu-list {
+  display: block;
+}
+.mu-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+  user-select: text;
+}
+.mu-input:focus {
+  outline: 2px solid #9fd4ff;
+  outline-offset: 1px;
+}
+.mu-note {
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+.mu-note[data-warn='true'] {
+  color: #fbbf24;
+  opacity: 1;
+}
+.mu-tab {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+.mu-tab[data-on='true'] {
+  background: rgba(159, 212, 255, 0.22);
+  border-color: #9fd4ff;
+  opacity: 1;
+}
+.mu-list {
+  margin: 0;
+  padding: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  list-style: none;
+}
+.mu-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+.mu-row[data-now='true'] {
+  background: rgba(159, 212, 255, 0.16);
+}
+.mu-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.mu-item-title,
+.mu-item-channel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.mu-item-channel {
+  font-size: 11px;
+  opacity: 0.6;
+}
+.mu-star {
+  flex: none;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+}
+.mu-empty {
+  padding: 8px 6px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .mu {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px);
+    max-height: calc(100vh - 60px);
+  }
+}
+@media (max-height: 520px) {
+  /* 가로 폰: 화면이 낮아 플레이어를 조금 줄이고 목록을 짧게 둔다(플레이어 최소 200 은 지킨다) */
+  .mu {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-height: calc(100vh - 20px);
+  }
+  .mu-list {
+    max-height: 90px;
+  }
+}

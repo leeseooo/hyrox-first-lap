@@ -1,0 +1,122 @@
+/* 박스 안 말 걸기: "E 말 걸기" 안내, NPC 머리 위 이름표, 대화창. 문 안내(.w-door)와 같은 모양과 자리를 쓴다. */
+.w-talk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 46px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 24px 12px 14px;
+  border-radius: 18px;
+  background: rgba(24, 28, 36, 0.86);
+  border: 2px solid #9fd4ff;
+  font-size: 24px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.w-talk kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #9fd4ff;
+  color: #222;
+  font: inherit;
+  font-size: 24px;
+  text-shadow: none;
+}
+.w-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(24, 28, 36, 0.78);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.w-dialog {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 46px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 12px 20px 10px;
+  border-radius: 18px;
+  background: rgba(24, 28, 36, 0.9);
+  border: 2px solid #9fd4ff;
+}
+.w-dialog-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #9fd4ff;
+}
+.w-dialog-line {
+  margin-top: 4px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.w-dialog-hint {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+.w-dialog.pop {
+  animation: w-talk-pop 0.18s ease-out;
+}
+@keyframes w-talk-pop {
+  0% {
+    transform: translateX(-50%) scale(0.96);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 520px) {
+  .w-talk {
+    gap: 10px;
+    padding: 9px 18px 9px 10px;
+    font-size: 19px;
+  }
+  .w-talk kbd {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+  .w-dialog-line {
+    font-size: 18px;
+  }
+}
+@media (max-height: 520px) {
+  .w-talk {
+    top: 10px;
+    bottom: auto;
+    padding: 7px 16px 7px 8px;
+    font-size: 18px;
+  }
+  .w-talk kbd {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .w-dialog {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 8px 16px 6px;
+  }
+  .w-dialog-line {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  .w-dialog-hint {
+    display: none;
+  }
+}

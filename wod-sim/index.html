@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>WOD Sim</title>
+    <link rel="stylesheet" href="/wod-sim/src/hud/hud.css" />
+    <link rel="stylesheet" href="/wod-sim/src/hud/world.css" />
+    <link rel="stylesheet" href="/wod-sim/src/hud/talk.css" />
+    <link rel="stylesheet" href="/wod-sim/src/hud/plates.css" />
+    <link rel="stylesheet" href="/wod-sim/src/hud/creator.css" />
+    <link rel="stylesheet" href="/wod-sim/src/hud/wardrobe.css" />
+    <link rel="stylesheet" href="/wod-sim/src/music/music.css" />
+  </head>
+  <body data-scene="world">
+    <canvas id="stage"></canvas>
+    <div id="world-hud">
+      <div class="w-chip" id="w-place">집</div>
+      <div class="w-door" id="w-door" hidden>
+        <kbd id="w-door-key">E</kbd>
+        <span id="w-door-text"></span>
+      </div>
+      <div class="w-top" id="w-top" hidden>
+        <div class="w-line">
+          <div class="w-line-main" id="w-line"></div>
+          <div class="w-line-sub" id="w-line-sub"></div>
+        </div>
+        <div class="w-toast" id="w-toast" role="status" aria-live="polite"></div>
+      </div>
+      <div class="w-way" id="w-way" role="img" hidden>
+        <span class="w-way-arrow" id="w-way-arrow"></span>
+        <span class="w-way-label" id="w-way-label"></span>
+      </div>
+      <button class="w-map" id="w-map" type="button" tabindex="-1" aria-pressed="false" hidden>
+        <canvas id="w-map-canvas" aria-hidden="true"></canvas>
+      </button>
+      <div class="w-talk" id="w-talk" hidden>
+        <kbd id="w-talk-key">E</kbd>
+        <span id="w-talk-text"></span>
+      </div>
+      <div class="w-tag" id="w-tag" hidden></div>
+      <div class="w-dialog" id="w-dialog" hidden>
+        <div class="w-dialog-name" id="w-dialog-name"></div>
+        <div class="w-dialog-line" id="w-dialog-line"></div>
+        <div class="w-dialog-hint" id="w-dialog-hint"></div>
+      </div>
+      <button class="w-skip" id="w-skip" type="button" tabindex="-1" hidden>
+        <kbd id="w-skip-key">T</kbd>
+        <span id="w-skip-text"></span>
+      </button>
+      <div class="w-hint" id="w-hint">방향키로 걷기, Shift 로 뛰기</div>
+    </div>
+    <div id="fade"></div>
+    <div id="hud" data-phase="ready">
+      <div class="chip" id="mode">후보 A</div>
+      <div class="clockbox">
+        <div class="timer" id="timer">12:00</div>
+        <div class="round" id="round">ROUND 1</div>
+      </div>
+      <div class="exbox">
+        <div class="ex-name" id="ex-name">DEADLIFT</div>
+        <div class="ex-count" id="ex-count">0 / 10</div>
+        <div class="score" id="score">0 점</div>
+        <div class="ex-weight" id="ex-weight"></div>
+      </div>
+      <div class="stamina">
+        <div class="label"><span>스태미나</span><span id="stamina-val">100%</span></div>
+        <div class="track"><div id="stamina-fill"></div></div>
+      </div>
+      <div class="rhythm" id="rhythm" hidden>
+        <div class="track">
+          <div id="rhythm-win"></div>
+          <div id="rhythm-fill"></div>
+          <div id="rhythm-lock"></div>
+        </div>
+        <div class="note" id="rhythm-note"></div>
+      </div>
+      <div class="callout" id="callout" aria-live="polite"></div>
+      <div class="cmd" id="cmd" hidden>
+        <div class="cmd-chips" id="cmd-chips"></div>
+        <div class="cmd-bar" id="cmd-bar">
+          <div id="cmd-pre"></div>
+          <div id="cmd-good"></div>
+          <div id="cmd-perfect"></div>
+          <div id="cmd-center"></div>
+          <div id="cmd-marker"></div>
+          <div id="cmd-lock">잠김</div>
+        </div>
+        <div class="note" id="cmd-note"></div>
+      </div>
+      <div class="help" id="help"></div>
+
+      <div class="overlay" id="start">
+        <div class="card">
+          <h1>WOD Sim</h1>
+          <p class="sub">12분 AMRAP: 데드리프트 10, 버피 10, 로잉 200m 를 한 라운드로 돈다</p>
+          <div class="sub" id="start-mode"></div>
+          <div class="cta" id="start-cta">불러오는 중...</div>
+          <div class="keys">
+            Tab: 조작 후보 A, B, C 바꾸기<br />R: 처음부터 다시<br />Esc: 박스에서 나가기
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="result" hidden>
+        <div class="card">
+          <h1>끝</h1>
+          <div class="big" id="res-score">0 점</div>
+          <div class="rounds" id="res-rounds">0 + 0</div>
+          <div class="sub" id="res-reward"></div>
+          <table>
+            <tr>
+              <td>노렙(점수 제외)</td>
+              <td id="res-norep">0 회</td>
+            </tr>
+            <tr>
+              <td>데드리프트</td>
+              <td id="res-deadlift">0 회</td>
+            </tr>
+            <tr>
+              <td>버피</td>
+              <td id="res-burpee">0 회</td>
+            </tr>
+            <tr>
+              <td>로잉</td>
+              <td id="res-row">0 m</td>
+            </tr>
+            <tr>
+              <td>바벨 무게</td>
+              <td id="res-weight"></td>
+            </tr>
+          </table>
+          <div class="sub form" id="res-form" hidden></div>
+          <div class="sub" id="res-mode"></div>
+          <div class="cta">R 로 다시 하기</div>
+          <div class="keys">
+            Tab 으로 조작 후보를 바꾼 뒤 다시 해 본다<br />Esc: 박스에서 나가기
+          </div>
+        </div>
+      </div>
+
+      <section class="plates" id="plates" aria-label="바벨 원판" hidden></section>
+
+      <nav class="side" id="side" aria-label="운동 연습">
+        <div class="side-title">연습</div>
+        <button type="button" tabindex="-1" data-ex="deadlift"><kbd>1</kbd>데드리프트</button>
+        <button type="button" tabindex="-1" data-ex="burpee"><kbd>2</kbd>버피</button>
+        <button type="button" tabindex="-1" data-ex="rowing"><kbd>3</kbd>로잉</button>
+        <button type="button" tabindex="-1" id="side-wod" class="wod">WOD 시작 화면</button>
+        <button type="button" tabindex="-1" id="side-leave" class="leave">박스에서 나가기</button>
+        <div class="side-note">WOD 도중에는 못 바꿔요. R 로 처음부터. M 으로 외침 소리 끄기.</div>
+      </nav>
+    </div>
+    <script type="module" src="/wod-sim/src/main.js"></script>
+  </body>
+</html>

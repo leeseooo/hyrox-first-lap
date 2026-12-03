@@ -1,3 +1,4 @@
 dist
 package-lock.json
 .internal
+wod-sim/docs

@@ -1,0 +1,268 @@
+/* 캐릭터 만들기: 화면 전체를 덮는 창. 왼쪽(좁은 폭에서는 아래)에 고르는 칸, 오른쪽(좁은 폭에서는 위)에 선수 미리보기.
+   톤은 다른 HUD 와 같다: 어두운 판, 하늘색 테두리(#9fd4ff), 굵은 글씨. */
+.cr {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 70% 40%, #1c2230 0%, #0c0c0e 70%);
+  color: #f2f2f2;
+  font-family: system-ui, sans-serif;
+  overflow-y: auto;
+}
+.cr-panel {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) minmax(240px, 360px);
+  gap: 28px;
+  align-items: center;
+  width: min(820px, 100%);
+}
+.cr-form {
+  box-sizing: border-box;
+  padding: 18px 20px 14px;
+  border-radius: 18px;
+  background: rgba(24, 28, 36, 0.9);
+  border: 2px solid #9fd4ff;
+}
+.cr-title {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #9fd4ff;
+}
+.cr-rows {
+  display: grid;
+  gap: 8px;
+}
+.cr-row {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.05);
+}
+.cr-row.on {
+  border-color: #9fd4ff;
+  background: rgba(159, 212, 255, 0.12);
+}
+.cr-label {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.65;
+}
+.cr-ctl {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+}
+.cr-value {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  word-break: keep-all;
+}
+.cr-arrow {
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cr-arrow:active {
+  background: #9fd4ff;
+  color: #222;
+}
+.cr-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.cr-swatch {
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: var(--c);
+  cursor: pointer;
+}
+.cr-swatch.sel {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px #9fd4ff,
+    0 0 10px rgba(159, 212, 255, 0.6);
+}
+.cr-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.cr-close,
+.cr-go {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cr-close {
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+}
+.cr-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #9fd4ff;
+  color: #222;
+}
+.cr-go kbd {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.16);
+  font: inherit;
+  font-size: 13px;
+}
+.cr-hint {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0.55;
+  word-break: keep-all;
+}
+.cr-stage {
+  min-width: 0;
+  height: min(520px, calc(100vh - 48px));
+}
+.cr-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.cr.no-preview .cr-stage {
+  display: none;
+}
+.cr.no-preview .cr-panel {
+  grid-template-columns: minmax(300px, 400px);
+  justify-content: center;
+}
+
+/* 좁은 폭(폰 세로): 미리보기가 위, 칸이 아래. 칸은 촘촘하게 */
+@media (max-width: 700px) {
+  .cr {
+    place-items: start center;
+  }
+  .cr-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    max-width: 440px;
+  }
+  .cr-stage {
+    order: -1;
+    height: min(34vh, 280px);
+  }
+  .cr-form {
+    padding: 12px 12px 10px;
+  }
+  .cr-title {
+    margin-bottom: 8px;
+    font-size: 19px;
+  }
+  .cr-rows {
+    gap: 5px;
+  }
+  .cr-row {
+    grid-template-columns: 74px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
+    padding: 6px 8px;
+  }
+  .cr-label {
+    grid-row: 1;
+  }
+  .cr-ctl {
+    grid-template-columns: 40px 1fr 40px;
+  }
+  .cr-arrow {
+    height: 40px;
+  }
+  .cr-value {
+    font-size: 18px;
+  }
+  .cr-swatches {
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+  .cr-swatch {
+    width: 30px;
+    height: 30px;
+  }
+  .cr-actions {
+    margin-top: 10px;
+  }
+  .cr-hint {
+    display: none;
+  }
+}
+/* 낮은 화면(폰 가로): 두 칸으로 놓되 높이를 줄인다 */
+@media (max-height: 520px) and (min-width: 701px) {
+  .cr-panel {
+    gap: 16px;
+  }
+  .cr-stage {
+    height: calc(100vh - 24px);
+  }
+  .cr-form {
+    padding: 10px 14px 8px;
+  }
+  .cr-title,
+  .cr-hint {
+    display: none;
+  }
+  .cr-row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    padding: 4px 8px;
+  }
+  .cr-ctl {
+    grid-template-columns: 36px 1fr 36px;
+  }
+  .cr-arrow {
+    height: 34px;
+  }
+  .cr-value {
+    font-size: 17px;
+  }
+  .cr-swatches {
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+  .cr-swatch {
+    width: 24px;
+    height: 24px;
+  }
+  .cr-go,
+  .cr-close {
+    min-height: 40px;
+  }
+}
