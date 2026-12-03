@@ -1,8 +1,8 @@
-// 선수 모델(새 player 와 옛 athlete.glb) 비교 스크린샷: 같은 포즈를 옛것과 새것으로 찍어 나란히 붙인다.
+// 선수 모델(render/player) 포즈별 스크린샷. f- 로 시작하는 이름은 여자와 다른 색으로 입힌다.
 // 사용: node wod-sim/scripts/player-shots.mjs [출력폴더] [이름 걸러내기(정규식)]   (워크트리 루트에서)
 // 이미 개발 서버가 PORT(기본 5197)에 떠 있으면 그것을 쓴다.
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
 
@@ -55,12 +55,12 @@ const SHOTS = [
   ['row-fin', 'rowing', { pos: 0.95 }, [4.2, 0.9, 0.5], [0, 0.6, 0.6]],
 ];
 
-// 이름 앞머리가 같은 look 으로 새 선수를 입힌다(f-: 여자 체형과 다른 색)
+// 이름 앞머리가 같은 look 으로 입힌다(f-: 여자와 다른 색)
 const LOOKS = {
   f: {
     sex: 'female',
     skin: 0xe8b894,
-    hair: { style: 'ponytail', color: 0x4a2c1a },
+    hair: { style: 'buns', color: 0x4a2c1a },
     top: { color: 0xd04a5c, accent: 0xf2f0ea },
     bottom: { color: 0x2d3f6e, accent: 0x9fb4e6 },
     shoes: { color: 0xf2f0ea },
@@ -99,29 +99,19 @@ try {
   console.log('stats', await page.evaluate(() => window.__player.stats()));
   await page.evaluate(() => window.__player.resize(640, 640));
 
-  const pair = await browser.newPage({ viewport: { width: 1280, height: 640 } });
   for (const [name, ex, p, pos, look, fov] of SHOTS) {
     if (ONLY && !ONLY.test(name)) continue;
-    const files = {};
-    for (const which of ['old', 'new']) {
-      await page.evaluate(
-        ([which, ex, p, pos, look, fov, lk]) => {
-          const P = window.__player;
-          P.look(lk ?? {});
-          P.pose(which, ex, p);
-          P.cam(pos, look, fov);
-          P.render();
-        },
-        [which, ex, p, pos, look, fov ?? 30, LOOKS[name.split('-')[0]] ?? null],
-      );
-      files[which] = `${OUT}/${name}-${which}.png`;
-      await page.screenshot({ path: files[which] });
-    }
-    const img = (f) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
-    await pair.setContent(
-      `<body style="margin:0;background:#000;display:flex"><img src="${img(files.old)}" width=640><img src="${img(files.new)}" width=640></body>`,
+    await page.evaluate(
+      ([ex, p, pos, look, fov, lk]) => {
+        const P = window.__player;
+        P.look(lk ?? {});
+        P.pose('new', ex, p);
+        P.cam(pos, look, fov);
+        P.render();
+      },
+      [ex, p, pos, look, fov ?? 30, LOOKS[name.split('-')[0]] ?? null],
     );
-    await pair.screenshot({ path: `${OUT}/${name}.png` });
+    await page.screenshot({ path: `${OUT}/${name}.png` });
   }
 } finally {
   await browser.close();

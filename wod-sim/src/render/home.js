@@ -1,20 +1,27 @@
 // 집 안 그리기: 6 x 5 m 원룸. 따뜻한 저녁빛, 나무 바닥, 사방 벽(카메라 쪽 남쪽 벽은 낮게).
-// 가구 크기는 map.js 의 충돌 상자와 소품에 맞춘다. 한 번 만들어 두고 visible 만 바꾼다.
+// 벽과 바닥, 창, 문은 코드로 만들고, 가구는 public/models/home.glb(Kenney Furniture Kit, CC0)를 읽어 놓는다.
+// 가구 자리는 map.js 의 충돌 상자에서 읽어 늘 맞춘다. 한 번 만들어 두고 visible 만 바꾼다.
 
-import { CanvasTexture, Mesh, PlaneGeometry, SRGBColorSpace } from 'three';
+import {
+  BoxGeometry,
+  CanvasTexture,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three';
+import { PLACES } from '../world/map.js';
 import {
   addBall,
   addBox,
-  addCyl,
   addPlane,
   mat,
   newGroup,
   textTexture,
   tiledTexture,
 } from './world-kit.js';
-import { addWardrobe } from './wardrobe-prop.js';
 
-const WALL = '#ecd9bf';
 const TRIM = '#b98a5e';
 const WALL_T = 0.22;
 
@@ -79,6 +86,35 @@ function posterTexture() {
   );
 }
 
+// 벽 재질: 질감은 읽은 뒤에 setHomeTextures 가 끼운다. 그 전에는 색만 보인다.
+const wallMat = new MeshStandardMaterial({ color: '#fff0dc', roughness: 0.92 });
+const floorMat = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 });
+const WALL_TILE = 2.0; // 벽 질감 한 장이 덮는 길이(m)
+const FLOOR_TILE = 1.7; // 바닥 질감 한 장이 덮는 길이(m)
+
+// 크기에 맞춘 상자: 면마다 크기를 질감 한 장 길이로 나눠 UV 를 잡아 질감이 늘어나지 않게 한다.
+function wallBox(g, { w, h, d, x = 0, y = 0, z = 0, material = wallMat }) {
+  const geo = new BoxGeometry(w, h, d);
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i += 1) {
+    const ax = Math.abs(nor.getX(i));
+    const ay = Math.abs(nor.getY(i));
+    const px = pos.getX(i) + x;
+    const py = pos.getY(i) + y + h / 2;
+    const pz = pos.getZ(i) + z;
+    if (ax > 0.5) uv.setXY(i, pz / WALL_TILE, py / WALL_TILE);
+    else if (ay > 0.5) uv.setXY(i, px / WALL_TILE, pz / WALL_TILE);
+    else uv.setXY(i, px / WALL_TILE, py / WALL_TILE);
+  }
+  const m = new Mesh(geo, material);
+  m.position.set(x, y + h / 2, z);
+  m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+
 function walls(g) {
   const W = 6;
   const D = 5;
@@ -88,18 +124,16 @@ function walls(g) {
     { w: WALL_T, d: D, x: -W / 2 - WALL_T / 2, z: 0, h: hh },
     { w: WALL_T, d: D, x: W / 2 + WALL_T / 2, z: 0, h: hh },
   ];
-  for (const p of parts) addBox(g, { ...p, color: WALL, cast: false });
+  for (const p of parts) wallBox(g, p);
   // 남쪽(카메라 쪽) 벽은 낮게. 가운데 0.65 m 는 현관 문틀 자리로 비운다.
   const lowH = 0.42;
   for (const sx of [-1, 1]) {
-    addBox(g, {
+    wallBox(g, {
       w: 2.35 + WALL_T,
       d: WALL_T,
       x: sx * (0.65 + 1.175 + WALL_T / 2),
       z: D / 2 + WALL_T / 2,
       h: lowH,
-      color: WALL,
-      cast: false,
     });
   }
   // 아래 몰딩(걸레받이)
@@ -150,8 +184,7 @@ function walls(g) {
 }
 
 function floor(g) {
-  const m = mat('#ffffff').clone();
-  m.map = plankTexture();
+  floorMat.map = plankTexture(); // 질감 파일을 읽기 전까지의 임시 바닥
   // 바닥 판: 방 크기 + 벽 두께
   addBox(g, {
     w: 6 + WALL_T * 2,
@@ -161,7 +194,7 @@ function floor(g) {
     color: '#8f6a45',
     cast: false,
   });
-  const f = new Mesh(new PlaneGeometry(6, 5), m);
+  const f = new Mesh(new PlaneGeometry(6, 5), floorMat);
   f.rotation.x = -Math.PI / 2;
   f.receiveShadow = true;
   g.add(f);
@@ -219,127 +252,105 @@ function windowNorth(g) {
     });
 }
 
-// 침대: 충돌 상자 중심 (-2.1, -1.45), 1.6 x 2.1, 높이 0.5. 베개는 북쪽(머리) 끝.
-function bed(g) {
-  const g2 = newGroup('bed');
-  g2.position.set(-2.1, 0, -1.45);
-  addBox(g2, { w: 1.6, h: 0.22, d: 2.1, color: '#8a5a38' });
-  addBox(g2, { w: 1.5, h: 0.2, d: 2.0, y: 0.22, color: '#f1ece0' });
-  addBox(g2, { w: 1.5, h: 0.12, d: 1.35, y: 0.4, z: 0.3, color: '#3f9aa6' });
-  addBox(g2, { w: 1.5, h: 0.04, d: 0.12, y: 0.47, z: -0.38, color: '#f4f4ee' });
-  for (const sx of [-1, 1])
-    addBox(g2, { w: 0.6, h: 0.14, d: 0.4, x: sx * 0.38, y: 0.4, z: -0.72, color: '#fffaf0' });
-  addBox(g2, { w: 1.62, h: 0.9, d: 0.08, z: -1.05, color: '#7a4b2d' });
-  g.add(g2);
-}
-
-// 소파: 충돌 상자 중심 (1.5, -1.95), 2.2 x 1.0, 높이 0.8. 등받이는 북쪽 벽 쪽.
-function sofa(g) {
-  const g2 = newGroup('sofa');
-  g2.position.set(1.5, 0, -1.95);
-  addBox(g2, { w: 2.2, h: 0.38, d: 1.0, color: '#4c6c92' });
-  addBox(g2, { w: 2.2, h: 0.8, d: 0.26, z: -0.37, color: '#5b7fa8' });
-  for (const sx of [-1, 1]) addBox(g2, { w: 0.22, h: 0.6, d: 1.0, x: sx * 1.0, color: '#4c6c92' });
-  for (const sx of [-0.5, 0.5])
-    addBox(g2, { w: 0.82, h: 0.14, d: 0.62, x: sx, y: 0.38, z: 0.1, color: '#6b92bd' });
-  addBox(g2, { w: 0.4, h: 0.4, d: 0.12, x: 0.75, y: 0.52, z: -0.1, color: '#f0b84a', ry: -0.3 });
-  g.add(g2);
-}
-
-// 주방: 충돌 상자 중심 (2.65, 0.3), 0.7 x 2.4, 높이 0.9. 북쪽 끝에 냉장고, 나머지는 싱크대와 인덕션.
-function kitchen(g) {
-  const g2 = newGroup('kitchen');
-  g2.position.set(2.65, 0, 0.3);
-  // 냉장고 z -1.2 ~ -0.5
-  addBox(g2, { w: 0.7, h: 1.85, d: 0.7, z: -0.85, color: '#e6e8ea' });
-  addBox(g2, {
-    w: 0.02,
-    h: 0.04,
-    d: 0.7,
-    x: -0.351,
-    y: 1.1,
-    z: -0.85,
-    color: '#9aa0a6',
-    cast: false,
-  });
-  addBox(g2, {
-    w: 0.04,
-    h: 0.5,
-    d: 0.04,
-    x: -0.37,
-    y: 1.15,
-    z: -0.65,
-    color: '#9aa0a6',
-    cast: false,
-  });
-  addBox(g2, {
-    w: 0.04,
-    h: 0.8,
-    d: 0.04,
-    x: -0.37,
-    y: 0.3,
-    z: -0.65,
-    color: '#9aa0a6',
-    cast: false,
-  });
-  // 하부장과 상판 z -0.5 ~ 1.2
-  addBox(g2, { w: 0.7, h: 0.82, d: 1.7, z: 0.35, color: '#f0eadc' });
-  addBox(g2, { w: 0.74, h: 0.08, d: 1.74, y: 0.82, z: 0.35, color: '#a8aeb4' });
-  // 싱크 (남쪽)
-  addBox(g2, {
-    w: 0.46,
-    h: 0.02,
-    d: 0.56,
-    x: -0.02,
-    y: 0.9,
-    z: 0.78,
-    color: '#6e757c',
-    cast: false,
-  });
-  addCyl(g2, { r: 0.025, h: 0.28, x: 0.24, y: 0.9, z: 0.78, color: '#c9ced4', cast: false });
-  addBox(g2, {
-    w: 0.2,
-    h: 0.03,
-    d: 0.03,
-    x: 0.15,
-    y: 1.17,
-    z: 0.78,
-    color: '#c9ced4',
-    cast: false,
-  });
-  // 인덕션
-  for (const dz of [-0.1, 0.25])
-    addCyl(g2, { r: 0.12, h: 0.01, x: 0, y: 0.9, z: dz, color: '#2a2d33', cast: false });
-  // 서랍 손잡이
-  for (const dz of [0.0, 0.55, 1.05])
-    addBox(g2, {
-      w: 0.03,
-      h: 0.04,
-      d: 0.18,
-      x: -0.36,
-      y: 0.6,
-      z: dz,
-      color: '#9aa0a6',
-      cast: false,
-    });
-  g.add(g2);
-}
-
 function rugs(g) {
-  // 거실 러그(소파 앞), 요가 매트(map 소품 위치), 현관 매트(map 소품 위치)
-  addBox(g, { w: 2.0, h: 0.015, d: 1.15, x: 0.35, z: -0.85, color: '#c2605a', cast: false });
-  addBox(g, { w: 1.7, h: 0.018, d: 0.85, x: 0.35, z: -0.85, color: '#e8a56d', cast: false });
+  // 요가 매트(map 소품 위치). 거실 러그와 현관 매트는 가구 GLB 의 러그로 놓는다.
   addBox(g, { w: 0.8, h: 0.03, d: 1.8, x: -0.2, z: 0.8, color: '#8a5fb5', cast: false });
   addBox(g, { w: 0.72, h: 0.035, d: 1.72, x: -0.2, z: 0.8, color: '#9a70c6', cast: false });
-  addBox(g, { w: 1.0, h: 0.03, d: 0.6, x: 0, z: 2.1, color: '#6b5a48', cast: false });
 }
 
 function decor(g) {
   // 벽 포스터
   addPlane(g, { tex: posterTexture(), w: 0.55, h: 0.7, x: 2.2, y: 1.7, z: -2.5 + 0.02 });
-  // 화분(북쪽 창 밑은 옷장 자리라서 침대 아래쪽 서쪽 벽 앞에 둔다)
-  addCyl(g, { r: 0.17, h: 0.3, x: -2.65, z: 0.4, color: '#c0714e' });
-  addBall(g, { r: 0.22, ry: 0.32, x: -2.65, y: 0.62, z: 0.4, color: '#4f9a54' });
+}
+
+// 가구 GLB 를 읽은 뒤 놓는다. 노드 원점은 바닥이고, 벽에 붙는 가구는 뒷면 가운데다(앞면 +Z).
+// 크기와 자리는 map.js 의 충돌 상자에서 읽는다. 상자 뒷면 = 가구 뒷면.
+const collider = (id) => PLACES.home.colliders.find((c) => c.id === id);
+const KITCHEN = ['Fridge', 'KitchenCabinet', 'KitchenSink', 'KitchenStove'];
+const KITCHEN_W = 0.86; // 주방 한 칸의 폭(가구 GLB)
+
+// 이름이 같은 재질을 복제해 색만 바꾼다(러그가 여러 장이라서)
+function tint(obj, colors) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const hex = colors[o.material.name.replace(/^M_/, '')];
+    if (hex) {
+      o.material = o.material.clone();
+      o.material.color.set(hex).convertSRGBToLinear();
+    }
+  });
+}
+
+export function furnishHome(home, gltf) {
+  const src = gltf?.scene;
+  if (!src) return false;
+  const g = home.group;
+  const put = (name, { x = 0, y = 0, z = 0, ry = 0, sx = 1, sz = 1, colors = null }) => {
+    const proto = src.getObjectByName(name);
+    if (!proto) return null;
+    const o = proto.clone();
+    o.position.set(x, y, z);
+    o.rotation.y = ry;
+    o.scale.set(sx, 1, sz);
+    if (colors) tint(o, colors);
+    g.add(o);
+    return o;
+  };
+  const bed = collider('bed');
+  put('Bed', { x: bed.x, z: bed.z - bed.d / 2 });
+  const sofa = collider('sofa');
+  put('Sofa', { x: sofa.x, z: sofa.z - sofa.d / 2 });
+  put('Pillow', { x: sofa.x + sofa.w / 2 - 0.32, y: 0.34, z: sofa.z - 0.02, ry: -0.35 });
+  // 주방: 동쪽 벽에 등을 대고 북쪽에서 남쪽으로 늘어선다. 앞면은 서쪽(-X).
+  const k = collider('sink');
+  KITCHEN.forEach((name, i) =>
+    put(name, {
+      x: k.x + k.w / 2,
+      z: k.z - k.d / 2 + KITCHEN_W * (i + 0.5),
+      ry: -Math.PI / 2,
+    }),
+  );
+  const dresser = collider('wardrobe');
+  put('Dresser', { x: dresser.x, z: dresser.z - dresser.d / 2 });
+  put('TableLamp', { x: dresser.x + 0.52, y: dresser.h, z: dresser.z });
+  put('Books', { x: dresser.x - 0.55, y: dresser.h, z: dresser.z, ry: 0.2 });
+  // 러그 둘: 거실(원래 색)과 현관(갈색)
+  put('Rug', { x: 0.35, z: -0.85, sx: 2.0, sz: 1.15 });
+  const doorMat = PLACES.home.props.find((p) => p.id === 'door-mat');
+  put('Rug', {
+    x: doorMat.x,
+    z: doorMat.z,
+    sx: doorMat.w,
+    sz: doorMat.d,
+    colors: { carpet: '#6b5a48', carpetDarker: '#5a4a3a' },
+  });
+  put('Plant', { x: -2.65, z: 0.4 });
+  put('CoatRack', { x: -2.7, z: 2.2 });
+  g.traverse((o) => {
+    o.matrixAutoUpdate = false;
+    o.updateMatrix();
+  });
+  return true;
+}
+
+// 질감 파일을 읽은 뒤 끼운다(없으면 null 이라 색과 임시 바닥이 그대로다)
+export function setHomeTextures({ floor: floorTex, wall: wallTex }) {
+  if (wallTex) {
+    wallTex.wrapS = wallTex.wrapT = RepeatWrapping;
+    wallTex.colorSpace = SRGBColorSpace;
+    wallTex.anisotropy = 4;
+    wallMat.map = wallTex;
+    wallMat.needsUpdate = true;
+  }
+  if (floorTex) {
+    floorTex.wrapS = floorTex.wrapT = RepeatWrapping;
+    floorTex.colorSpace = SRGBColorSpace;
+    floorTex.anisotropy = 8;
+    floorTex.repeat.set(6 / FLOOR_TILE, 5 / FLOOR_TILE);
+    floorMat.map = floorTex;
+    floorMat.color.set('#f2dcc0');
+    floorMat.needsUpdate = true;
+  }
 }
 
 export function buildHome() {
@@ -349,10 +360,6 @@ export function buildHome() {
   doorway(group);
   windowNorth(group);
   rugs(group);
-  bed(group);
-  sofa(group);
-  kitchen(group);
-  addWardrobe(group);
   decor(group);
   // 벽과 바닥은 그림자를 받기만 한다. 가구만 그림자를 만든다.
   group.traverse((o) => {

@@ -1,121 +1,360 @@
-// 선수(플레이어) 모델. athlete.glb 대신 people 처럼 정점 색과 이름 붙은 뼈로 만든다.
+// 선수(플레이어) 모델. athlete.glb(Quaternius Superhero Male, CC0) 위에 피부색, 머리카락, 옷 껍질을 얹는다.
 //
-// const player = createPlayer(look)    // look 은 look.js 참고. 없으면 검은 반팔, 검은 반바지, 짧은 머리, 남자 체형
+// await loadPlayerBase(url, hairUrl)   // 한 번만 읽는다. 읽은 GLB 를 틀로 두고 선수마다 복제한다
+// const player = createPlayer(look)    // 동기. look 은 look.js 참고. 틀을 읽기 전에 부르면 던진다
 // scene.add(player.scene)              // GLTF 의 scene 과 같은 자리다. createRig(player.scene) 이 그대로 돈다
-// applyLook(player, newLook)           // 색은 그대로 바꿔 끼우고, 머리 모양이 다르면 메시만 바꾼다
+// applyLook(player, newLook)           // 색은 덧칠하고, 옷 모양이나 머리 모양이 바뀌면 그 메시만 바꾼다
 //
-// 뼈 이름과 휴식 방향이 athlete.glb 와 같아서 포즈 코드(pose*.js)를 고치지 않는다(rest.js).
-// 성별이 바뀌면 뼈 길이가 달라지므로 applyLook 이 rigChanged: true 를 돌려준다. 그때는 createRig 를 다시 불러야 한다.
+// 몸은 GLB 의 Body 를 그대로 쓰고(재질만 복제해 피부색 셰이더를 단다, skin.js),
+// 옷은 몸 삼각형을 떠서 부풀린 껍질이라 같은 뼈대에 묶인다(garments.js).
+// 머리카락은 같은 Quaternius 팩의 머리카락 GLB(hair.glb, scripts/blender/prep_hair.py 로 구움)를 Head 뼈의 자식 메시로 붙인다.
+// 여자도 같은 몸에 머리카락과 얼굴 그림자 보정만 다르다. 뼈대는 늘 같아서 applyLook 의 rigChanged 는 항상 false 다.
 import * as THREE from 'three';
-import { TRI_BUDGET, buildPlayerGeometry, snapshotWorld } from './body.js';
-import { SEX_PRESETS, normalizeLook, rigKey, shapeKey } from './look.js';
-import { BONE_NAMES, buildBones, poseArmsDown, reshapeBones, restoreRest } from './rest.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadModel } from '../scene.js';
+import { ZONE, anatomyOf, buildClothes, cutKey, paintClothes } from './garments.js';
+import { normalizeLook } from './look.js';
+import { setSkin, setupSkinMaterial } from './skin.js';
+import { smoothNormals } from './shell.js';
 
-export { TRI_BUDGET };
 export { DEFAULT_LOOK, HAIR_STYLES, SEXES, normalizeLook } from './look.js';
 
-// 묶는 자세에서 팔이 몸에서 벌어진 각도(도). 겨드랑이가 좁아지지 않을 만큼 벌린다.
-const BIND_ARM_OUT = 9;
+let base = null; // 읽은 틀: { scene, body, source, anatomy, headInverse, hairScene, clothes, hair }
+let loading = null;
 
-// 팔을 내린 자세로 월드 값을 뜨고 바로 휴식(T 포즈)으로 되돌린다.
-function bindWorld(group, bones) {
-  const saved = poseArmsDown(bones, (BIND_ARM_OUT * Math.PI) / 180);
-  group.updateMatrixWorld(true);
-  const world = snapshotWorld(bones);
-  return { world, saved };
+// 틀을 읽어 둔다. 여러 번 불러도 한 번만 읽는다. 몸을 읽지 못하면 null, 머리카락만 못 읽으면 머리 없이 돈다.
+export function loadPlayerBase(url, hairUrl) {
+  if (!loading) {
+    loading = Promise.all([loadModel(url), hairUrl ? loadModel(hairUrl) : null]).then(
+      ([gltf, hair]) => {
+        if (gltf) base = prepareBase(gltf.scene, hair?.scene ?? null);
+        return base;
+      },
+    );
+  }
+  return loading;
 }
 
-export function createPlayer(look) {
-  const L = normalizeLook(look);
-  const rig = buildBones(SEX_PRESETS[L.sex].rig);
-  const group = new THREE.Group();
-  group.name = 'player';
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.82,
-    metalness: 0,
+// 미리보기처럼 main 보다 먼저 틀이 필요한 쪽이 쓴다. 이미 읽는 중이면 그 약속을 같이 기다린다.
+export function ensurePlayerBase() {
+  return loadPlayerBase(
+    new URL('../../../public/models/athlete.glb', import.meta.url).href,
+    new URL('../../../public/models/hair.glb', import.meta.url).href,
+  );
+}
+
+export function playerBaseReady() {
+  return !!base;
+}
+
+function prepareBase(scene, hairScene) {
+  scene.updateMatrixWorld(true);
+  let body = null;
+  scene.traverse((o) => {
+    if (
+      o.isSkinnedMesh &&
+      (!body || o.geometry.attributes.position.count > body.geometry.attributes.position.count)
+    )
+      body = o;
   });
-  const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), material);
-  mesh.name = 'player-body';
+  const skeleton = body.skeleton;
+  // 묶는 자세 기준 값은 boneInverses 에서 뽑는다(스킨이 쓰는 값 그대로). 몸 메시 로컬 좌표다.
+  const bindInv = body.bindMatrixInverse;
+  const rest = (name) => {
+    const i = skeleton.bones.findIndex((b) => b.name === name);
+    return new THREE.Vector3()
+      .setFromMatrixPosition(skeleton.boneInverses[i].clone().invert())
+      .applyMatrix4(bindInv)
+      .toArray();
+  };
+  const names = [
+    'pelvis',
+    'calf_l',
+    'calf_r',
+    'foot_l',
+    'foot_r',
+    'upperarm_l',
+    'lowerarm_l',
+    'hand_l',
+    'neck_01',
+    'Head',
+  ];
+  const at = {};
+  for (const n of names) at[n] = rest(n);
+  const anatomy = anatomyOf(at);
+  anatomy.headY = at.Head[1];
+  anatomy.headZ = at.Head[2];
+
+  const g = body.geometry;
+  const pos = g.attributes.position;
+  const count = pos.count;
+  const position = new Float32Array(count * 3);
+  const rawNormal = new Float32Array(count * 3);
+  const skinIndex = new Uint16Array(count * 4);
+  const skinWeight = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    position[i * 3] = pos.getX(i);
+    position[i * 3 + 1] = pos.getY(i);
+    position[i * 3 + 2] = pos.getZ(i);
+    rawNormal[i * 3] = g.attributes.normal.getX(i);
+    rawNormal[i * 3 + 1] = g.attributes.normal.getY(i);
+    rawNormal[i * 3 + 2] = g.attributes.normal.getZ(i);
+    for (let k = 0; k < 4; k++) {
+      skinIndex[i * 4 + k] = g.attributes.skinIndex.getComponent(i, k);
+      skinWeight[i * 4 + k] = g.attributes.skinWeight.getComponent(i, k);
+    }
+  }
+  const idx = g.index;
+  const index = new Uint32Array(idx.count);
+  for (let i = 0; i < idx.count; i++) index[i] = idx.getX(i);
+  const source = {
+    position,
+    normal: smoothNormals(position, rawNormal),
+    skinIndex,
+    skinWeight,
+    index,
+  };
+
+  const headIdx = skeleton.bones.findIndex((b) => b.name === 'Head');
+  // 묶는 자세의 월드 좌표 -> Head 뼈 로컬 좌표. 머리카락 GLB 는 같은 월드 좌표로 구워져 있다.
+  const headInverse = skeleton.boneInverses[headIdx].clone();
+
+  return {
+    scene,
+    body,
+    source,
+    anatomy,
+    headInverse,
+    hairScene,
+    clothes: new Map(),
+    hair: new Map(),
+  };
+}
+
+// ---- 옷 ----
+function clothesKit(cut) {
+  const key = cutKey(cut);
+  let kit = base.clothes.get(key);
+  if (!kit) {
+    kit = buildClothes(base.source, base.anatomy, cut);
+    kit.shared = {
+      position: new THREE.BufferAttribute(kit.position, 3),
+      normal: new THREE.BufferAttribute(kit.normal, 3),
+      skinIndex: new THREE.BufferAttribute(kit.skinIndex, 4),
+      skinWeight: new THREE.BufferAttribute(kit.skinWeight, 4),
+      index: new THREE.BufferAttribute(kit.index, 1),
+    };
+    base.clothes.set(key, kit);
+  }
+  return kit;
+}
+
+const lin = (hex) => {
+  const c = new THREE.Color(hex);
+  return [c.r, c.g, c.b];
+};
+
+function paletteOf(L) {
+  return {
+    [ZONE.TOP]: lin(L.top.color),
+    [ZONE.TOP_TRIM]: lin(L.top.accent),
+    [ZONE.BOTTOM]: lin(L.bottom.color),
+    [ZONE.BOTTOM_TRIM]: lin(L.bottom.accent),
+    [ZONE.SHOE]: lin(L.shoes.color),
+    [ZONE.SOLE]: lin(L.shoes.sole),
+  };
+}
+
+function makeClothesGeometry(kit, L) {
+  const geo = new THREE.BufferGeometry();
+  const s = kit.shared;
+  geo.setAttribute('position', s.position);
+  geo.setAttribute('normal', s.normal);
+  geo.setAttribute('skinIndex', s.skinIndex);
+  geo.setAttribute('skinWeight', s.skinWeight);
+  geo.setIndex(s.index);
+  geo.setAttribute('color', new THREE.BufferAttribute(paintClothes(kit.zone, paletteOf(L)), 3));
+  return geo;
+}
+
+// ---- 머리카락 ----
+// 머리 모양마다 한 번만 만든다. 꼭짓점은 Head 뼈 로컬로 옮겨 두고 선수끼리 같이 쓴다.
+function hairKit(style) {
+  let kit = base.hair.get(style);
+  if (kit !== undefined) return kit;
+  kit = null;
+  let src = null;
+  base.hairScene?.traverse((o) => {
+    if (o.isMesh && o.name === `Hair_${style}`) src = o;
+  });
+  if (src) {
+    const g = src.geometry;
+    const m = base.headInverse;
+    const normalM = new THREE.Matrix3().setFromMatrix4(m);
+    const pos = g.attributes.position;
+    const nor = g.attributes.normal;
+    const position = new Float32Array(pos.count * 3);
+    const normal = new Float32Array(pos.count * 3);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      position.set([v.x, v.y, v.z], i * 3);
+      v.fromBufferAttribute(nor, i).applyMatrix3(normalM).normalize();
+      normal.set([v.x, v.y, v.z], i * 3);
+    }
+    kit = {
+      position: new THREE.BufferAttribute(position, 3),
+      normal: new THREE.BufferAttribute(normal, 3),
+      uv: g.attributes.uv,
+      index: g.index,
+      map: src.material.map,
+    };
+  }
+  base.hair.set(style, kit);
+  return kit;
+}
+
+function attachHair(player, style) {
+  if (player.hair) {
+    player.hair.removeFromParent();
+    player.hair.geometry.dispose();
+    player.hair = null;
+  }
+  const kit = hairKit(style);
+  if (!kit) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', kit.position);
+  geo.setAttribute('normal', kit.normal);
+  geo.setAttribute('uv', kit.uv);
+  geo.setIndex(kit.index);
+  player.hairMaterial.map = kit.map;
+  const mesh = new THREE.Mesh(geo, player.hairMaterial);
+  mesh.name = 'player-hair';
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  player.bones.Head.add(mesh);
+  player.hair = mesh;
+}
+
+function attachClothes(player, L) {
+  const kit = clothesKit(L);
+  const old = player.clothes;
+  const mesh = new THREE.SkinnedMesh(makeClothesGeometry(kit, L), player.clothesMaterial);
+  mesh.name = 'player-clothes';
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.add(rig.root);
-  group.add(mesh);
-  group.updateMatrixWorld(true);
+  const body = player.body;
+  mesh.position.copy(body.position);
+  mesh.quaternion.copy(body.quaternion);
+  mesh.scale.copy(body.scale);
+  body.parent.add(mesh);
+  mesh.bind(body.skeleton, body.bindMatrix);
+  if (old) {
+    old.removeFromParent();
+    old.geometry.dispose();
+  }
+  player.clothes = mesh;
+  player.clothesKey = cutKey(L);
+}
+
+function stats(player) {
+  let tris = 0;
+  let verts = 0;
+  player.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    verts += o.geometry.attributes.position.count;
+  });
+  player.triangles = tris;
+  player.vertices = verts;
+}
+
+export function createPlayer(look) {
+  if (!base) throw new Error('[player] loadPlayerBase 를 먼저 기다려야 한다');
+  const L = normalizeLook(look);
+  const scene = cloneSkinned(base.scene);
+  scene.name = 'player';
+  let body = null;
+  const bones = {};
+  scene.traverse((o) => {
+    if (o.isBone) bones[o.name] = o;
+    if (o.isSkinnedMesh && o.name === base.body.name) body = o;
+  });
+  // 몸 재질만 복제해 피부색 셰이더를 단다(텍스처는 선수끼리 같이 쓴다)
+  const bodyMaterial = body.material.clone();
+  setupSkinMaterial(bodyMaterial);
+  body.material = bodyMaterial;
+  body.frustumCulled = false;
+  const clothesMaterial = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.85,
+    metalness: 0,
+  });
+  // 텍스처는 회색 줄기 무늬라 재질 색을 곱해 머리 색을 낸다. 속이 비치는 단면이 있어 양면이다.
+  const hairMaterial = new THREE.MeshStandardMaterial({
+    color: L.hair.color,
+    roughness: 0.7,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
 
   const player = {
     kind: 'player',
-    scene: group,
-    mesh,
-    bones: rig.bones,
+    scene,
+    mesh: body,
+    body,
+    bones,
     look: L,
-    world: null,
+    bodyMaterial,
+    clothesMaterial,
+    hairMaterial,
+    clothes: null,
+    clothesKey: '',
+    hair: null,
     triangles: 0,
     vertices: 0,
   };
-  rebuild(player, true);
+  setSkin(bodyMaterial, L.skin, L.sex === 'female');
+  attachClothes(player, L);
+  attachHair(player, L.hair.style);
+  stats(player);
   return player;
 }
 
-// 메시를 새로 만든다. 묶는 자세에서 뼈대를 묶고 휴식으로 돌려놓는다.
-function rebuild(player, bindSkeleton) {
-  const { mesh, scene, bones } = player;
-  // 포즈로 움직인 뒤에도 같은 자리에서 묶도록 휴식으로 되돌려 놓고 시작한다
-  reshapeBones(bones, SEX_PRESETS[player.look.sex].rig);
-  const { world, saved } = bindWorld(scene, bones);
-  player.world = world;
-  const kit = buildPlayerGeometry(player.look, world);
-  const geo = kit.build();
-  const old = mesh.geometry;
-  mesh.geometry = geo;
-  old.dispose();
-  player.triangles = kit.triangles;
-  player.vertices = kit.vertices;
-  if (bindSkeleton) {
-    const skeleton = new THREE.Skeleton(BONE_NAMES.map((n) => bones[n]));
-    mesh.bind(skeleton, mesh.matrixWorld);
-  }
-  restoreRest(saved);
-  scene.updateMatrixWorld(true);
-}
-
-// look 을 바꾼다. 같은 모양이면 정점 색만 덮어쓰고(메시와 뼈 그대로), 머리 모양이 바뀌면 메시만 바꾼다.
-// 성별이 바뀌면 뼈대부터 다시 잡는다(돌려주는 rigChanged 가 true 면 createRig 를 다시 부른다).
+// look 을 바꾼다. 옷 모양(소매, 바지 길이)이 같으면 정점 색만 덧칠하고, 머리 모양이 바뀌면 머리 메시만 바꾼다.
 export function applyLook(player, look) {
   const next = normalizeLook(look);
   const prev = player.look;
-  if (rigKey(next) !== rigKey(prev)) {
-    player.look = next;
-    rebuild(player, true);
-    return { rigChanged: true, regenerated: true };
-  }
-  if (shapeKey(next) !== shapeKey(prev)) {
-    player.look = next;
-    rebuild(player, false);
-    return { rigChanged: false, regenerated: true };
-  }
-  // 색만 다르다: 같은 순서로 다시 짠 색 칸만 복사한다(메시, 뼈, 묶음은 그대로)
-  const kit = buildPlayerGeometry(next, player.world);
-  const fresh = kit.build();
-  const dst = player.mesh.geometry.getAttribute('color');
-  const src = fresh.getAttribute('color');
-  if (dst.count !== src.count) {
-    fresh.dispose();
-    player.look = next;
-    rebuild(player, false);
-    return { rigChanged: false, regenerated: true };
-  }
-  dst.array.set(src.array);
-  dst.needsUpdate = true;
-  fresh.dispose();
+  let regenerated = false;
   player.look = next;
-  return { rigChanged: false, regenerated: false };
+  if (next.sex !== prev.sex || next.skin !== prev.skin)
+    setSkin(player.bodyMaterial, next.skin, next.sex === 'female');
+  if (cutKey(next) !== player.clothesKey) {
+    attachClothes(player, next);
+    regenerated = true;
+  } else {
+    const kit = clothesKit(next);
+    const color = player.clothes.geometry.getAttribute('color');
+    color.array.set(paintClothes(kit.zone, paletteOf(next)));
+    color.needsUpdate = true;
+  }
+  player.hairMaterial.color.set(next.hair.color);
+  if (next.hair.style !== prev.hair.style) {
+    attachHair(player, next.hair.style);
+    regenerated = true;
+  }
+  if (regenerated) stats(player);
+  return { rigChanged: false, regenerated };
 }
 
+// 틀과 나눠 쓰는 지오메트리(몸)와 텍스처는 건드리지 않는다. 선수 몫의 재질, 옷과 머리 지오메트리, 뼈 텍스처만 버린다.
 export function disposePlayer(player) {
-  player.mesh.geometry.dispose();
-  player.mesh.material.dispose();
-  player.mesh.skeleton?.dispose();
+  player.clothes?.geometry.dispose();
+  player.hair?.geometry.dispose();
+  player.bodyMaterial.dispose();
+  player.clothesMaterial.dispose();
+  player.hairMaterial.dispose();
+  player.body.skeleton?.dispose();
   player.scene.removeFromParent();
 }

@@ -51,7 +51,7 @@ try {
     await press('ArrowRight'); // 성별 여
     await page.waitForTimeout(500);
     await press('ArrowDown');
-    await press('ArrowRight', 4); // 머리 모양 ponytail
+    await press('ArrowRight', 3); // 머리 모양 buns
     await press('ArrowDown');
     await press('ArrowRight', 3); // 머리 색
     await press('ArrowDown');
@@ -91,7 +91,7 @@ try {
     check(`${tag}: 다시 열면 안 뜬다`, !(await page.evaluate(() => window.__wodSim.creatorOpen())));
     check(
       `${tag}: 저장값이 남아 있다`,
-      (await page.evaluate(() => window.__wodSim.profile())).hair.style === 'ponytail',
+      (await page.evaluate(() => window.__wodSim.profile())).hair.style === 'buns',
     );
 
     // 다시 열기(훅): 취소(Esc)는 값을 안 바꾼다. 마우스 클릭도 된다

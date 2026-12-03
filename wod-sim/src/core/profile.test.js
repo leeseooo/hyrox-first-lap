@@ -82,7 +82,7 @@ describe('프로필 고치기', () => {
   });
 
   it('외모를 고친다(머리는 준 칸만 바뀐다)', () => {
-    const p = createProfile({ hair: { style: 'curly', color: 0xa8321f } });
+    const p = createProfile({ hair: { style: 'long', color: 0xa8321f } });
     const a = updateProfile(p, { hair: { style: 'bob' } });
     expect(a.hair).toEqual({ style: 'bob', color: 0xa8321f });
     const b = updateProfile(a, { hair: { color: 0x15100d }, skin: 0x5e3a26, created: true });
@@ -91,7 +91,7 @@ describe('프로필 고치기', () => {
       created: true,
       hair: { style: 'bob', color: 0x15100d },
     });
-    expect(p.hair.style).toBe('curly');
+    expect(p.hair.style).toBe('long');
   });
 
   it('틀린 외모 값은 지금 값을 지킨다', () => {
@@ -105,13 +105,13 @@ describe('프로필 고치기', () => {
     const p = createProfile({
       sex: 'female',
       skin: 0x5e3a26,
-      hair: { style: 'ponytail', color: 0xd8c08a },
+      hair: { style: 'buns', color: 0xd8c08a },
     });
     const look = normalizeLook(profileLook(p));
     expect(look).toMatchObject({
       sex: 'female',
       skin: 0x5e3a26,
-      hair: { style: 'ponytail', color: 0xd8c08a },
+      hair: { style: 'buns', color: 0xd8c08a },
     });
     expect(look.top.color).toBe(DEFAULT_LOOK.top.color); // 옷은 기본 그대로
   });

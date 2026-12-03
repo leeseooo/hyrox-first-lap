@@ -114,16 +114,28 @@ const home = {
   },
   ground: { color: '#c9a37a' },
   colliders: [
-    { id: 'bed', x: -2.1, z: -1.45, w: 1.6, d: 2.1, h: 0.5, color: '#e8e2d6', label: '침대' },
-    { id: 'sofa', x: 1.5, z: -1.95, w: 2.2, d: 1.0, h: 0.8, color: '#5b7fa8', label: '소파' },
-    // 옷장: 북쪽 창 밑(침대와 소파 사이). render/wardrobe-prop.js 가 같은 크기로 그린다
-    { id: 'wardrobe', x: -0.55, z: -2.25, w: 1.4, d: 0.5, h: 0.8, color: '#9a6b3f', label: '옷장' },
+    // 가구 크기와 자리는 public/models/home.glb 의 가구(Kenney Furniture Kit)에 맞췄다.
+    // render/home.js 가 이 상자의 뒷면(북쪽, 동쪽 벽 쪽)에 가구 뒷면을 붙여 놓는다.
+    { id: 'bed', x: -2.04, z: -1.375, w: 1.91, d: 2.25, h: 0.55, color: '#e8e2d6', label: '침대' },
+    { id: 'sofa', x: 1.5, z: -2.07, w: 2.06, d: 0.86, h: 0.8, color: '#5b7fa8', label: '소파' },
+    // 서랍장(옷장): 북쪽 창 밑(침대와 소파 사이)
+    {
+      id: 'wardrobe',
+      x: -0.31,
+      z: -2.24,
+      w: 1.52,
+      d: 0.48,
+      h: 0.59,
+      color: '#9a6b3f',
+      label: '옷장',
+    },
+    // 주방 네 칸(냉장고, 서랍장, 싱크, 인덕션)이 동쪽 벽에 등을 대고 북쪽에서 남쪽으로 늘어선다(칸 폭 0.86)
     {
       id: 'sink',
-      x: 2.65,
-      z: 0.3,
-      w: 0.7,
-      d: 2.4,
+      x: 2.55,
+      z: 0.37,
+      w: 0.9,
+      d: 3.44,
       h: 0.9,
       color: '#d9d9d6',
       label: '주방 싱크대',
@@ -146,7 +158,7 @@ const home = {
   ],
   stations: [
     // 옷장 앞(남쪽). 침대 옆 스폰(-0.7, -0.9)은 반경 밖이다
-    { id: 'wardrobe', kind: 'wardrobe', x: -0.55, z: -1.7, r: 0.72, prompt: 'E 옷장 열기' },
+    { id: 'wardrobe', kind: 'wardrobe', x: -0.31, z: -1.7, r: 0.72, prompt: 'E 옷장 열기' },
   ],
   doors: [
     {

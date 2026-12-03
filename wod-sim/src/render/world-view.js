@@ -22,7 +22,7 @@ import {
   createCeilingClip,
   findCeilingMeshes,
 } from './box-props.js';
-import { buildHome } from './home.js';
+import { buildHome, furnishHome, setHomeTextures } from './home.js';
 import { fadeToward, segmentHitsBox } from './occlusion.js';
 import { applyWalk } from './pose-walk.js';
 import { buildTown } from './town.js';
@@ -92,13 +92,13 @@ function makeMarkers(place) {
   return { group, list };
 }
 
-export function createWorldView(view) {
+export function createWorldView(view, { kit = null } = {}) {
   const { scene, camera } = view;
   const gymBackground = scene.background;
   const gymFog = scene.fog;
   const gymFar = camera.far;
 
-  const real = PLACES.town.real ? createRealTown(THREE, PLACES.town.real) : null;
+  const real = PLACES.town.real ? createRealTown(THREE, PLACES.town.real, { kit }) : null;
   const town = real ? { group: real.group, occluders: [] } : buildTown(PLACES.town);
   const lookOf = (id) => (id === 'town' && real ? LOOK.realTown : LOOK[id]);
   const home = buildHome();
@@ -235,6 +235,12 @@ export function createWorldView(view) {
     if (state.box) stage.enter(getBarY());
   }
 
+  // 집 가구(home.glb)와 벽, 바닥 질감을 읽은 뒤 알려 준다. 없으면 null 로 두면 된다.
+  function setHome(gltf, textures) {
+    furnishHome(home, gltf);
+    if (textures) setHomeTextures(textures);
+  }
+
   function setAthlete(scene3d, rig) {
     state.athlete = scene3d;
     state.rig = rig;
@@ -344,5 +350,5 @@ export function createWorldView(view) {
     if (real && state.place === 'town') real.update({ x: w.x, z: w.z }, camera, dt);
   }
 
-  return { show, hide, update, setAthlete, setGym, place: () => state.place };
+  return { show, hide, update, setAthlete, setGym, setHome, place: () => state.place };
 }

@@ -416,7 +416,7 @@ def shoot(scene, cam, cam_d, pos, tgt, fov, path):
 
 
 # ---------------------------------------------------------------- 내보내기와 검증
-def export_glb(blend_objs, out, quality=88):
+def export_glb(blend_objs, out, quality=88, **extra):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     for o in blend_objs:
@@ -425,6 +425,7 @@ def export_glb(blend_objs, out, quality=88):
     kw = dict(filepath=out, export_format="GLB", use_selection=True, export_apply=True,
               export_image_format="WEBP", export_yup=True, export_cameras=False, export_lights=False,
               export_materials="EXPORT", export_normals=True, export_tangents=False)
+    kw.update({k: v for k, v in extra.items() if k in props})
     for q in ("export_image_quality", "export_jpeg_quality"):
         if q in props:
             kw[q] = quality

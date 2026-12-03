@@ -58,7 +58,7 @@ export function createRealTown(THREE, data, opts = {}) {
     plans: bres.plans,
     junctions: roadRes.junctions,
   });
-  emitProps(sink, plan, { signs, heightAt });
+  emitProps(sink, plan, { signs, heightAt, kit: opts.kit });
   M.flushSigns();
 
   const stats = { ...chunkStats(sink), buildings: bres.list.length, buildMs: 0 };
@@ -89,7 +89,7 @@ export function createRealTown(THREE, data, opts = {}) {
     chunkList.push(entry);
   }
 
-  const inst = createInstancedProps(THREE, plan, M.mats, heightAt);
+  const inst = createInstancedProps(THREE, plan, M.mats, heightAt, opts.kit);
   group.add(inst.group);
   let lastInst = [Infinity, Infinity];
   const camDir = new THREE.Vector3();

@@ -71,6 +71,12 @@ export const box = {
     // 벽 장비: box.glb 의 덤벨 선반과 원판 선반
     { id: 'dumbbell-rack', x: 3.35, z: -3.62, w: 1.9, d: 0.5, h: 0.96, color: '#2b2b30' },
     { id: 'plate-rack', x: -3.8, z: 2.5, w: 0.4, d: 1.4, h: 1.8, color: '#2b2b30' },
+    // 소품(box-gear.glb): 왼쪽 벽 스쿼트 랙, 앞쪽 플라이오 박스와 타이어, 오른쪽 벤치
+    { id: 'squat-rig', x: -3.2, z: 0.45, w: 1.4, d: 1.8, h: 2.5, color: '#2b2b30' },
+    { id: 'plyo-a', x: -1.7, z: 3.85, w: 0.7, d: 0.7, h: 0.6, color: '#d9b98a' },
+    { id: 'plyo-b', x: -0.95, z: 3.9, w: 0.6, d: 0.6, h: 0.5, color: '#d9b98a' },
+    { id: 'tires', x: -3.2, z: 3.9, w: 1.1, d: 1.1, h: 0.4, color: '#18181a' },
+    { id: 'bench', x: 4.05, z: 1.15, w: 0.45, d: 1.5, h: 0.45, color: '#2b2b30' },
     // 접수대, 의자, 옆 칸막이(접수대 뒤 틈으로 걸어 들어가지 못하게 한다)
     {
       id: 'counter',

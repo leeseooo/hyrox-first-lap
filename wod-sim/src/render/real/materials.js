@@ -54,7 +54,13 @@ export function createMaterials(THREE, opts = {}) {
   tex('paintMask', 128, 128, (c) => paintPaintMask(c));
   tex('roof', S(256), S(256), (c) => paintRoof(c));
   tex('tile', S(256), S(256), (c) => paintTile(c));
-  tex('tree', 1024, 512, (c) => paintTreeAtlas(c), { repeat: false, aniso: 4 });
+  if (opts.kit?.trees?.atlas) {
+    // 외부 모델로 구운 나무 질감(kit.js)을 그대로 쓴다. 코드로 그리지 않는다.
+    textures.tree = opts.kit.trees.atlas;
+    dispose.push(textures.tree);
+  } else {
+    tex('tree', 1024, 512, (c) => paintTreeAtlas(c), { repeat: false, aniso: 4 });
+  }
   tex('facade', 1024, 1024, (c) => paintFacadeAtlas(c), { repeat: false });
   const signCanvas = makeCanvas(1024, 1024);
   const signAtlas = new SignAtlas(signCanvas);
@@ -159,7 +165,8 @@ export function createMaterials(THREE, opts = {}) {
     vertexColors: true,
     side: THREE.DoubleSide,
     alphaTest: 0.45,
-    alphaToCoverage: true,
+    // 외부 질감(kit)은 가장자리 번짐이 옅은 테두리로 보여서 알파 테스트만 쓴다.
+    alphaToCoverage: !opts.kit?.trees?.atlas,
   });
   tree.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = timeUniform;

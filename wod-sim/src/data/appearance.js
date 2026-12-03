@@ -29,10 +29,10 @@ export const HAIR_COLORS = Object.freeze([
 export const HAIR_STYLE_LABELS = Object.freeze({
   buzz: '스포츠머리',
   short: '짧은 머리',
-  slick: '올백',
-  curly: '곱슬',
   bob: '단발',
-  ponytail: '포니테일',
+  long: '긴 머리',
+  buns: '묶음 머리',
+  none: '민머리',
 });
 
 export const SEX_LABELS = Object.freeze({ male: '남', female: '여' });

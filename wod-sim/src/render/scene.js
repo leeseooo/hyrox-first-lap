@@ -10,6 +10,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
+  TextureLoader,
   WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -107,6 +108,17 @@ export function createScene(canvas) {
 }
 
 const loader = new GLTFLoader();
+const texLoader = new TextureLoader();
+
+// 질감 한 장: 없는 파일이면 null(색만으로 그린다)
+export async function loadTexture(url) {
+  try {
+    return await texLoader.loadAsync(url);
+  } catch (err) {
+    console.warn(`[wod-sim] 질감을 못 읽음: ${url}`, err);
+    return null;
+  }
+}
 
 // 없는 파일이면 null 을 돌려준다(에셋이 아직 없어도 화면은 뜬다).
 export async function loadModel(url) {

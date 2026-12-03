@@ -1,6 +1,6 @@
 // 실제 동네 렌더러 점검: 개발 서버를 띄우고 장면 6곳의 쿼터뷰 스크린샷을 찍는다.
 // 사용: node wod-sim/scripts/real-shots.mjs [출력폴더] [장면,장면...]
-// 호출 위치는 워크트리 루트(vite 루트). 호출 수와 프레임 시간도 출력한다(좌표는 출력하지 않는다).
+// NOKIT=1 이면 외부 모델 묶음 없이(코드로 만든 소품) 찍는다. 호출 위치는 워크트리 루트(vite 루트). 호출 수와 프레임 시간도 출력한다(좌표는 출력하지 않는다).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import process from 'node:process';
@@ -36,6 +36,7 @@ const browser = await chromium.launch({
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  if (process.env.NOKIT) await page.addInitScript(() => (window.__noKit = true));
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning')

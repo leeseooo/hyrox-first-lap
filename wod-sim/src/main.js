@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { splitDt } from './core/clock.js';
 import { isMuted, setMuted } from './hud/voice.js';
 import {
@@ -16,7 +17,7 @@ import {
   wodScore,
 } from './core/wod.js';
 import { createRig, applyDeadlift } from './render/pose.js';
-import { applyLook, createPlayer } from './render/player/index.js';
+import { applyLook, createPlayer, loadPlayerBase } from './render/player/index.js';
 import { lookFrom } from './core/player-look.js';
 import { createWardrobe } from './hud/wardrobe.js';
 import { FADE_MS, createWorldHud } from './hud/world.js';
@@ -56,7 +57,8 @@ import { installTownData } from './world/real/town-place.js';
 import { applyBurpee } from './render/pose-burpee.js';
 import { applyRowing } from './render/pose-rowing.js';
 import { attachBox } from './render/box.js';
-import { createScene, frameCamera, loadModel } from './render/scene.js';
+import { createScene, frameCamera, loadModel, loadTexture } from './render/scene.js';
+import { loadTownKit } from './render/real/kit.js';
 import { createWorldView } from './render/world-view.js';
 import { createBoxNpcs } from './render/box-npcs.js';
 import { createTalkHud } from './hud/talk.js';
@@ -113,11 +115,18 @@ const hud = createHud();
 const worldHud = createWorldHud();
 const talkHud = createTalkHud();
 // 실제 동네 데이터(local/town-data.json, 개발 서버에서만)가 있으면 월드 뷰를 만들기 전에 동네로 건다. 없으면 로우폴리 동네.
+let townKit = null;
 {
   const data = await loadTownData();
-  if (data) installTownData(data);
+  if (data) {
+    installTownData(data);
+    townKit = await loadTownKit(THREE, new GLTFLoader(), {
+      trees: new URL('../public/models/town-trees.glb', import.meta.url).href,
+      props: new URL('../public/models/town-props.glb', import.meta.url).href,
+    });
+  }
 }
-const worldView = createWorldView(view);
+const worldView = createWorldView(view, { kit: townKit });
 const boxNpcs = createBoxNpcs(view.scene);
 const tagV = new Vector3();
 const tagPx = { x: 0, y: 0 };
@@ -239,14 +248,11 @@ function setWallet(next) {
   applyPlayerLook(); // 입은 옷이 바뀌면 게임 안 선수에 바로 입힌다
 }
 
-// 프로필(성별, 외모)과 지갑(입은 옷)으로 게임 안 선수의 look 을 다시 입힌다. 성별이 바뀌면 뼈대를 다시 잡는다.
+// 프로필(성별, 외모)과 지갑(입은 옷)으로 게임 안 선수의 look 을 다시 입힌다. 뼈대는 늘 같아 리그를 다시 만들 일이 없다.
 function applyPlayerLook() {
   const player = game.model.player;
   if (!player) return;
-  const r = applyLook(player, lookFrom(game.profile, game.wallet));
-  if (!r.rigChanged) return;
-  game.rig = createRig(player.scene);
-  worldView.setAthlete(player.scene, game.rig);
+  applyLook(player, lookFrom(game.profile, game.wallet));
 }
 
 // 옷장(집의 옷장 앞에서 E). 입기와 사기는 지갑을 바꾸고 저장한다.
@@ -602,22 +608,33 @@ async function boot() {
 
 async function load() {
   const url = (name) => new URL(`../public/models/${name}.glb`, import.meta.url).href;
-  // 선수는 GLB 대신 코드로 만든다(render/player). athlete.glb 는 public/models 에 그대로 두었다.
-  const [barbell, rowing, platform, box] = await Promise.all([
-    loadModel(url('barbell')),
-    loadModel(url('rowing')),
-    loadModel(url('platform')),
-    loadModel(url('box')),
-  ]);
-  const player = createPlayer(lookFrom(game.profile, game.wallet));
+  // 선수는 athlete.glb 를 틀로 읽어 두고 옷과 머리카락을 얹는다(render/player). 미리보기도 같은 틀을 쓴다.
+  const texUrl = (name) => new URL(`../public/textures/${name}.webp`, import.meta.url).href;
+  const [base, barbell, rowing, platform, box, gear, home, homeFloor, homeWall] = await Promise.all(
+    [
+      loadPlayerBase(url('athlete'), url('hair')),
+      loadModel(url('barbell')),
+      loadModel(url('rowing')),
+      loadModel(url('platform')),
+      loadModel(url('box')),
+      loadModel(url('box-gear')),
+      loadModel(url('home')),
+      loadTexture(texUrl('home-floor')),
+      loadTexture(texUrl('home-wall')),
+    ],
+  );
+  worldView.setHome(home, { floor: homeFloor, wall: homeWall });
+  const player = base ? createPlayer(lookFrom(game.profile, game.wallet)) : null;
   game.model.player = player;
   game.model.barbell = barbell;
   game.model.rowing = rowing;
   game.model.platform = platform;
   game.model.box = box;
-  view.scene.add(player.scene);
-  game.rig = createRig(player.scene);
-  worldView.setAthlete(player.scene, game.rig);
+  if (player) {
+    view.scene.add(player.scene);
+    game.rig = createRig(player.scene);
+    worldView.setAthlete(player.scene, game.rig);
+  }
   if (barbell) {
     view.scene.add(barbell.scene);
     // GLB 에 구워진 원판 대신 패널에서 정한 원판을 실제 모양으로 끼운다
@@ -637,6 +654,8 @@ async function load() {
     // 박스 바닥이 있으니 임시 바닥은 숨겨 겹침(z-fighting)을 막는다
     view.floor.visible = false;
     game.boxFx = attachBox(box, view.env);
+    // 스쿼트 랙, 플라이오 박스 같은 소품은 박스 장면과 함께 보이고 숨는다(없으면 건너뛴다)
+    if (gear) box.scene.add(gear.scene);
   }
 }
 

@@ -18,7 +18,13 @@ import {
   Scene,
   WebGLRenderer,
 } from 'three';
-import { applyLook, createPlayer, disposePlayer } from '../render/player/index.js';
+import {
+  applyLook,
+  createPlayer,
+  disposePlayer,
+  ensurePlayerBase,
+  playerBaseReady,
+} from '../render/player/index.js';
 import { applyWalk } from '../render/pose-walk.js';
 import { createRig } from '../render/pose.js';
 
@@ -59,9 +65,18 @@ export function createPreview(canvas, look) {
   scene.add(floor);
 
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 30);
-  const player = createPlayer(look);
-  scene.add(player.scene);
-  let rig = createRig(player.scene);
+  // 선수 틀(GLB)을 아직 읽는 중이면 읽힌 뒤에 세운다. 그동안 setLook 값은 모아 둔다.
+  let player = null;
+  let rig = null;
+  let wanted = look;
+  let gone = false;
+  function mount() {
+    player = createPlayer(wanted);
+    scene.add(player.scene);
+    rig = createRig(player.scene);
+    api.player = player;
+    render();
+  }
   let yaw = START_YAW;
   let time = 0;
   let last = 0;
@@ -86,6 +101,10 @@ export function createPreview(canvas, look) {
   }
 
   function render() {
+    if (!player) {
+      renderer.render(scene, camera);
+      return;
+    }
     // 포즈는 선수가 원점에 정면(+Z)으로 서 있다고 보고 월드 좌표로 푼다. 먼저 되돌리고 자세를 만든 뒤에 돌린다(월드 화면과 같다)
     player.scene.position.set(0, 0, 0);
     player.scene.rotation.y = 0;
@@ -126,13 +145,12 @@ export function createPreview(canvas, look) {
   canvas.addEventListener('pointercancel', onUp);
 
   resize();
-  render();
-
-  return {
-    player,
+  const api = {
+    player: null,
     setLook(next) {
+      wanted = next;
+      if (!player) return { rigChanged: false, regenerated: false };
       const r = applyLook(player, next);
-      if (r.rigChanged) rig = createRig(player.scene); // 성별이 바뀌면 뼈대가 새로 잡힌다
       render();
       return r;
     },
@@ -161,11 +179,19 @@ export function createPreview(canvas, look) {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
-      disposePlayer(player);
+      gone = true;
+      if (player) disposePlayer(player);
       floor.geometry.dispose();
       floor.material.dispose();
       renderer.dispose();
       renderer.forceContextLoss?.();
     },
   };
+  if (playerBaseReady()) mount();
+  else
+    ensurePlayerBase().then((base) => {
+      if (base && !gone) mount();
+    });
+  render();
+  return api;
 }
