@@ -136,10 +136,6 @@ const hasId = (item) => typeof item?.id === 'string' && item.id !== '';
 export const isStoredGoal = (goal) => hasId(goal) && validateGoal(goal).ok;
 export const isStoredEntry = (entry) => hasId(entry) && validateEntry(entry).ok;
 
-// Whether a whole data file holds only rows the page can show.
-export const isUsableData = (data) =>
-  data.raceGoals.every(isStoredGoal) && data.trainingEntries.every(isStoredEntry);
-
 const byNewest = (a, b) =>
   b.date.localeCompare(a.date) ||
   String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? ''));

@@ -16,7 +16,6 @@ import {
   formatDuration,
   isStoredEntry,
   isStoredGoal,
-  isUsableData,
   parseDuration,
   personalBests,
   recentEntries,
@@ -25,6 +24,7 @@ import {
   validateGoal,
   weeklySummary,
 } from '../src/training/model.js';
+import { isUsableData } from '../src/storage/rows.js';
 
 describe('dates', () => {
   it('accepts real calendar dates only, leap days included', () => {
@@ -190,7 +190,7 @@ describe('stored rows', () => {
     expect(isStoredEntry({ id: 'e', exercise: 'run' })).toBe(false);
   });
   it('checks a whole file', () => {
-    const data = { raceGoals: [goal], trainingEntries: [saved] };
+    const data = { raceGoals: [goal], trainingEntries: [saved], predictions: [] };
     expect(isUsableData(data)).toBe(true);
     expect(isUsableData({ ...data, raceGoals: [{ id: 'g' }] })).toBe(false);
   });

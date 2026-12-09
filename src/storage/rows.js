@@ -1,0 +1,9 @@
+// Whether a whole data file holds only rows the pages can show. Used before an import
+// replaces everything, so a hand-edited or damaged file cannot break a page.
+import { isStoredPrediction } from '../predictor/model.js';
+import { isStoredEntry, isStoredGoal } from '../training/model.js';
+
+export const isUsableData = (data) =>
+  data.raceGoals.every(isStoredGoal) &&
+  data.trainingEntries.every(isStoredEntry) &&
+  data.predictions.every(isStoredPrediction);

@@ -53,12 +53,20 @@ if (route.id === 'race') {
       view = $('trainingView');
     view.hidden = false;
     redraw = renderTraining(view, { store, onEvent: track });
+  } else if (route.id === 'predict') {
+    const { renderPredict } = await import('./predict.js'),
+      view = $('predictView');
+    view.hidden = false;
+    redraw = renderPredict(view, { store, onEvent: track });
   } else {
     const { renderHome } = await import('./home.js'),
       view = $('homeView');
     view.hidden = false;
     redraw = () =>
-      renderHome(view, browserStorage(), { data: flags.training ? store.load() : null });
+      renderHome(view, browserStorage(), {
+        data: flags.training || flags.predict ? store.load() : null,
+        cards: { race: flags.training, predict: flags.predict },
+      });
     redraw();
   }
   initAnalytics();
