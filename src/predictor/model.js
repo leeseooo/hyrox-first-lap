@@ -40,17 +40,22 @@ export const DEFAULT_ASSUMPTIONS = {
 
 const blank = (value) => value === undefined || value === null || String(value).trim() === '';
 
+// Times must be written as m:ss or h:mm:ss. A bare number is refused, because "1:29" meant
+// as a goal or "5" meant as minutes would silently become seconds.
 function readSeconds(value, { min = 1, max = DAY_SECONDS } = {}) {
   if (blank(value)) return undefined;
-  const seconds =
-    typeof value === 'number' ? (Number.isInteger(value) ? value : NaN) : parseDuration(value);
+  const text = String(value).trim(),
+    seconds = text.includes(':') ? parseDuration(text) : null;
   return seconds !== null && seconds >= min && seconds <= max ? seconds : NaN;
 }
 
+// Percent with a dot or a comma as the decimal mark: "2.5" and "2,5" are both 2.5.
 function readPercent(value, max) {
   if (blank(value)) return NaN;
-  const number = Number(value);
-  return Number.isFinite(number) && number >= 0 && number <= max ? number : NaN;
+  const text = String(value).trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(text)) return NaN;
+  const number = Number(text);
+  return number <= max ? number : NaN;
 }
 
 const ordered = ([a, b, c]) => a <= b && b <= c;
@@ -60,17 +65,17 @@ const ordered = ([a, b, c]) => a <= b && b <= c;
 export function validateInputs(input = {}) {
   const errors = {},
     division = PREDICT_DIVISIONS.some((d) => d.id === input.division) ? input.division : null,
-    goal = readSeconds(input.goal),
+    goal = readSeconds(input.goal, { min: 1800 }),
     run = readSeconds(input.run, { min: 120, max: 1200 }),
     penalty = blank(input.penalty) ? 0 : readSeconds(input.penalty, { min: 0, max: 3600 }),
     station = {};
   if (!division) errors.division = 'Choose a singles division.';
-  if (Number.isNaN(goal)) errors.goal = 'Use h:mm:ss, for example 1:29:00.';
+  if (Number.isNaN(goal)) errors.goal = 'Use h:mm:ss, at least 30:00, for example 1:29:00.';
   if (Number.isNaN(run)) errors.run = 'Use m:ss between 2:00 and 20:00.';
-  if (Number.isNaN(penalty)) errors.penalty = 'Use m:ss, 0 to 60:00.';
+  if (Number.isNaN(penalty)) errors.penalty = 'Use m:ss, 0:00 to 60:00.';
   for (const id of STATION_IDS) {
-    const seconds = readSeconds(input[`station-${id}`], { max: 3600 });
-    if (Number.isNaN(seconds)) errors[`station-${id}`] = 'Use m:ss, up to 60:00.';
+    const seconds = readSeconds(input[`station-${id}`], { min: 30, max: 3600 });
+    if (Number.isNaN(seconds)) errors[`station-${id}`] = 'Use m:ss between 0:30 and 60:00.';
     else if (seconds !== undefined) station[id] = seconds;
   }
   const assumptions = {};
@@ -162,17 +167,23 @@ export function predict(inputs) {
   const known = segments.filter((s) => s.seconds !== null),
     biggest = known.reduce((top, s) => (!top || s.seconds > top.seconds ? s : top), null),
     complete = missing.length === 0,
-    gap = inputs.goal === undefined ? null : base.total - inputs.goal;
+    gap = complete && inputs.goal !== undefined ? base.total - inputs.goal : null,
+    // The cut comes out of the 17 segments only: the penalty is not something to run faster.
+    segmentSum = known.reduce((sum, s) => sum + s.seconds, 0),
+    plan = gap !== null && gap > 0,
+    reachable = !plan || gap < segmentSum;
   return {
     complete,
     missing,
     scenarios: { optimistic, base, conservative },
     segments,
     biggest,
-    goalDiff: complete ? gap : null,
-    // Only a complete estimate above the goal gets a cut plan.
-    cut: complete && gap > 0 ? shareCut(known, gap) : [],
-    cutPercent: complete && gap > 0 ? Math.round((gap / base.total) * 1000) / 10 : 0,
+    // Signed: above zero means slower than the goal. Null without a goal or a full estimate.
+    goalDiff: gap,
+    // False when even a zero-second race could not make the goal (the penalty alone is too big).
+    reachable,
+    cut: plan && reachable ? shareCut(known, gap) : [],
+    cutPercent: plan && reachable ? Math.round((gap / segmentSum) * 1000) / 10 : 0,
   };
 }
 
@@ -252,6 +263,7 @@ export function isStoredPrediction(row) {
   return (
     typeof row?.id === 'string' &&
     row.id !== '' &&
+    typeof row.createdAt === 'string' &&
     Number.isInteger(row.modelVersion) &&
     PREDICT_DIVISIONS.some((d) => d.id === row.division) &&
     row.inputs !== null &&

@@ -93,6 +93,22 @@ describe('validateInputs', () => {
   });
 });
 
+describe('time and percent input', () => {
+  it('refuses bare numbers so minutes are never read as seconds', () => {
+    const { errors } = validateInputs(form({ goal: '89', run: '300', 'station-skierg': '5' }));
+    expect(Object.keys(errors).sort()).toEqual(['goal', 'run', 'station-skierg']);
+  });
+  it('sets a floor for goal and stations', () => {
+    const { errors } = validateInputs(form({ goal: '1:29', 'station-rowing': '0:29' }));
+    expect(Object.keys(errors).sort()).toEqual(['goal', 'station-rowing']);
+    expect(validateInputs(form({ goal: '30:00', 'station-rowing': '0:30' })).ok).toBe(true);
+  });
+  it('reads a comma as the decimal mark', () => {
+    expect(inputs({ 'fatigue-base': '2,5' }).assumptions.fatigue).toEqual([1, 2.5, 5]);
+    expect(validateInputs(form({ 'fatigue-base': '2,5,1' })).ok).toBe(false);
+  });
+});
+
 describe('predict', () => {
   it('adds runs, stations, Roxzone and penalty', () => {
     const value = inputs({ penalty: '0:30' }),
@@ -137,6 +153,27 @@ describe('predict', () => {
     const result = predict(inputs({ goal: '3:00:00' }));
     expect(result.goalDiff).toBeLessThan(0);
     expect(result.cut).toEqual([]);
+  });
+});
+
+describe('goal and penalty', () => {
+  it('bases the cut on the segments, not the penalty', () => {
+    const result = predict(inputs({ goal: '1:00:00', penalty: '1:00' })),
+      segments = result.segments.reduce((sum, seg) => sum + seg.seconds, 0);
+    expect(result.scenarios.base.total).toBe(segments + 60);
+    expect(result.cut.reduce((sum, c) => sum + c.cut, 0)).toBe(result.goalDiff);
+    expect(result.cutPercent).toBe(Math.round((result.goalDiff / segments) * 1000) / 10);
+  });
+  it('says when cutting segments cannot reach the goal', () => {
+    const result = predict(inputs({ goal: '30:00', penalty: '40:00' }));
+    expect(result.reachable).toBe(false);
+    expect(result.cut).toEqual([]);
+    expect(result.cutPercent).toBe(0);
+  });
+  it('keeps the signed difference when the goal is reached', () => {
+    const result = predict(inputs({ goal: '3:00:00' }));
+    expect(result.goalDiff).toBe(result.scenarios.base.total - 10800);
+    expect(result.reachable).toBe(true);
   });
 });
 
@@ -225,6 +262,7 @@ describe('saved estimates', () => {
       isStoredPrediction({ ...row, result: { ...row.result, optimistic: row.result.base + 1 } }),
     ).toBe(false);
     expect(isStoredPrediction(null)).toBe(false);
+    expect(isStoredPrediction({ ...row, createdAt: undefined })).toBe(false);
   });
   it('lets a bad prediction fail the whole file check', () => {
     const data = { raceGoals: [], trainingEntries: [], predictions: [row] };

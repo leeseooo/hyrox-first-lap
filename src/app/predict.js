@@ -52,7 +52,9 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     form = $('predictForm'),
     status = $('predictStatus');
   let statusTimer = 0,
-    current = null; // { inputs, result } of the last estimate on screen
+    // { inputs, result, row, saved } of the estimate on screen. `row` is the snapshot with its
+    // id, made once, so a retried save replaces it instead of adding a copy.
+    current = null;
 
   function say(message, tone = 'ok') {
     clearTimeout(statusTimer);
@@ -62,6 +64,14 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   }
 
   const entries = () => store.load().trainingEntries.filter(isStoredEntry);
+  const sourceText = (date) => `${tr('From your log')} ${date}`;
+
+  // Any change to the inputs makes the estimate on screen stale: hide it so it cannot be
+  // saved or shared with numbers that no longer match the form.
+  function dropResult() {
+    current = null;
+    $('predictResultBlock').hidden = true;
+  }
 
   function fillDivisions() {
     const value = form.division.value;
@@ -77,7 +87,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
       kept = Object.fromEntries(
         [...box.querySelectorAll('input')].map((input) => [
           input.name,
-          { value: input.value, entry: input.dataset.entry, source: input.dataset.source },
+          { value: input.value, entry: input.dataset.entry, date: input.dataset.date },
         ]),
       );
     box.replaceChildren(
@@ -89,16 +99,12 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
         if (old) {
           input.value = old.value;
           if (old.entry) input.dataset.entry = old.entry;
-          if (old.source) {
-            input.dataset.source = old.source;
-            source.textContent = old.source;
+          if (old.date) {
+            input.dataset.date = old.date;
+            source.textContent = sourceText(old.date);
           }
         }
-        input.oninput = () => {
-          delete input.dataset.entry;
-          delete input.dataset.source;
-          source.textContent = '';
-        };
+        input.oninput = () => setSource(input, null);
         return el(
           'label',
           {},
@@ -111,15 +117,14 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   }
 
   function setSource(input, entry) {
-    const source = input.closest('label').querySelector('.predict-source'),
-      text = entry ? `${tr('From your log')} ${entry.date}` : '';
-    source.textContent = text;
+    const source = input.closest('label').querySelector('.predict-source');
+    source.textContent = entry ? sourceText(entry.date) : '';
     if (entry) {
       input.dataset.entry = entry.id;
-      input.dataset.source = text;
+      input.dataset.date = entry.date;
     } else {
       delete input.dataset.entry;
-      delete input.dataset.source;
+      delete input.dataset.date;
     }
   }
 
@@ -133,6 +138,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   }
 
   function fillFromLog() {
+    store.reload();
     const list = entries(),
       found = prefill(list, form.division.value);
     let count = 0;
@@ -150,6 +156,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
       count += 1;
     }
     showFiveKm(list);
+    dropResult();
     say(count ? 'Filled from your log.' : 'No session matches the race conditions yet.');
   }
 
@@ -179,8 +186,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
       cleared += 1;
     }
     if (cleared) say('Some logged loads do not match this division. Enter those stations again.');
-    current = null;
-    $('predictResultBlock').hidden = true;
+    dropResult();
   }
 
   function showErrors(errors = {}) {
@@ -231,14 +237,25 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
             .join(', ')}.`,
         ),
       );
-    if (result.complete && result.goalDiff !== null)
+    if (inputs.goal !== undefined && !result.complete)
+      notes.push(el('p', {}, tr('Goal comparison needs every segment.')));
+    if (result.goalDiff !== null)
       notes.push(
+        el('p', {}, `${tr('Base vs goal')}: ${signed(result.goalDiff)}`),
         el(
           'p',
           {},
           result.goalDiff > 0
-            ? `${tr('Over the goal by')}: ${formatDuration(result.goalDiff)}`
+            ? tr('The base scenario is slower than the goal.')
             : tr('The base scenario reaches the goal.'),
+        ),
+      );
+    if (!result.reachable)
+      notes.push(
+        el(
+          'p',
+          { class: 'predict-partial' },
+          tr('Cutting the segments cannot reach this goal. Check the goal and the penalty.'),
         ),
       );
     if (result.biggest)
@@ -266,7 +283,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     const table = el(
       'table',
       { class: 'predict-table' },
-      el('caption', {}, tr('Base scenario, 17 segments')),
+      el('caption', {}, tr('Base scenario by segment')),
       el(
         'tbody',
         {},
@@ -275,9 +292,24 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
             'tr',
             {},
             el('th', { scope: 'row' }, segmentLabel(segment)),
-            el('td', {}, segment.seconds === null ? '-' : formatDuration(segment.seconds)),
+            el(
+              'td',
+              {},
+              segment.seconds === null ? tr('Not entered') : formatDuration(segment.seconds),
+            ),
           ),
         ),
+        // The penalty is part of every total, so it gets a row and the rows add up.
+        ...(inputs.penalty > 0
+          ? [
+              el(
+                'tr',
+                {},
+                el('th', { scope: 'row' }, tr('Penalty')),
+                el('td', {}, formatDuration(inputs.penalty)),
+              ),
+            ]
+          : []),
       ),
     );
     box.replaceChildren(totals, ...notes, table);
@@ -293,7 +325,10 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     $('predictList').replaceChildren(
       ...rows.map((row, index) => {
         const parts = shareParts(row),
-          older = rows.slice(index + 1).find((r) => r.division === row.division),
+          // Only two full estimates compare fairly; a partial total is smaller by design.
+          older =
+            row.result.complete &&
+            rows.slice(index + 1).find((r) => r.division === row.division && r.result.complete),
           date = String(row.createdAt ?? '').slice(0, 10),
           name = `${tr(parts.division)} ${date}`;
         const del = el(
@@ -305,17 +340,24 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
           },
           tr('Delete'),
         );
+        let timer = 0;
+        const label = (text) => {
+          del.textContent = tr(text);
+          del.setAttribute('aria-label', `${tr(text)}: ${name}`);
+        };
         del.onclick = () => {
           if (!del.dataset.confirm) {
             del.dataset.confirm = '1';
-            del.textContent = tr('Tap again to delete');
-            setTimeout(() => {
+            label('Tap again to delete');
+            timer = setTimeout(() => {
               delete del.dataset.confirm;
-              del.textContent = tr('Delete');
+              label('Delete');
             }, 4000);
             return;
           }
-          save((list) => list.filter((r) => r.id !== row.id), 'Deleted.');
+          clearTimeout(timer);
+          const result = save((list) => list.filter((r) => r.id !== row.id), 'Deleted.');
+          if (result.ok && current?.row?.id === row.id) current.saved = false;
         };
         return el(
           'li',
@@ -355,23 +397,24 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     event.preventDefault();
     const checked = validateInputs(formValues());
     showErrors(checked.errors);
-    if (!checked.ok) return;
+    if (!checked.ok) return dropResult();
     const result = predict(checked.value);
-    current = { inputs: checked.value, result };
+    current = { inputs: checked.value, result, row: null, saved: false };
     renderResult(current);
     onEvent('prediction_complete', { complete: result.complete, division: checked.value.division });
     $('predictResultTitle').focus();
   };
 
   form.division.onchange = changeDivision;
+  form.run.oninput = () => setSource(form.run, null);
+  form.addEventListener('input', dropResult);
   $('predictFill').onclick = fillFromLog;
 
   $('predictSave').onclick = () => {
-    if (!current || current.saved) return say('This estimate is already saved.');
-    const result = save(
-      (list) => [...list, store.stamp(snapshot(current.inputs, current.result))],
-      'Estimate saved.',
-    );
+    if (!current) return;
+    if (current.saved) return say('This estimate is already saved.');
+    const row = (current.row ??= store.stamp(snapshot(current.inputs, current.result)));
+    const result = save((list) => [...list.filter((r) => r.id !== row.id), row], 'Estimate saved.');
     if (result.ok) current.saved = true;
   };
 
@@ -408,10 +451,20 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   renderSaved();
   if (store.isReadOnly()) say(SAVE_ERRORS.readonly, 'error');
 
+  // Back on this tab: the log or saved estimates may have changed in another tab.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || root.hidden) return;
+    store.reload();
+    renderSaved();
+    showFiveKm(entries());
+  });
+
   // Language change: rebuild everything made in code.
   return () => {
     fillDivisions();
     buildStations();
+    const run = form.run.closest('label').querySelector('.predict-source');
+    run.textContent = form.run.dataset.date ? sourceText(form.run.dataset.date) : '';
     renderSaved();
     showFiveKm(entries());
     if (current) renderResult(current);

@@ -124,6 +124,9 @@ export function createStore(storage, { now = () => new Date() } = {}) {
 
   return {
     load,
+    // Reads storage again, for data another tab or page may have saved since. Keeps memory
+    // when it holds a change that could not be saved yet.
+    reload: () => fresh(),
     isReadOnly: () => (load(), readOnly),
     // fn gets a copy of the data and returns the next data. Returns { ok, error? }. When the
     // save fails because storage is full or blocked, the change still lives in memory for
