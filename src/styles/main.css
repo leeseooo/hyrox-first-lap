@@ -2411,3 +2411,80 @@ html[lang='ko'] .team-badge {
 .predict-table td {
   text-align: right;
 }
+
+/* Doubles plan page: reuses the training and estimate blocks. */
+.doubles-partner {
+  display: grid;
+  gap: 12px;
+}
+.doubles-stations {
+  display: grid;
+  gap: 12px;
+}
+.doubles-station {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+}
+.doubles-station-name,
+.doubles-station .predict-source {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  color: var(--ink);
+}
+.doubles-station .predict-source {
+  font-weight: 400;
+  color: var(--muted);
+}
+.doubles-station label,
+.doubles-station input {
+  min-width: 0;
+  width: 100%;
+}
+.doubles-totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.doubles-compare th small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.doubles-compare td {
+  padding-left: 8px;
+  white-space: nowrap;
+}
+.doubles-compare .is-base th {
+  font-weight: 700;
+  color: var(--ink);
+}
+.doubles-picker {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 8px;
+}
+.doubles-picker select {
+  min-height: 44px;
+}
+.doubles-splits,
+.doubles-rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.doubles-splits li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+  overflow-wrap: anywhere;
+}
+.doubles-splits strong {
+  color: var(--ink);
+}
+.doubles-rules li {
+  font-size: 14px;
+}

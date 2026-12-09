@@ -3,6 +3,7 @@ import { divisions } from '../data/divisions.js';
 import { tr } from '../i18n/index.js';
 import { formatRaceClock, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
+import { isStoredDoublesPlan, shareParts as doublesParts } from '../doubles/model.js';
 import { isStoredPrediction, shareParts } from '../predictor/model.js';
 import { activeGoal, divisionLabel, formatDuration, isStoredGoal } from '../training/model.js';
 
@@ -110,6 +111,52 @@ function renderPredictCard(root, data, show) {
   );
 }
 
+// The newest saved doubles plan as display text, without nicknames. null when there is none.
+export function doublesCard(plans) {
+  const row = plans
+    .filter(isStoredDoublesPlan)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+  if (!row) return null;
+  const parts = doublesParts(row);
+  return {
+    total: parts.best,
+    meta: [
+      String(row.createdAt).slice(0, 10),
+      tr(parts.division),
+      `${tr('Faster than 50:50 by')} ${parts.gain} (${tr('max share')} ${parts.maxShare}%)`,
+      parts.split && `A ${parts.split.a}% / B ${parts.split.b}% ${tr('avg')}`,
+    ].filter(Boolean),
+    partial: !parts.complete,
+  };
+}
+
+function renderDoublesCard(root, data, show) {
+  const card = root.querySelector('#homeDoublesCard');
+  if (!card) return;
+  card.hidden = !show || !data;
+  if (card.hidden) return;
+  const body = root.querySelector('#homeDoublesBody'),
+    info = doublesCard(data.doublesPlans ?? []),
+    line = (className, text) => {
+      const node = document.createElement('span');
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+  if (!info)
+    return body.replaceChildren(
+      line('countdown-name', tr('Plan who does how much at each station.')),
+    );
+  body.replaceChildren(
+    line('countdown-days', info.total),
+    line('countdown-meta', info.meta.join(', ')),
+    line(
+      'countdown-meta',
+      tr(info.partial ? 'Partial plan.' : 'A model estimate, not a race result.'),
+    ),
+  );
+}
+
 // data: the store data, or null when no page that uses it is on. cards: which cards to show.
 export function renderHome(
   root,
@@ -118,6 +165,7 @@ export function renderHome(
 ) {
   renderRaceCard(root, cards.race ? data : null, now);
   renderPredictCard(root, data, cards.predict);
+  renderDoublesCard(root, data, cards.doubles);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
   root.querySelector('#homeBestEmpty').hidden = rows.length > 0;

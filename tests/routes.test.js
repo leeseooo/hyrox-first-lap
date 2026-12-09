@@ -8,29 +8,43 @@ const on = { home: true },
 
 describe('feature flags', () => {
   it('turns everything on in development', () => {
-    expect(readFlags({ DEV: true })).toEqual({ home: true, training: true, predict: true });
+    expect(readFlags({ DEV: true })).toEqual({
+      home: true,
+      training: true,
+      predict: true,
+      doubles: true,
+    });
   });
   it('turns on only the listed pages in production', () => {
-    expect(readFlags({ DEV: false })).toEqual({ home: false, training: false, predict: false });
+    expect(readFlags({ DEV: false })).toEqual({
+      home: false,
+      training: false,
+      predict: false,
+      doubles: false,
+    });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({
       home: true,
       training: false,
       predict: false,
+      doubles: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home, training' })).toEqual({
       home: true,
       training: true,
       predict: false,
+      doubles: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({
       home: true,
       training: true,
       predict: true,
+      doubles: true,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({
       home: false,
       training: false,
       predict: false,
+      doubles: false,
     });
   });
 });
@@ -136,5 +150,27 @@ describe('estimate page', () => {
   });
   it('joins the navigation', () => {
     expect(navItems(all).map((item) => item.path)).toEqual(['/', '/race', '/training', '/predict']);
+  });
+});
+
+describe('doubles page', () => {
+  const all = { home: true, training: true, predict: true, doubles: true };
+  it('opens only when its flag is on', () => {
+    expect(resolveRoute(at('/doubles'), all)).toEqual({ id: 'doubles', redirect: null });
+    expect(resolveRoute(at('/doubles/'), all)).toEqual({ id: 'doubles', redirect: '/doubles' });
+    expect(resolveRoute(at('/doubles'), { home: true, predict: true })).toEqual({
+      id: 'home',
+      redirect: '/',
+    });
+    expect(resolveRoute(at('/doubles'), off)).toEqual({ id: 'race', redirect: '/' });
+  });
+  it('joins the navigation last', () => {
+    expect(navItems(all).map((item) => item.path)).toEqual([
+      '/',
+      '/race',
+      '/training',
+      '/predict',
+      '/doubles',
+    ]);
   });
 });

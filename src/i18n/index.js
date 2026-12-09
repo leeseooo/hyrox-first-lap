@@ -455,6 +455,111 @@ export const korean = {
   'Full simulation': '풀 시뮬레이션',
   'Half simulation': '하프 시뮬레이션',
   'Real race': '실제 대회',
+  'MY DOUBLES PLAN': '내 더블 전략',
+  'Open the doubles plan': '더블 전략 열기',
+  'DOUBLES PLAN': '더블 전략',
+  'A plan from your own numbers. Names stay on this device and are never shared.':
+    '내 기록으로 만든 계획이에요. 이름은 이 기기에만 남고 공유되지 않아요.',
+  'YOUR TEAM': '우리 팀',
+  'Seconds lost per switch': '교대 한 번에 잃는 초',
+  'Joint 1 km pace (optional)': '함께 뛰는 1km 페이스 (선택)',
+  'Blank: you run together at the slower pace.': '비워 두면 느린 사람 페이스로 함께 뛴다고 봐요.',
+  'Partner A': '파트너 A',
+  'Partner B': '파트너 B',
+  'Nickname (optional, this device only)': '별명 (선택, 이 기기에만 저장)',
+  '1 km run at race effort': '대회 강도 1km 러닝',
+  'Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch.':
+    '스테이션 시간은 혼자 스테이션 전체를 했을 때 기록이에요. 한 번에 최대는 교대 전까지 할 수 있는 가장 긴 양이에요.',
+  "Custom plan: partner A's share": '직접 정하기: 파트너 A 몫',
+  'Type how much partner A does. Partner B does the rest. Blank stays 50:50.':
+    '파트너 A가 할 양을 적어 주세요. 나머지는 파트너 B가 해요. 비우면 50:50이에요.',
+  'Plan the split': '분배 계산',
+  'Fill partner A from my log': '내 기록으로 파트너 A 채우기',
+  PLAN: '계획',
+  'Save plan': '계획 저장',
+  'Use as custom plan': '직접 정하기로 가져오기',
+  'SAVED PLANS': '저장한 계획',
+  'No saved plan yet.': '아직 저장한 계획이 없어요.',
+  'SWITCHING RULES': '교대 규칙',
+  Doubles: '더블',
+  'Fastest in this model': '이 모델 기준 최단',
+  '50:50 split': '50:50 분배',
+  'Strength split': '강점 분배',
+  'Short alternation': '짧게 번갈아',
+  'Custom plan': '직접 정한 계획',
+  'Every allowed split, each with the fewest switches.':
+    '허용된 모든 분배를 가장 적은 교대로 따져 봐요.',
+  'Each partner does half.': '둘이 절반씩 해요.',
+  'Each partner works about the same time.': '둘이 비슷한 시간만큼 일해요.',
+  'Half each, switching after every short bout.': '절반씩 하되 짧게 끊어 자주 교대해요.',
+  'Your own split. Blank stations stay 50:50.': '직접 정한 분배예요. 비운 스테이션은 50:50이에요.',
+  'Most per bout': '한 번에 최대',
+  'Full station time': '전체 시간',
+  'From your saved estimate': '저장한 예측에서',
+  'Filled partner A from this device.': '이 기기의 기록으로 파트너 A를 채웠어요.',
+  'Filled times were for other loads. Fill partner A again.':
+    '채운 시간은 다른 무게 기준이었어요. 파트너 A를 다시 채워 주세요.',
+  'Strategies compared with 50:50': '50:50과 비교한 전략',
+  Strategy: '전략',
+  'vs 50:50': '50:50 대비',
+  Switches: '교대',
+  'Not possible with these bout limits.': '이 최대치로는 할 수 없어요.',
+  'Split by station': '스테이션별 분배',
+  Order: '순서',
+  'Runs at your joint pace': '러닝은 함께 정한 페이스',
+  'Runs at the slower pace': '러닝은 느린 사람 페이스',
+  'Show the split for': '분배 보기',
+  Checked: '확인',
+  'Official rulebook': '공식 룰북',
+  Step: '단위',
+  step: '단위',
+  season: '시즌',
+  'a planning step, not a rule': '계획용 단위, 규칙 아님',
+  'Copied to the custom plan. Change it, then plan again.':
+    '직접 정하기로 옮겼어요. 고친 뒤 다시 계산해 주세요.',
+  'This plan is already saved.': '이미 저장한 계획이에요.',
+  'Plan saved.': '계획을 저장했어요.',
+  'Our HYROX doubles plan': '우리 하이록스 더블 계획',
+  'Faster than 50:50 by': '50:50보다 빠름',
+  'A model estimate, not a race result.': '모델 추정이에요. 대회 기록이 아니에요.',
+  'Choose a doubles division.': '더블 디비전을 골라 주세요.',
+  'Use whole seconds, 0 to 60.': '0에서 60 사이 정수 초로 적어 주세요.',
+  'Use 0 to 30 %.': '0에서 30 % 사이로 적어 주세요.',
+  'Use 20 characters or fewer.': '20자 이하로 적어 주세요.',
+  'Use at least one step and no more than the station total.':
+    '한 단위 이상, 스테이션 전체 이하로 적어 주세요.',
+  'Use a step of this station, from 0 to the station total.':
+    '이 스테이션 단위로, 0부터 전체까지 적어 주세요.',
+  'HYROX Rulebook Doubles': '하이록스 더블 룰북',
+  'Handles are not passed. The resting partner waits in the marked area.':
+    '손잡이는 넘기지 않아요. 쉬는 파트너는 정해진 구역에서 기다려요.',
+  'The next partner starts with hands where the last feet landed.':
+    '다음 파트너는 앞 사람 발이 닿은 곳에 손을 짚고 시작해요.',
+  'Kettlebells are put down, never passed forward.':
+    '케틀벨은 내려놓고 교대해요. 앞으로 건네지 않아요.',
+  'The sandbag is put down, never passed forward.':
+    '샌드백은 내려놓고 교대해요. 앞으로 건네지 않아요.',
+  'Hand the ball over or put it on the floor. Catching a bounce does not count.':
+    '공은 건네주거나 바닥에 내려놓아요. 튄 공을 받는 건 인정되지 않아요.',
+  'Plan who does how much at each station.': '스테이션마다 누가 얼마나 할지 계획해 보세요.',
+  'Partial plan.': '일부만 계산한 계획이에요.',
+  'Planned switch at a 12.5 m lane end. The rule is only that the sled passes the 12.5 m mark before it turns.':
+    '12.5m 레인 끝에서 바꾸는 건 계획이에요. 규칙은 썰매가 방향을 바꾸기 전에 12.5m 표시를 넘어야 한다는 것뿐이에요.',
+  'Fastest means fastest inside this model. Work time grows in a straight line with the amount and there is no fatigue model. The max share per partner stands in for fatigue.':
+    '가장 빠르다는 건 이 모델 안에서만이에요. 일한 양에 비례해 시간이 늘고 피로는 계산하지 않아요. 피로 대신 한 사람 최대 비율로 막아 둬요.',
+  'Nothing new to fill. Blank fields only, matching these loads.':
+    '채울 게 없어요. 같은 무게 기록을 빈칸에만 채워요.',
+  'Max share per partner per station (%)': '스테이션당 한 사람 최대 비율 (%)',
+  'An assumption in place of fatigue, not a rule. 50 to 100.':
+    '피로를 대신하는 가정이에요. 규칙이 아니에요. 50에서 100 사이.',
+  'Use 50 to 100 %.': '50에서 100 % 사이로 적어 주세요.',
+  'Enter both partners for at least one station or the run.':
+    '스테이션 하나나 달리기에 두 사람 기록을 적어 주세요.',
+  'One partner does 80% or more of': '한 사람이 80% 이상 맡는 곳',
+  'That is a lot of work in a row.': '혼자 몰아서 하기엔 많아요.',
+  'Custom plan goes over the max share': '직접 짠 계획이 최대 비율을 넘어요',
+  'max share': '최대 비율',
+  avg: '평균',
 };
 let language = 'en';
 export function initialLanguage() {

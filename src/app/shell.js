@@ -58,14 +58,19 @@ if (route.id === 'race') {
       view = $('predictView');
     view.hidden = false;
     redraw = renderPredict(view, { store, onEvent: track });
+  } else if (route.id === 'doubles') {
+    const { renderDoubles } = await import('./doubles.js'),
+      view = $('doublesView');
+    view.hidden = false;
+    redraw = renderDoubles(view, { store, onEvent: track });
   } else {
     const { renderHome } = await import('./home.js'),
       view = $('homeView');
     view.hidden = false;
     redraw = () =>
       renderHome(view, browserStorage(), {
-        data: flags.training || flags.predict ? store.load() : null,
-        cards: { race: flags.training, predict: flags.predict },
+        data: flags.training || flags.predict || flags.doubles ? store.load() : null,
+        cards: { race: flags.training, predict: flags.predict, doubles: flags.doubles },
       });
     redraw();
   }
