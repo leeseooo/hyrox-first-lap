@@ -670,6 +670,108 @@ export const korean = {
   'I never stopped moving.': '한 번도 멈추지 않았어.',
   // Rules quiz (src/app/quiz.js, src/quiz/model.js).
   'Rules quiz': '규칙 퀴즈',
+  // Daily challenge
+  'DAILY CHALLENGE': '데일리 챌린지',
+  'Daily challenge': '데일리 챌린지',
+  "Open today's challenge": '오늘의 챌린지 열기',
+  'One short slice of the race, the same for everyone each UTC day. Results stay on this device.':
+    '레이스의 짧은 한 구간에 도전해요. UTC 기준 하루 동안 모두 같은 챌린지를 풀고, 결과는 이 기기에만 남아요.',
+  'Storage is full. This try was not saved.':
+    '저장 공간이 가득 찼어요. 이번 도전은 저장하지 못했어요.',
+  'This browser is not saving data. This try was not saved.':
+    '이 브라우저는 데이터를 저장하지 않아요. 이번 도전은 저장하지 못했어요.',
+  'This data was saved by a newer FIRST LAP. This try was not saved.':
+    '더 새로운 FIRST LAP이 저장한 데이터예요. 이번 도전은 저장하지 않았어요.',
+  'This try was not saved.': '이번 도전은 저장하지 못했어요.',
+  'Blown up. Ease off until your heart rate drops.': '퍼졌어요. 심박이 내려갈 때까지 힘을 빼세요.',
+  'Tap again to stop. An official try that started still counts.':
+    '한 번 더 누르면 멈춰요. 이미 시작한 공식 도전은 횟수에 들어가요.',
+  'Run to {station}': '{station}까지 달리기',
+  'Roxzone in: {station}': '운동 구역 입장: {station}',
+  'Roxzone out': '운동 구역 퇴장',
+  'Finish line': '피니시 라인',
+  '{n} days in a row': '{n}일 연속',
+  '1 day in a row': '1일 연속',
+  '{n} left': '{n}번 남음',
+  'No streak yet': '아직 연속 기록 없음',
+  "Today's best": '오늘 최고 기록',
+  'Official tries left': '남은 공식 도전',
+  Streak: '연속 기록',
+  Today: '오늘',
+  Cleared: '성공',
+  'Not cleared yet': '아직 성공 못 함',
+  'Official try': '공식 도전',
+  'Official try again': '공식 도전 다시',
+  Practice: '연습',
+  'Practice again': '다시 연습',
+  'Practice, not saved': '연습, 저장 안 됨',
+  'Back to today': '오늘의 챌린지로',
+  'Open in your time': '내 시간 기준',
+  'Parts of the challenge': '챌린지 구간',
+  'No official tries left today. Practice as much as you like. A new challenge opens at 00:00 UTC.':
+    '오늘 공식 도전을 모두 썼어요. 연습은 얼마든지 할 수 있어요. 새 챌린지는 UTC 00:00에 열려요.',
+  'Three official tries a day count for your best and streak. Practice never saves.':
+    '하루 세 번의 공식 도전이 최고 기록과 연속 기록에 들어가요. 연습은 저장되지 않아요.',
+  'This part': '이번 구간',
+  'Whole challenge': '전체 진행',
+  'Stop this try': '이번 도전 멈추기',
+  'Tap again to stop': '한 번 더 누르면 멈춰요',
+  'Hold to start': '눌러서 시작',
+  Blowups: '퍼짐 횟수',
+  Mode: '방식',
+  'Hold the button or Space to go 2x. Let go and you keep moving. Keep your heart rate out of the red.':
+    '버튼이나 스페이스를 누르고 있으면 2배 빨라져요. 손을 떼도 계속 움직여요. 심박이 빨간 구간에 들어가지 않게 하세요.',
+  'Hold to start. The clock starts on your first hold.':
+    '눌러서 시작하세요. 처음 누르는 순간 시계가 움직여요.',
+  'Now: {part}': '지금: {part}',
+  'Try stopped. It still counts as an official try.':
+    '도전을 멈췄어요. 공식 도전 횟수에는 들어가요.',
+  'Try stopped.': '도전을 멈췄어요.',
+  'Challenge cleared': '챌린지 성공',
+  'Not this time': '이번엔 실패',
+  'You touched the red line.': '심박이 빨간 선에 닿았어요.',
+  'You blew up.': '퍼졌어요.',
+  'You stopped before the end.': '끝까지 가지 못했어요.',
+  'Saving is not working, so this run is practice.':
+    '저장이 안 돼서 이번 도전은 연습으로 진행해요.',
+  'Unfinished tries': '끝내지 못한 도전',
+  'Your first hold uses one official try. Leaving the page during a try also uses it.':
+    '처음 누르는 순간 공식 도전 1번을 써요. 도전 중에 페이지를 떠나도 1번을 써요.',
+  'Hold to start. Your first hold uses one official try.':
+    '눌러서 시작하세요. 처음 누르는 순간 공식 도전 1번을 써요.',
+  Easy: '여유',
+  'Near the red': '빨간 구간 가까이',
+  'In the red': '빨간 구간',
+  'Blown up': '퍼짐',
+  '{verdict}. {reason} Time {time}.': '{verdict}. {reason} 기록 {time}.',
+  '{verdict}. Time {time}.': '{verdict}. 기록 {time}.',
+  'Slower than the target time.': '목표 시간보다 느렸어요.',
+  'Too many blowups.': '퍼짐이 너무 많았어요.',
+  'The second half was not faster.': '후반이 전반보다 빠르지 않았어요.',
+  'FIRST LAP daily challenge': 'FIRST LAP 데일리 챌린지',
+  'Cleared in': '성공 기록',
+  'A new challenge every day at 00:00 UTC.': '매일 UTC 00:00에 새 챌린지가 열려요.',
+  'Steady engine': '꾸준한 엔진',
+  'Station sprint': '종목 스프린트',
+  'Negative split': '네거티브 스플릿',
+  'Stay out of the red': '빨간 구간 피하기',
+  'Final kick': '마지막 스퍼트',
+  'Tired legs': '지친 다리',
+  'Roxzone flow': '운동 구역 연속 돌파',
+  'Run {runs} laps within {par} without blowing up.':
+    '퍼지지 않고 {runs}바퀴를 {par} 안에 달리세요.',
+  'Run in, finish {station} and get out within {par} without blowing up.':
+    '달려 들어가 퍼지지 않고 {station} 종목을 마친 뒤 {par} 안에 나오세요.',
+  'Run {runs} laps. Make the second half at least 1 second faster than the first.':
+    '{runs}바퀴를 달리세요. 후반을 전반보다 1초 이상 빠르게 끝내야 해요.',
+  'Run and finish {stations} within {par}. Never let your heart rate reach 90%.':
+    '{stations} 종목을 달려서 {par} 안에 마치세요. 심박이 90%에 닿으면 안 돼요.',
+  'The last two stations and the finish within {par}, with at most one blowup.':
+    '마지막 두 종목과 피니시까지 {par} 안에 마치세요. 퍼짐은 한 번까지만 괜찮아요.',
+  'Start at {effort}% heart rate. Run {runs} laps and finish {station} within {par} without blowing up.':
+    '심박 {effort}%에서 시작해요. 퍼지지 않고 {runs}바퀴를 달린 뒤 {station} 종목까지 {par} 안에 마치세요.',
+  'Three stations back to back, {stations}, within {par} with no blowups.':
+    '{stations} 세 종목을 이어서 {par} 안에 퍼지지 않고 마치세요.',
   'RULES QUIZ': '규칙 퀴즈',
   'HYROX RULES QUIZ': '하이록스 규칙 퀴즈',
   'Open the rules quiz': '규칙 퀴즈 열기',

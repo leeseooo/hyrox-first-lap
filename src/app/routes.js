@@ -9,6 +9,7 @@ export const ROUTES = [
   { id: 'type-test', path: '/type-test', flag: 'typeTest', label: 'Type test' },
   // Reached from the home page and the type test, not the top bar: the bar is full.
   { id: 'quiz', path: '/quiz', flag: 'quiz', label: 'Rules quiz', nav: false },
+  { id: 'challenge', path: '/challenge', flag: 'challenge', label: 'Daily challenge', nav: false },
 ];
 
 // Query parameters that only mean something to the race. Old share links put them on "/".

@@ -1,7 +1,9 @@
 // Home page: race entry and the personal bests already saved on this device.
+import { dailyChallenge, utcDay } from '../challenge/daily.js';
+import { OFFICIAL_PER_DAY, daySummary, streak } from '../challenge/records.js';
 import { divisions } from '../data/divisions.js';
 import { tr } from '../i18n/index.js';
-import { formatRaceClock, loadBest } from '../race/record.js';
+import { formatRaceClock, formatRaceTime, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
 import { isStoredDoublesPlan, shareParts as doublesParts } from '../doubles/model.js';
 import { latestResult, localDate } from '../type-test/model.js';
@@ -219,6 +221,51 @@ function renderQuizCard(root, data, show) {
   );
 }
 
+// Today's challenge with this device's results for it: { title, cleared, best, left, streak }.
+export function challengeCard(attempts, now = new Date()) {
+  const day = utcDay(now),
+    summary = daySummary(attempts, day, now);
+  return {
+    title: dailyChallenge(day).title,
+    cleared: summary.cleared,
+    best: summary.best,
+    left: summary.left,
+    streak: streak(attempts, day, now),
+  };
+}
+
+function renderChallengeCard(root, data, show, now) {
+  const card = root.querySelector('#homeChallengeCard');
+  if (!card) return;
+  card.hidden = !show || !data;
+  if (card.hidden) return;
+  const body = root.querySelector('#homeChallengeBody'),
+    info = challengeCard(data.challengeAttempts ?? [], now),
+    line = (className, text) => {
+      const node = document.createElement('span');
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+  body.replaceChildren(
+    line('countdown-days', tr(info.title)),
+    line(
+      'countdown-meta',
+      info.cleared
+        ? `${tr('Cleared in')} ${formatRaceTime(info.best)}`
+        : `${tr('Official tries left')}: ${info.left} / ${OFFICIAL_PER_DAY}`,
+    ),
+    line(
+      'countdown-meta',
+      info.streak === 1
+        ? tr('1 day in a row')
+        : info.streak
+          ? tr('{n} days in a row').replace('{n}', String(info.streak))
+          : tr('A new challenge every day at 00:00 UTC.'),
+    ),
+  );
+}
+
 // data: the store data, or null when no page that uses it is on. cards: which cards to show.
 export function renderHome(
   root,
@@ -229,6 +276,7 @@ export function renderHome(
   renderPredictCard(root, data, cards.predict);
   renderDoublesCard(root, data, cards.doubles);
   renderTypeTestCard(root, data, cards.typeTest);
+  renderChallengeCard(root, data, cards.challenge, now);
   renderQuizCard(root, data, cards.quiz);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
