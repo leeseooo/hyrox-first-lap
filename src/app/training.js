@@ -2,6 +2,8 @@
 // bests and the data file tools. All data lives in the versioned store on this device.
 import { divisions } from '../data/divisions.js';
 import { tr } from '../i18n/index.js';
+import { el } from './ui.js';
+import { isUsableData } from '../storage/rows.js';
 import { countdown, dDayLabel, dateIn, deviceTimeZone } from '../training/dates.js';
 import {
   EXERCISES,
@@ -12,7 +14,6 @@ import {
   formatDuration,
   isStoredEntry,
   isStoredGoal,
-  isUsableData,
   personalBests,
   recentEntries,
   sessionLabel,
@@ -28,20 +29,6 @@ const SAVE_ERRORS = {
   readonly: 'This data was saved by a newer FIRST LAP. Reload the page to edit it.',
   invalid: 'That file is not FIRST LAP data.',
 };
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === 'class') node.className = value;
-    else if (key === 'data') Object.assign(node.dataset, value);
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(
-    ...children.filter((child) => child !== null && child !== undefined && child !== false),
-  );
-  return node;
-}
 
 function timeZones() {
   const device = deviceTimeZone();

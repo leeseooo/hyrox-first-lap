@@ -2293,3 +2293,121 @@ html[lang='ko'] .team-badge {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Race estimate page: reuses the training page blocks. */
+.predict-form .predict-wide,
+.predict-form fieldset {
+  grid-column: 1 / -1;
+}
+.predict-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.predict-form legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.predict-station-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.predict-assumptions {
+  display: grid;
+  gap: 12px;
+}
+.predict-assumptions summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+.predict-row {
+  margin-top: 12px;
+}
+.predict-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.predict-cells label {
+  min-width: 0;
+}
+.predict-cells input {
+  width: 100%;
+  min-width: 0;
+}
+.predict-source {
+  font-size: 12px;
+  color: var(--muted);
+}
+.predict-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.predict-totals div {
+  padding: 10px;
+  background: var(--surface-2);
+  text-align: center;
+}
+.predict-totals dt {
+  font-size: 12px;
+}
+.predict-totals dd {
+  margin: 4px 0 0;
+  font-size: clamp(15px, 4.4vw, 18px);
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.predict-totals .is-base {
+  outline: 2px solid var(--accent);
+}
+.predict-totals .is-base dd {
+  font-size: clamp(17px, 5vw, 22px);
+}
+.predict-totals div {
+  min-width: 0;
+  padding-inline: 4px;
+}
+.predict-partial {
+  padding: 10px 12px;
+  border-left: 3px solid var(--danger);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.predict-cuts {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.predict-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.predict-table caption {
+  text-align: left;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 8px 0;
+}
+.predict-table th,
+.predict-table td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+  text-align: left;
+  font-weight: 400;
+}
+.predict-table td {
+  text-align: right;
+}

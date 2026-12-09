@@ -3,6 +3,7 @@ import { divisions } from '../data/divisions.js';
 import { tr } from '../i18n/index.js';
 import { formatRaceClock, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
+import { isStoredPrediction, shareParts } from '../predictor/model.js';
 import { activeGoal, divisionLabel, formatDuration, isStoredGoal } from '../training/model.js';
 
 // [{ division, label, clock }] for every division with a best on this device.
@@ -64,9 +65,59 @@ function renderRaceCard(root, data, now) {
   }
 }
 
-// data: the training store data, or null when the training page is off.
-export function renderHome(root, storage, { data = null, now = new Date() } = {}) {
-  renderRaceCard(root, data, now);
+// The newest saved estimate as display text. null when there is none.
+export function predictCard(predictions) {
+  const row = predictions
+    .filter(isStoredPrediction)
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+  if (!row) return null;
+  const parts = shareParts(row);
+  return {
+    total: parts.base,
+    meta: [
+      String(row.createdAt).slice(0, 10),
+      tr(parts.division),
+      `${tr('Range')} ${parts.low} - ${parts.high}`,
+    ],
+    partial: !parts.complete,
+  };
+}
+
+function renderPredictCard(root, data, show) {
+  const card = root.querySelector('#homePredictCard');
+  if (!card) return;
+  card.hidden = !show || !data;
+  if (card.hidden) return;
+  const body = root.querySelector('#homePredictBody'),
+    info = predictCard(data.predictions),
+    line = (className, text) => {
+      const node = document.createElement('span');
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+  if (!info)
+    return body.replaceChildren(
+      line('countdown-name', tr('Estimate your race time from your own numbers.')),
+    );
+  body.replaceChildren(
+    line('countdown-days', info.total),
+    line('countdown-meta', info.meta.join(', ')),
+    line(
+      'countdown-meta',
+      tr(info.partial ? 'Partial estimate.' : 'An estimate, not a race result.'),
+    ),
+  );
+}
+
+// data: the store data, or null when no page that uses it is on. cards: which cards to show.
+export function renderHome(
+  root,
+  storage,
+  { data = null, now = new Date(), cards = { race: Boolean(data), predict: false } } = {},
+) {
+  renderRaceCard(root, cards.race ? data : null, now);
+  renderPredictCard(root, data, cards.predict);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
   root.querySelector('#homeBestEmpty').hidden = rows.length > 0;

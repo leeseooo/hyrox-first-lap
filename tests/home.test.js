@@ -42,11 +42,23 @@ describe('Korean copy', () => {
   it('has a translation for every text the new pages build in code', () => {
     const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
     // Sentences and labels: quoted text that starts with a capital letter and is not code.
-    const code = ['UTC'];
-    const keys = ['../src/app/training.js', '../src/app/home.js', '../src/training/model.js']
+    const code = ['UTC', 'AbortError'];
+    const keys = [
+      '../src/app/training.js',
+      '../src/app/home.js',
+      '../src/training/model.js',
+      '../src/app/predict.js',
+      '../src/predictor/model.js',
+    ]
       .flatMap((path) => [...read(path).matchAll(/'([A-Z][^'\n]*)'/g)].map((m) => m[1]))
       .filter((key) => !code.includes(key));
-    keys.push(...EXERCISES.map((e) => e.label), ...SESSION_TYPES.map((t) => t.label));
+    keys.push(
+      ...EXERCISES.map((e) => e.label),
+      ...SESSION_TYPES.map((t) => t.label),
+      'each hand',
+      'partial',
+      'vs previous',
+    );
     setLocale('ko');
     const missing = [...new Set(keys)].filter((key) => !korean[key] && tr(key) === key);
     expect(missing).toEqual([]);

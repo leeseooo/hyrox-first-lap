@@ -99,6 +99,11 @@
               ><span data-i18n="Open my training">Open my training</span></a
             >
           </article>
+          <article id="homePredictCard" class="home-card" aria-labelledby="homePredictTitle" hidden>
+            <h2 id="homePredictTitle"><span data-i18n="MY ESTIMATE">MY ESTIMATE</span></h2>
+            <div id="homePredictBody"></div>
+            <a href="/predict"><span data-i18n="Open the estimate">Open the estimate</span></a>
+          </article>
           <article class="home-card" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
@@ -127,6 +132,168 @@
             >
           </article>
         </div>
+      </section>
+      <section id="predictView" class="training predict" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="RACE ESTIMATE">RACE ESTIMATE</span></div>
+          <p class="training-local">
+            <span
+              data-i18n="An estimate from your own numbers. Not an official result and not a game time."
+              >An estimate from your own numbers. Not an official result and not a game time.</span
+            >
+          </p>
+        </div>
+        <p id="predictStatus" class="training-status" role="status" aria-live="polite"></p>
+
+        <section class="training-block" aria-labelledby="predictInputTitle">
+          <h2 id="predictInputTitle" tabindex="-1">
+            <span data-i18n="YOUR NUMBERS">YOUR NUMBERS</span>
+          </h2>
+          <form id="predictForm" class="training-form predict-form" novalidate>
+            <label
+              ><span data-i18n="Division">Division</span
+              ><select name="division" required></select
+            ></label>
+            <label
+              ><span data-i18n="Goal time (optional)">Goal time (optional)</span
+              ><input name="goal" placeholder="1:29:00" autocomplete="off"
+            /></label>
+            <label class="predict-wide"
+              ><span data-i18n="First 1 km run at race effort">First 1 km run at race effort</span
+              ><input name="run" placeholder="4:30" autocomplete="off" /><small
+                class="predict-source"
+                data-source="run"
+              ></small
+            ></label>
+            <p id="predictFiveKm" class="training-hint predict-wide" hidden></p>
+            <fieldset class="predict-stations predict-wide">
+              <legend><span data-i18n="Station times">Station times</span></legend>
+              <p class="training-hint">
+                <span
+                  data-i18n="Only sessions with the exact race distance, reps and weight are filled in. Type an estimate for the rest."
+                  >Only sessions with the exact race distance, reps and weight are filled in. Type
+                  an estimate for the rest.</span
+                >
+              </p>
+              <div id="predictStationFields" class="predict-station-grid"></div>
+            </fieldset>
+            <details class="predict-wide predict-assumptions">
+              <summary><span data-i18n="Assumptions">Assumptions</span></summary>
+              <p class="training-hint">
+                <span
+                  data-i18n="These are guesses, not measurements. Change them to match how you train."
+                  >These are guesses, not measurements. Change them to match how you train.</span
+                >
+              </p>
+              <fieldset class="predict-row" data-row="fatigue">
+                <legend>
+                  <span data-i18n="Run slowdown per run (%)">Run slowdown per run (%)</span>
+                </legend>
+                <div class="predict-cells">
+                  <label
+                    ><span data-i18n="Optimistic">Optimistic</span
+                    ><input name="fatigue-optimistic" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Base">Base</span
+                    ><input name="fatigue-base" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Conservative">Conservative</span
+                    ><input name="fatigue-conservative" autocomplete="off" required
+                  /></label>
+                </div>
+              </fieldset>
+              <fieldset class="predict-row" data-row="roxzone">
+                <legend>
+                  <span data-i18n="Roxzone, all transitions">Roxzone, all transitions</span>
+                </legend>
+                <div class="predict-cells">
+                  <label
+                    ><span data-i18n="Optimistic">Optimistic</span
+                    ><input name="roxzone-optimistic" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Base">Base</span
+                    ><input name="roxzone-base" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Conservative">Conservative</span
+                    ><input name="roxzone-conservative" autocomplete="off" required
+                  /></label>
+                </div>
+              </fieldset>
+              <fieldset class="predict-row" data-row="stationSlow">
+                <legend>
+                  <span data-i18n="Station slowdown on race day (%)"
+                    >Station slowdown on race day (%)</span
+                  >
+                </legend>
+                <div class="predict-cells">
+                  <label
+                    ><span data-i18n="Optimistic">Optimistic</span
+                    ><input name="stationSlow-optimistic" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Base">Base</span
+                    ><input name="stationSlow-base" autocomplete="off" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Conservative">Conservative</span
+                    ><input name="stationSlow-conservative" autocomplete="off" required
+                  /></label>
+                </div>
+              </fieldset>
+              <label
+                ><span data-i18n="Penalty time">Penalty time</span
+                ><input name="penalty" placeholder="0:00" autocomplete="off"
+              /></label>
+            </details>
+            <div class="training-actions">
+              <button type="submit" class="training-primary">
+                <span data-i18n="Estimate">Estimate</span>
+              </button>
+              <button type="button" id="predictFill">
+                <span data-i18n="Fill from my log">Fill from my log</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          id="predictResultBlock"
+          class="training-block"
+          aria-labelledby="predictResultTitle"
+          hidden
+        >
+          <h2 id="predictResultTitle" tabindex="-1"><span data-i18n="ESTIMATE">ESTIMATE</span></h2>
+          <div id="predictResult"></div>
+          <div class="training-actions">
+            <button type="button" id="predictSave" class="training-primary">
+              <span data-i18n="Save estimate">Save estimate</span>
+            </button>
+            <button type="button" id="predictShare">
+              <span data-i18n="Share">Share</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="training-block" aria-labelledby="predictSavedTitle">
+          <h2 id="predictSavedTitle" tabindex="-1">
+            <span data-i18n="SAVED ESTIMATES">SAVED ESTIMATES</span>
+          </h2>
+          <p id="predictEmpty">
+            <span data-i18n="No saved estimate yet.">No saved estimate yet.</span>
+          </p>
+          <ul id="predictList" class="training-list"></ul>
+          <p class="training-hint">
+            <span
+              data-i18n="A saved estimate keeps its own numbers. Editing your log later does not change it."
+              >A saved estimate keeps its own numbers. Editing your log later does not change
+              it.</span
+            >
+          </p>
+        </section>
       </section>
       <section id="trainingView" class="training" hidden>
         <div class="training-head">
