@@ -85,6 +85,21 @@ describe('createStore', () => {
     expect(store.load().raceGoals).toHaveLength(1);
   });
 
+  it('does not lose an unsaved change on the next update', () => {
+    const storage = memoryStorage(),
+      setItem = storage.setItem,
+      store = createStore(storage, { now });
+    storage.setItem = () => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+    };
+    store.update((d) => ({ ...d, raceGoals: [{ id: 'first' }] }));
+    store.update((d) => ({ ...d, raceGoals: [...d.raceGoals, { id: 'second' }] }));
+    expect(store.load().raceGoals.map((g) => g.id)).toEqual(['first', 'second']);
+    storage.setItem = setItem;
+    expect(store.update((d) => d)).toEqual({ ok: true });
+    expect(JSON.parse(storage.getItem(STORE_KEY)).raceGoals).toHaveLength(2);
+  });
+
   it('works without storage at all', () => {
     const store = createStore(null, { now });
     expect(store.load()).toEqual(emptyData());
@@ -130,6 +145,16 @@ describe('createStore', () => {
     expect(b.importJson('{"hello":1}')).toEqual({ ok: false, error: 'invalid' });
     expect(b.importJson('nope')).toEqual({ ok: false, error: 'invalid' });
     expect(b.load().trainingEntries).toHaveLength(1);
+  });
+
+  it('rejects a file that fails the caller check, and reads one without saving', () => {
+    const storage = memoryStorage(),
+      store = createStore(storage, { now }),
+      file = JSON.stringify({ ...emptyData(), raceGoals: [{ id: 'g' }] });
+    expect(store.parseImport(file).raceGoals).toEqual([{ id: 'g' }]);
+    expect(storage.getItem(STORE_KEY)).toBeNull();
+    expect(store.importJson(file, () => false)).toEqual({ ok: false, error: 'invalid' });
+    expect(store.load().raceGoals).toEqual([]);
   });
 
   it('gives every stamped item its own id', () => {
