@@ -39,8 +39,10 @@ export function createRun(challenge) {
   };
 }
 
-// One frame. holding: whether the hold control is down. dt: seconds, capped by the caller.
-// The run starts on the first hold and then keeps moving at the easing pace, like the race.
+// One frame. holding: whether the hold control is down. dt: seconds, capped by the caller (the
+// page caps it at 0.05 s, so below 20 frames a second the run and its clock slow down together
+// instead of jumping). The run starts on the first hold and then keeps moving at the easing
+// pace, like the race.
 export function stepRun(run, challenge, { holding, dt }) {
   if (run.end) return run;
   if (!run.started && !holding) return run;
@@ -65,7 +67,8 @@ export function stepRun(run, challenge, { holding, dt }) {
   if (next.phaseTime >= segment.length) {
     next.splits = [...run.splits, next.clock];
     next.segment = run.segment + 1;
-    next.phaseTime = 0;
+    // Progress past the end of a segment carries into the next one.
+    next.phaseTime -= segment.length;
     if (next.segment >= challenge.segments.length) next.end = 'finished';
   }
   return next;
@@ -85,12 +88,16 @@ export function segmentTimes(run) {
   return run.splits.map((t, i) => t - (i ? run.splits[i - 1] : 0));
 }
 
-// The outcome of an ended run: { end, success, time, blowups, maxEffort, reason }. reason is
-// the English key of the rule that was missed, or null on success.
+// A time as the page shows it (tenths). Display, saving and the par check all use this, so two
+// times that look the same are judged the same.
+export const roundTime = (seconds) => Math.round(seconds * 10) / 10;
+
+// The outcome of an ended run: { end, success, time, blowups, maxEffort, reason }. time is
+// rounded with roundTime. reason is the English key of the rule that was missed, or null.
 export function judge(run, challenge) {
   const base = {
     end: run.end,
-    time: run.clock,
+    time: roundTime(run.clock),
     blowups: run.sim.blowups,
     maxEffort: run.maxEffort,
   };
@@ -106,7 +113,7 @@ export function judge(run, challenge) {
           : 'You stopped before the end.',
     };
   const { par, maxBlowups, negativeSplit } = challenge.rules;
-  if (par !== undefined && run.clock > par)
+  if (par !== undefined && base.time > par)
     return { ...base, success: false, reason: 'Slower than the target time.' };
   if (maxBlowups !== undefined && run.sim.blowups > maxBlowups)
     return { ...base, success: false, reason: 'Too many blowups.' };

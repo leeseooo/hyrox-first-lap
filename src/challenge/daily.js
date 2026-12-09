@@ -3,8 +3,10 @@
 // version always build the same challenge, on every device.
 import { restSeconds, segmentsFor } from './engine.js';
 
-// Bump when a template or its numbers change, so old results are not compared with new ones.
-export const CHALLENGE_VERSION = 1;
+// Bump CHALLENGE_VERSION (in records.js) when a template or its numbers change, so old results
+// are not compared with new ones.
+import { CHALLENGE_VERSION } from './records.js';
+export { CHALLENGE_VERSION };
 export const DAY_MS = 86400000;
 
 // "YYYY-MM-DD" of the UTC day that holds `now`.
@@ -64,12 +66,12 @@ export const TEMPLATES = [
   {
     id: 'station-sprint',
     title: 'Station sprint',
-    goal: 'Run in, finish {station} and get out within {par}.',
+    goal: 'Run in, finish {station} and get out within {par} without blowing up.',
     build(rng) {
       const station = pick(rng, 0, 7),
         parts = stationBlock(station),
-        par = parOf(parts, 0.84 + pick(rng, 0, 2) * 0.01);
-      return { parts, rules: { par }, values: { station, par } };
+        par = parOf(parts, 0.76 + pick(rng, 0, 2) * 0.01);
+      return { parts, rules: { failOn: 'blowup', par }, values: { station, par } };
     },
   },
   {
@@ -131,12 +133,16 @@ export const TEMPLATES = [
   {
     id: 'roxzone-flow',
     title: 'Roxzone flow',
-    goal: 'Three stations back to back, {stations}, within {par}.',
+    goal: 'Three stations back to back, {stations}, within {par} with no blowups.',
     build(rng) {
       const first = pick(rng, 0, 5),
         parts = [0, 1, 2].flatMap((i) => stationBlock(first + i, false)),
-        par = parOf(parts, 0.86 + pick(rng, 0, 2) * 0.01);
-      return { parts, rules: { par }, values: { stations: [first, first + 1, first + 2], par } };
+        par = parOf(parts, 0.76 + pick(rng, 0, 2) * 0.01);
+      return {
+        parts,
+        rules: { maxBlowups: 0, par },
+        values: { stations: [first, first + 1, first + 2], par },
+      };
     },
   },
 ];

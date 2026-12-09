@@ -2816,6 +2816,17 @@ html[lang='ko'] .team-badge {
   height: 100%;
   background: var(--accent);
 }
+.challenge-heart[data-level='amber'] .challenge-bar-fill {
+  background: #ff9500;
+}
+/* The red line on stay-green days, where touching it ends the try. */
+.challenge-heart-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--danger);
+}
 .challenge-heart[data-level='red'] .challenge-bar-fill,
 .challenge-heart[data-level='blown'] .challenge-bar-fill {
   background: var(--danger);

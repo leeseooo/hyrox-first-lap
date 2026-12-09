@@ -13,6 +13,7 @@ import {
 import {
   createRun,
   judge,
+  roundTime,
   overallProgress,
   segmentsFor,
   stepRun,
@@ -22,6 +23,7 @@ import {
   OFFICIAL_PER_DAY,
   daySummary,
   isStoredChallengeAttempt,
+  isStoredChallengeList,
   streak,
   timeBucket,
   upsertAttempt,
@@ -33,12 +35,18 @@ import { korean, setLocale } from '../src/i18n/index.js';
 const NOW = new Date('2026-12-09T12:00:00Z');
 const DT = 1 / 60;
 
-// Plays a challenge with a scripted hold. policy(run, challenge) -> holding.
-function play(challenge, policy, limit = 600) {
+// Plays a challenge with a scripted hold. policy(run, challenge) -> holding. lag: seconds
+// between a decision and the hold changing, like a person reacting to the screen.
+function play(challenge, policy, limit = 600, lag = 0) {
+  const frames = Math.round(lag / DT),
+    decisions = [];
   let run = createRun(challenge);
   run = stepRun(run, challenge, { holding: true, dt: DT });
-  for (let t = 0; t < limit && !run.end; t += DT)
-    run = stepRun(run, challenge, { holding: policy(run, challenge), dt: DT });
+  for (let t = 0; t < limit && !run.end; t += DT) {
+    decisions.push(policy(run, challenge));
+    const holding = decisions.length > frames ? decisions[decisions.length - 1 - frames] : true;
+    run = stepRun(run, challenge, { holding, dt: DT });
+  }
   return run;
 }
 const never = () => false;
@@ -61,6 +69,7 @@ const row = (overrides = {}) => ({
   day: '2026-12-09',
   challengeId: 'daily-2026-12-09',
   version: 1,
+  challengeVersion: 1,
   template: 'roxzone-flow',
   status: 'finished',
   time: 40.5,
@@ -138,6 +147,23 @@ describe('every template over a month', () => {
   });
 });
 
+describe('every template over a year', () => {
+  const year = days('2026-12-01', 364).map((day) => dailyChallenge(day));
+  const wins = (challenge, policy, lag) => judge(play(challenge, policy, 600, lag), challenge);
+  it('is lost by holding the whole way and by never holding, every day', () => {
+    for (const challenge of year) {
+      expect(wins(challenge, always).success, `${challenge.id} always`).toBe(false);
+      expect(wins(challenge, never).success, `${challenge.id} never`).toBe(false);
+    }
+  });
+  it('is won every day by pulsing on the heart rate with a 200 ms reaction', () => {
+    for (const challenge of year) {
+      const good = challenge.rules.negativeSplit ? late : smart;
+      expect(wins(challenge, good, 0.2).success, challenge.id).toBe(true);
+    }
+  });
+});
+
 describe('engine', () => {
   const challenge = {
     segments: segmentsFor([
@@ -177,6 +203,21 @@ describe('engine', () => {
     );
     expect(verdict({ failOn: 'blowup' }, { ...done, end: 'failed' }).reason).toBe('You blew up.');
     expect(verdict({}, { ...done, end: null }).reason).toBe('You stopped before the end.');
+  });
+  it('carries progress past a segment end into the next one', () => {
+    const short = { ...challenge, segments: challenge.segments.map((s) => ({ ...s, length: 1 })) };
+    const base = createRun(short);
+    let run = { ...base, started: true, phaseTime: 0.98, sim: { ...base.sim, pace: 0.3 } };
+    run = stepRun(run, short, { holding: false, dt: 0.05 });
+    expect(run.segment).toBe(1);
+    expect(run.phaseTime).toBeGreaterThan(0);
+  });
+  it('judges the time as shown, in tenths', () => {
+    const done = { ...createRun(challenge), end: 'finished', clock: 20.04, splits: [11, 20.04] };
+    const verdict = judge(done, { ...challenge, rules: { par: 20 } });
+    expect(verdict.time).toBe(20);
+    expect(verdict.success).toBe(true);
+    expect(roundTime(20.06)).toBe(20.1);
   });
   it('stops at once on the red line when that rule is on', () => {
     const red = { ...challenge, rules: { failOn: 'redline', redline: 0.3 } };
@@ -225,6 +266,7 @@ describe('saved attempts', () => {
     expect(daySummary(list, '2026-12-09', NOW)).toEqual({
       used: 3,
       left: 0,
+      unfinished: 0,
       best: 44,
       cleared: true,
       played: true,
@@ -241,10 +283,17 @@ describe('saved attempts', () => {
     expect(daySummary([started], '2026-12-09', NOW)).toEqual({
       used: 1,
       left: 2,
+      unfinished: 1,
       best: null,
       cleared: false,
       played: false,
     });
+  });
+  it('keeps bests of another challenge version out of today', () => {
+    const list = [row({ time: 20, challengeVersion: 2 }), row({ time: 40 })];
+    expect(daySummary(list, '2026-12-09', NOW)).toMatchObject({ used: 2, best: 40 });
+    expect(isStoredChallengeAttempt(row({ challengeVersion: undefined }), NOW)).toBe(false);
+    expect(CHALLENGE_VERSION).toBe(1);
   });
   it('replaces a row by id, so a finish is saved once', () => {
     const first = row({ status: 'started', time: undefined, success: undefined });
@@ -320,6 +369,22 @@ describe('import and home card', () => {
     expect(isUsableData(data([row()]))).toBe(true);
     expect(isUsableData(data([row({ status: 'paused' })]))).toBe(false);
     expect(isUsableData({ ...data([]), challengeAttempts: undefined })).toBe(true);
+  });
+  it('refuses repeated ids, too many rows and rows started far from their day', () => {
+    const one = row();
+    expect(isStoredChallengeList([one, { ...one }], NOW)).toBe(false);
+    expect(
+      isStoredChallengeList(
+        Array.from({ length: 1001 }, () => row()),
+        NOW,
+      ),
+    ).toBe(false);
+    expect(isStoredChallengeList([row({ createdAt: '2026-12-08T23:00:00.000Z' })], NOW)).toBe(
+      false,
+    );
+    // Started just after UTC midnight while the page still showed the day: kept.
+    expect(isStoredChallengeList([row({ createdAt: '2026-12-10T00:01:00.000Z' })], NOW)).toBe(true);
+    expect(isStoredChallengeList(undefined, NOW)).toBe(true);
   });
   it('shows today on the home card', () => {
     const today = dailyChallenge('2026-12-09');

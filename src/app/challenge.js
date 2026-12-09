@@ -6,6 +6,7 @@ import { getLanguage, tr } from '../i18n/index.js';
 import { challengeWindow, dailyChallenge, utcDay } from '../challenge/daily.js';
 import { createRun, judge, overallProgress, stepRun } from '../challenge/engine.js';
 import {
+  CHALLENGE_VERSION,
   OFFICIAL_PER_DAY,
   RECORD_VERSION,
   daySummary,
@@ -27,6 +28,9 @@ const SAVE_ERRORS = {
 };
 
 const BLOWN = 'Blown up. Ease off until your heart rate drops.';
+const NOW_PRACTICE = 'Saving is not working, so this run is practice.';
+// Heart rate share where the bar turns amber, below the red line.
+const AMBER_BELOW_RED = 0.1;
 const QUIT_CONFIRM = 'Tap again to stop. An official try that started still counts.';
 
 // Fills {name} placeholders in already translated text.
@@ -34,6 +38,7 @@ export const fill = (text, values = {}) =>
   text.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
 
 const heartRateLabel = (effort) => `${heartRate(effort)} bpm`;
+const HEART_LEVELS = { ok: 'Easy', amber: 'Near the red', red: 'In the red', blown: 'Blown up' };
 const stationName = (index) => tr(stations[index].name);
 
 // The day's goal in the current language.
@@ -80,17 +85,22 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     keyHeld = false,
     refs = null,
     // The status message is kept as its English key (and values) so a language change redraws it.
-    notice = { message: '', tone: 'info', values: {} };
+    notice = { message: '', tone: 'info', values: {} },
+    // English keys of a save problem in this try. They stay after the status message so a new
+    // part or a blowup does not hide them.
+    saveErrors = [];
 
   function showNotice() {
-    status.dataset.tone = notice.tone;
+    status.dataset.tone = saveErrors.length ? 'error' : notice.tone;
     const values = Object.fromEntries(
       Object.entries(notice.values).map(([key, value]) => [
         key,
         typeof value === 'function' ? value() : value,
       ]),
     );
-    status.textContent = notice.message ? fill(tr(notice.message), values) : '';
+    status.textContent = [notice.message && fill(tr(notice.message), values), ...saveErrors.map(tr)]
+      .filter(Boolean)
+      .join(' ');
   }
 
   function say(message, tone = 'info', values = {}) {
@@ -111,7 +121,11 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
       ...data,
       challengeAttempts: upsertAttempt(data.challengeAttempts ?? [], next),
     }));
-    if (!saved.ok) say(SAVE_ERRORS[saved.error] ?? SAVE_ERRORS.invalid, 'error');
+    if (!saved.ok) {
+      const message = SAVE_ERRORS[saved.error] ?? SAVE_ERRORS.invalid;
+      if (!saveErrors.includes(message)) saveErrors = [...saveErrors, message];
+      showNotice();
+    }
     return saved.ok;
   }
 
@@ -143,6 +157,7 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
       { class: 'challenge-stats' },
       stat("Today's best", summary.best === null ? '-' : formatRaceTime(summary.best)),
       stat('Official tries left', `${summary.left} / ${OFFICIAL_PER_DAY}`),
+      summary.unfinished > 0 && stat('Unfinished tries', String(summary.unfinished)),
       stat('Streak', streakText(days)),
       stat('Today', tr(summary.cleared ? 'Cleared' : 'Not cleared yet')),
     );
@@ -188,6 +203,17 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
             : 'Three official tries a day count for your best and streak. Practice never saves.',
         ),
       ),
+      ...(summary.left > 0
+        ? [
+            el(
+              'p',
+              { class: 'training-hint' },
+              tr(
+                'Your first hold uses one official try. Leaving the page during a try also uses it.',
+              ),
+            ),
+          ]
+        : []),
     );
   }
 
@@ -242,7 +268,17 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
         tr('Hold to speed up'),
       );
     heart.node.classList.add('challenge-heart');
+    if (challenge.rules.failOn === 'redline')
+      heart.node.append(
+        el('span', {
+          class: 'challenge-heart-mark',
+          style: `left: ${(challenge.rules.redline ?? 0.9) * 100}%`,
+          'aria-hidden': 'true',
+        }),
+      );
+    const modeLabel = el('p', { class: 'challenge-mode' });
     hold.onpointerdown = (event) => {
+      if (event.button !== 0) return;
       event.preventDefault();
       hold.setPointerCapture?.(event.pointerId);
       pointerHeld = true;
@@ -252,12 +288,10 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     hold.onpointercancel = release;
     hold.onlostpointercapture = release;
     hold.oncontextmenu = (event) => event.preventDefault();
+    // Focus leaving the hold button lets go, so a key or finger cannot stay stuck down.
+    hold.addEventListener('focusout', () => (pointerHeld = keyHeld = false));
     body.replaceChildren(
-      el(
-        'p',
-        { class: 'challenge-mode' },
-        tr(mode === 'official' ? 'Official try' : 'Practice, not saved'),
-      ),
+      modeLabel,
       el('p', { class: 'challenge-goal' }, goalText(challenge)),
       el('div', { class: 'challenge-now' }, part, count),
       partBar.node,
@@ -280,7 +314,7 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
       ),
       el('div', { class: 'type-test-restart' }, quitButton()),
     );
-    refs = { part, count, partBar, wholeBar, heart, heartText, clock, blowups, hold };
+    refs = { modeLabel, part, count, partBar, wholeBar, heart, heartText, clock, blowups, hold };
     update();
   }
 
@@ -301,10 +335,19 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     refs.count.textContent = `${index + 1} / ${challenge.segments.length}`;
     setBar(refs.partBar, run.phaseTime / segment.length);
     setBar(refs.wholeBar, overallProgress(run, challenge));
-    const heart = heartRateLabel(effort);
+    // Colour and words together, so the state never depends on colour alone.
+    const level = run.sim.blown
+        ? 'blown'
+        : effort >= redline
+          ? 'red'
+          : effort >= redline - AMBER_BELOW_RED
+            ? 'amber'
+            : 'ok',
+      heart = `${heartRateLabel(effort)}, ${tr(HEART_LEVELS[level])}`;
     setBar(refs.heart, effort, heart);
     refs.heartText.textContent = heart;
-    refs.heart.node.dataset.level = run.sim.blown ? 'blown' : effort >= redline ? 'red' : 'ok';
+    refs.heart.node.dataset.level = level;
+    refs.modeLabel.textContent = tr(mode === 'official' ? 'Official try' : 'Practice, not saved');
     refs.clock.textContent = formatRaceTime(run.clock);
     refs.blowups.textContent = String(run.sim.blowups);
     refs.hold.setAttribute('aria-pressed', String(pointerHeld || keyHeld));
@@ -322,7 +365,17 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     result = null;
     phase = 'play';
     pointerHeld = keyHeld = false;
-    say('Hold to start. The clock starts on your first hold.');
+    saveErrors = [];
+    // Saving cannot work (a newer FIRST LAP owns the data): play it as practice, and say so.
+    if (mode === 'official' && store.isReadOnly?.()) {
+      mode = 'practice';
+      saveErrors = [SAVE_ERRORS.readonly, NOW_PRACTICE];
+    }
+    say(
+      mode === 'official'
+        ? 'Hold to start. Your first hold uses one official try.'
+        : 'Hold to start. The clock starts on your first hold.',
+    );
     drawPlay();
     refs.hold.focus();
     last = 0;
@@ -339,10 +392,16 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
       day: challenge.day,
       challengeId: challenge.id,
       version: RECORD_VERSION,
+      challengeVersion: CHALLENGE_VERSION,
       template: challenge.template,
       status: 'started',
     });
-    save(row);
+    if (save(row)) return;
+    // The try could not be saved, so it does not count: carry on as practice.
+    mode = 'practice';
+    row = null;
+    saveErrors = [...saveErrors, NOW_PRACTICE];
+    showNotice();
   }
 
   function tick(time) {
@@ -373,13 +432,18 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     stopLoop();
     result = judge(run, challenge);
     phase = 'result';
-    say('');
+    const done = result;
+    say(done.reason ? '{verdict}. {reason} Time {time}.' : '{verdict}. Time {time}.', 'info', {
+      verdict: () => tr(done.success ? 'Challenge cleared' : 'Not this time'),
+      reason: () => (done.reason ? tr(done.reason) : ''),
+      time: formatRaceTime(done.time),
+    });
     if (mode === 'official' && row) {
       row = {
         ...row,
         updatedAt: now().toISOString(),
         status: result.end === 'finished' ? 'finished' : 'failed',
-        time: Math.round(result.time * 100) / 100,
+        time: result.time,
         blowups: result.blowups,
         success: result.success,
       };
@@ -460,6 +524,7 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
   function back() {
     phase = 'intro';
     run = null;
+    saveErrors = [];
     say('');
     drawIntro();
     title.focus();
@@ -496,10 +561,11 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
     event.preventDefault();
     keyHeld = true;
   });
+  // Any Space release lets go, wherever focus is by then (Tab can move it mid-hold).
   document.addEventListener('keyup', (event) => {
-    if (!isHoldKey(event)) return;
-    event.preventDefault();
+    if (event.code !== 'Space') return;
     keyHeld = false;
+    if (isHoldKey(event)) event.preventDefault();
   });
   // A held key or finger is lost when the window loses focus; let go so the run eases.
   addEventListener('blur', () => (pointerHeld = keyHeld = false));

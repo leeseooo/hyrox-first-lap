@@ -732,6 +732,19 @@ export const korean = {
   'You touched the red line.': '심박이 빨간 선에 닿았어요.',
   'You blew up.': '퍼졌어요.',
   'You stopped before the end.': '끝까지 가지 못했어요.',
+  'Saving is not working, so this run is practice.':
+    '저장이 안 돼서 이번 도전은 연습으로 진행해요.',
+  'Unfinished tries': '끝내지 못한 도전',
+  'Your first hold uses one official try. Leaving the page during a try also uses it.':
+    '처음 누르는 순간 공식 도전 1번을 써요. 도전 중에 페이지를 떠나도 1번을 써요.',
+  'Hold to start. Your first hold uses one official try.':
+    '눌러서 시작하세요. 처음 누르는 순간 공식 도전 1번을 써요.',
+  Easy: '여유',
+  'Near the red': '빨간 구간 가까이',
+  'In the red': '빨간 구간',
+  'Blown up': '퍼짐',
+  '{verdict}. {reason} Time {time}.': '{verdict}. {reason} 기록 {time}.',
+  '{verdict}. Time {time}.': '{verdict}. 기록 {time}.',
   'Slower than the target time.': '목표 시간보다 느렸어요.',
   'Too many blowups.': '퍼짐이 너무 많았어요.',
   'The second half was not faster.': '후반이 전반보다 빠르지 않았어요.',
@@ -747,8 +760,8 @@ export const korean = {
   'Roxzone flow': '운동 구역 연속 돌파',
   'Run {runs} laps within {par} without blowing up.':
     '퍼지지 않고 {runs}바퀴를 {par} 안에 달리세요.',
-  'Run in, finish {station} and get out within {par}.':
-    '달려 들어가 {station} 종목을 마치고 {par} 안에 나오세요.',
+  'Run in, finish {station} and get out within {par} without blowing up.':
+    '달려 들어가 퍼지지 않고 {station} 종목을 마친 뒤 {par} 안에 나오세요.',
   'Run {runs} laps. Make the second half at least 1 second faster than the first.':
     '{runs}바퀴를 달리세요. 후반을 전반보다 1초 이상 빠르게 끝내야 해요.',
   'Run and finish {stations} within {par}. Never let your heart rate reach 90%.':
@@ -757,8 +770,8 @@ export const korean = {
     '마지막 두 종목과 피니시까지 {par} 안에 마치세요. 퍼짐은 한 번까지만 괜찮아요.',
   'Start at {effort}% heart rate. Run {runs} laps and finish {station} within {par} without blowing up.':
     '심박 {effort}%에서 시작해요. 퍼지지 않고 {runs}바퀴를 달린 뒤 {station} 종목까지 {par} 안에 마치세요.',
-  'Three stations back to back, {stations}, within {par}.':
-    '{stations} 세 종목을 이어서 {par} 안에 마치세요.',
+  'Three stations back to back, {stations}, within {par} with no blowups.':
+    '{stations} 세 종목을 이어서 {par} 안에 퍼지지 않고 마치세요.',
   'RULES QUIZ': '규칙 퀴즈',
   'HYROX RULES QUIZ': '하이록스 규칙 퀴즈',
   'Open the rules quiz': '규칙 퀴즈 열기',
