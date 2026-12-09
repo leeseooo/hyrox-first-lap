@@ -4,9 +4,10 @@
 // time and they switch after a self selected distance or number of reps. The rulebook sets no
 // minimum share, so one partner may do a whole station (0 % or 100 %).
 //
-// `step` is the smallest amount the planner moves between partners. Only the sled lanes come
-// from the rulebook (the sled has to pass the 12.5 m line before it turns); the other steps are
-// planning assumptions that keep the plan easy to follow on race day.
+// `step` is the smallest amount the planner moves between partners. Every step is a planning
+// assumption that keeps the plan easy to follow on race day. For the sleds the rulebook only
+// says the sled must pass the 12.5 m mark before it changes direction; switching at each lane
+// end is our planning choice, not a rule.
 import { season } from '../data/divisions.js';
 
 export const RULES_VERSION = 1;
@@ -40,8 +41,8 @@ export const SPLIT_RULES = [
     unit: 'm',
     step: 12.5,
     short: 12.5,
-    official: true,
-    note: 'Switch at the end of a 12.5 m lane, after the sled passes the line.',
+    official: false,
+    note: 'Planned switch at a 12.5 m lane end. The rule is only that the sled passes the 12.5 m mark before it turns.',
   },
   {
     id: 'sled-pull',
@@ -49,8 +50,8 @@ export const SPLIT_RULES = [
     unit: 'm',
     step: 12.5,
     short: 12.5,
-    official: true,
-    note: 'Switch at the end of a 12.5 m lane, after the sled passes the line.',
+    official: false,
+    note: 'Planned switch at a 12.5 m lane end. The rule is only that the sled passes the 12.5 m mark before it turns.',
   },
   {
     id: 'burpee-broad-jumps',

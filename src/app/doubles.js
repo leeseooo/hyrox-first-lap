@@ -48,13 +48,16 @@ const signed = (seconds) =>
 const unitText = (rule) => (rule.unit === 'reps' ? tr('reps') : 'm');
 const amountText = (amount, rule) => `${amount} ${unitText(rule)}`;
 
+// "A 60% / B 40% avg": partner A's average share, without names.
+const splitText = (split) => (split ? `A ${split.a}% / B ${split.b}% ${tr('avg')}` : '');
+
 export function renderDoubles(root, { store, onEvent = () => {} }) {
   const $ = (id) => root.querySelector(`#${id}`),
     form = $('doublesForm'),
     status = $('doublesStatus');
   let statusTimer = 0,
-    // { inputs, result, row, saved, show } of the plan on screen. `row` is made once, so a
-    // retried save replaces it instead of adding a copy.
+    // { inputs, result, row, show } of the plan on screen. `row` is made once, so a retried
+    // save replaces it instead of adding a copy.
     current = null;
 
   function say(message, tone = 'ok') {
@@ -72,7 +75,12 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
   function dropResult() {
     current = null;
     $('doublesResultBlock').hidden = true;
+    $('doublesSave').disabled = $('doublesShare').disabled = true;
   }
+
+  // Saved means the store holds this plan now, so a delete anywhere is seen.
+  const isSaved = () =>
+    Boolean(current?.row) && store.load().doublesPlans.some((r) => r.id === current.row.id);
 
   function fillDivisions() {
     const value = form.division.value;
@@ -86,6 +94,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     if (!form.handoff.value) form.handoff.value = String(DEFAULTS.handoff);
     if (!form.roxzone.value) form.roxzone.value = formatDuration(DEFAULTS.roxzone);
     if (!form.slow.value) form.slow.value = String(DEFAULTS.slow);
+    if (!form.maxShare.value) form.maxShare.value = String(DEFAULTS.maxShare);
   }
 
   const stationTitle = (rule) => `${tr(stationLabel(rule.id))} (${amountText(rule.total, rule)})`;
@@ -93,7 +102,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
   // Station rows for both partners and the custom plan. Typed values survive a rebuild.
   function buildFields() {
     const kept = Object.fromEntries(
-      [...form.querySelectorAll('[data-built] input')].map((input) => [
+      [...form.querySelectorAll('[data-built] input, #doublesCustomFields input')].map((input) => [
         input.name,
         { value: input.value, from: input.dataset.from, date: input.dataset.date },
       ]),
@@ -108,18 +117,20 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     for (const p of PARTNERS)
       form.querySelector(`[data-built="${p}"]`).replaceChildren(
         ...SPLIT_RULES.map((rule) => {
+          // Each accessible name starts with the visible label, then says which station.
           const name = stationTitle(rule),
+            maxLabel = `${tr('Most per bout')} (${unitText(rule)})`,
             time = el('input', {
               name: `station-${p}-${rule.id}`,
               placeholder: '5:00',
               autocomplete: 'off',
-              'aria-label': `${name}: ${tr('Time for the full station')}`,
+              'aria-label': `${tr('Full station time')}, ${name}`,
             }),
             max = el('input', {
               name: `max-${p}-${rule.id}`,
               inputMode: 'decimal',
               autocomplete: 'off',
-              'aria-label': `${name}: ${tr('Most per bout')}`,
+              'aria-label': `${maxLabel}, ${name}`,
             });
           time.oninput = () => setSource(time, null);
           const row = el(
@@ -127,7 +138,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
             { class: 'doubles-station' },
             el('span', { class: 'doubles-station-name' }, name),
             el('label', {}, el('span', {}, tr('Full station time')), time),
-            el('label', {}, el('span', {}, `${tr('Most per bout')} (${unitText(rule)})`), max),
+            el('label', {}, el('span', {}, maxLabel), max),
             el('small', { class: 'predict-source' }),
           );
           restore(time);
@@ -175,28 +186,24 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
   const entries = () => store.load().trainingEntries.filter(isStoredEntry);
   const predictions = () => store.load().predictions.filter(isStoredPrediction);
 
+  // Fills only blank fields: a time typed by hand is never replaced.
   function fillFromLog() {
     store.reload();
     const found = prefillA(entries(), predictions(), form.division.value);
     let count = 0;
-    if (found.run) {
-      form['run-a'].value = formatDuration(found.run.seconds);
-      setSource(form['run-a'], found.run);
-      count += 1;
-    }
-    for (const id of STATION_IDS) {
-      const source = found.stations[id];
-      if (!source) continue;
-      const input = form.elements[`station-a-${id}`];
+    const fill = (input, source) => {
+      if (!source || input.value.trim()) return;
       input.value = formatDuration(source.seconds);
       setSource(input, source);
       count += 1;
-    }
+    };
+    fill(form['run-a'], found.run);
+    for (const id of STATION_IDS) fill(form.elements[`station-a-${id}`], found.stations[id]);
     dropResult();
     say(
       count
         ? 'Filled partner A from this device.'
-        : 'Nothing on this device matches these loads yet.',
+        : 'Nothing new to fill. Blank fields only, matching these loads.',
     );
   }
 
@@ -219,13 +226,19 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
 
   function showErrors(errors = {}) {
     for (const node of form.querySelectorAll('.field-error')) node.remove();
-    for (const input of form.elements) input.removeAttribute?.('aria-invalid');
+    for (const input of form.elements) {
+      input.removeAttribute?.('aria-invalid');
+      input.removeAttribute?.('aria-describedby');
+    }
     let first = null;
+    if (errors.form) say(errors.form, 'error');
     for (const [name, message] of Object.entries(errors)) {
       const input = form.elements[name];
       if (!input) continue;
+      const id = `doublesError-${name}`;
       input.setAttribute('aria-invalid', 'true');
-      input.closest('label').append(el('small', { class: 'field-error' }, tr(message)));
+      input.setAttribute('aria-describedby', id);
+      input.closest('label').append(el('small', { class: 'field-error', id }, tr(message)));
       if (input.closest('details')) input.closest('details').open = true;
       first ??= input;
     }
@@ -333,6 +346,30 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
             .join(', ')}.`,
         ),
       );
+    const stationNames = (ids) => ids.map((id) => tr(stationLabel(id))).join(', '),
+      // The headline (best) plan, the plan in the station list and the custom plan.
+      heavy = [
+        ...new Set(
+          ['best', current.show, 'custom'].flatMap((name) => result.strategies[name].heavy),
+        ),
+      ],
+      overCap = result.strategies.custom.overCap;
+    if (heavy.length)
+      notes.push(
+        el(
+          'p',
+          { class: 'predict-partial doubles-warning' },
+          `${tr('One partner does 80% or more of')}: ${stationNames(heavy)}. ${tr('That is a lot of work in a row.')}`,
+        ),
+      );
+    if (overCap.length)
+      notes.push(
+        el(
+          'p',
+          { class: 'predict-partial doubles-warning' },
+          `${tr('Custom plan goes over the max share')} (${current.inputs.maxShare}%): ${stationNames(overCap)}.`,
+        ),
+      );
     if (result.runPace !== null)
       notes.push(
         el(
@@ -346,7 +383,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
         'p',
         { class: 'training-hint' },
         tr(
-          'Fastest means fastest inside this model: work time grows in a straight line with the amount, and fatigue is only what you enter.',
+          'Fastest means fastest inside this model. Work time grows in a straight line with the amount and there is no fatigue model. The max share per partner stands in for fatigue.',
         ),
       ),
     );
@@ -358,10 +395,12 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     picker.value = current.show;
     picker.onchange = () => {
       current.show = picker.value;
-      $('doublesSplitBox').replaceChildren(stationList(current));
+      renderResult();
+      $('doublesShow').focus();
     };
     const best = result.strategies.best;
     $('doublesSave').hidden = $('doublesShare').hidden = !best.feasible;
+    $('doublesSave').disabled = $('doublesShare').disabled = !best.feasible;
     $('doublesResultBlock').hidden = false;
     if (!best.feasible) {
       $('doublesResult').replaceChildren(
@@ -381,7 +420,17 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
           el('dt', {}, tr(STRATEGY_LABELS.best)),
           el('dd', {}, formatDuration(best.total)),
         ),
-        el('div', {}, el('dt', {}, tr('vs 50:50')), el('dd', {}, signed(result.diffs.best))),
+        el(
+          'div',
+          {},
+          el('dt', {}, `${tr('vs 50:50')}, ${tr('max share')} ${current.inputs.maxShare}%`),
+          el('dd', {}, signed(result.diffs.best)),
+        ),
+      ),
+      el(
+        'p',
+        { class: 'training-numbers' },
+        splitText(shareParts(snapshot(current.inputs, result)).split),
       ),
       ...notes,
       strategyTable(current),
@@ -451,8 +500,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
             return;
           }
           clearTimeout(timer);
-          const result = save((list) => list.filter((r) => r.id !== row.id), 'Deleted.');
-          if (result.ok && current?.row?.id === row.id) current.saved = false;
+          save((list) => list.filter((r) => r.id !== row.id), 'Deleted.');
         };
         return el(
           'li',
@@ -469,7 +517,13 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
             el(
               'span',
               { class: 'training-numbers' },
-              `${tr('vs 50:50')} ${signed(row.result.diff)}`,
+              [
+                `${tr('vs 50:50')} ${signed(row.result.diff)}`,
+                `${tr('max share')} ${parts.maxShare}%`,
+                splitText(parts.split),
+              ]
+                .filter(Boolean)
+                .join(', '),
             ),
           ),
           el('div', { class: 'training-item-actions' }, del),
@@ -493,7 +547,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     showErrors(checked.errors);
     if (!checked.ok) return dropResult();
     const result = planRace(checked.value);
-    current = { inputs: checked.value, result, row: null, saved: false, show: 'best' };
+    current = { inputs: checked.value, result, row: null, show: 'best' };
     renderResult();
     onEvent('doubles_plan_complete', {
       complete: result.complete,
@@ -524,10 +578,10 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
 
   $('doublesSave').onclick = () => {
     if (!current?.result.strategies.best.feasible) return;
-    if (current.saved) return say('This plan is already saved.');
+    store.reload();
+    if (isSaved()) return say('This plan is already saved.');
     const row = (current.row ??= store.stamp(snapshot(current.inputs, current.result)));
-    const result = save((list) => [...list.filter((r) => r.id !== row.id), row], 'Plan saved.');
-    if (result.ok) current.saved = true;
+    save((list) => [...list.filter((r) => r.id !== row.id), row], 'Plan saved.');
   };
 
   $('doublesShare').onclick = async () => {
@@ -535,9 +589,9 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     const parts = shareParts(snapshot(current.inputs, current.result)),
       text = [
         `${tr('Our HYROX doubles plan')} (${tr(parts.division)}): ${parts.best}${parts.complete ? '' : ` (${tr('partial')})`}.`,
-        `${tr('Faster than 50:50 by')} ${parts.gain}.`,
+        `${tr('Faster than 50:50 by')} ${parts.gain} (${tr('max share')} ${parts.maxShare}%${parts.split ? `, ${splitText(parts.split)}` : ''}).`,
         tr('A model estimate, not a race result.'),
-        `${location.origin}/doubles`,
+        `${location.origin}/`,
       ].join(' ');
     try {
       if (navigator.share) {

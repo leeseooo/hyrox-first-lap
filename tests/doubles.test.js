@@ -26,6 +26,7 @@ function form(over = {}) {
     handoff: '5',
     roxzone: '6:00',
     slow: '0',
+    maxShare: '60',
     'run-a': '4:30',
     'run-b': '4:50',
   };
@@ -73,9 +74,13 @@ describe('rules data', () => {
       expect(Number.isInteger(rule.short / rule.step)).toBe(true);
     }
   });
-  it('switches sleds only at the 12.5 m lane ends', () => {
-    for (const id of ['sled-push', 'sled-pull'])
-      expect(SPLIT_RULES.find((r) => r.id === id)).toMatchObject({ step: 12.5, official: true });
+  it('plans sled switches at the 12.5 m lane ends as a planning step, not a rule', () => {
+    for (const id of ['sled-push', 'sled-pull']) {
+      const rule = SPLIT_RULES.find((r) => r.id === id);
+      expect(rule).toMatchObject({ step: 12.5, official: false });
+      expect(rule.note).toMatch(/12\.5 m mark/);
+    }
+    expect(SPLIT_RULES.every((r) => r.official === false)).toBe(true);
   });
 });
 
@@ -101,6 +106,7 @@ describe('validateInputs', () => {
         handoff: '61',
         roxzone: '6',
         slow: '31',
+        maxShare: '40',
         runJoint: '1:00',
         'nick-a': 'x'.repeat(21),
         'run-b': '270',
@@ -118,6 +124,7 @@ describe('validateInputs', () => {
         'division',
         'handoff',
         'max-b-rowing',
+        'maxShare',
         'nick-a',
         'roxzone',
         'run-b',
@@ -128,8 +135,38 @@ describe('validateInputs', () => {
     );
   });
   it('needs the handoff, Roxzone and slowdown', () => {
-    const { errors } = validateInputs(form({ handoff: '', roxzone: '', slow: '' }));
-    expect(Object.keys(errors).sort()).toEqual(['handoff', 'roxzone', 'slow']);
+    const { errors } = validateInputs(form({ handoff: '', roxzone: '', slow: '', maxShare: '' }));
+    expect(Object.keys(errors).sort()).toEqual(['handoff', 'maxShare', 'roxzone', 'slow']);
+  });
+  it('takes the max share from 50 to 100 %', () => {
+    expect(inputs({ maxShare: '50' }).maxShare).toBe(50);
+    expect(inputs({ maxShare: '100' }).maxShare).toBe(100);
+    expect(inputs({ maxShare: '62,5' }).maxShare).toBe(62.5);
+    for (const bad of ['49', '101', 'x'])
+      expect(validateInputs(form({ maxShare: bad })).errors.maxShare).toBeTruthy();
+  });
+  it('refuses times without two-digit seconds', () => {
+    expect(
+      validateInputs(form({ 'station-a-skierg': '4:5' })).errors['station-a-skierg'],
+    ).toBeTruthy();
+    expect(validateInputs(form({ 'run-a': '4:5' })).errors['run-a']).toBeTruthy();
+    expect(inputs({ 'station-a-skierg': '4:05' }).partners.a.times.skierg).toBe(245);
+  });
+  it('refuses a form with nothing to plan', () => {
+    const blank = Object.fromEntries(
+      Object.keys(form())
+        .filter((key) => key.startsWith('station-') || key.startsWith('run-'))
+        .map((key) => [key, '']),
+    );
+    const { ok, errors } = validateInputs(form(blank));
+    expect(ok).toBe(false);
+    expect(Object.keys(errors)).toEqual(['form']);
+    // One station from both partners is enough, and so is the run.
+    expect(
+      validateInputs(form({ ...blank, 'station-a-skierg': '4:00', 'station-b-skierg': '4:40' })).ok,
+    ).toBe(true);
+    expect(validateInputs(form({ ...blank, runJoint: '4:40' })).ok).toBe(true);
+    expect(validateInputs(form({ ...blank, 'station-a-skierg': '4:00' })).ok).toBe(false);
   });
   it('accepts a comma as the decimal mark', () => {
     expect(inputs({ slow: '2,5' }).slow).toBe(2.5);
@@ -215,17 +252,20 @@ describe('planRace', () => {
     }
   });
 
-  it('is deterministic and breaks ties by fewer switches, then nearer 50:50', () => {
+  it('is deterministic and gives identical partners 50:50', () => {
     expect(planRace(inputs())).toEqual(planRace(inputs()));
-    // Identical partners, no limits: one partner doing it all saves every switch.
     const same = Object.fromEntries(
       STATION_IDS.map((id) => [`station-b-${id}`, form()[`station-a-${id}`]]),
     );
-    const twins = planRace(inputs(same));
-    twins.strategies.best.stations.forEach((station) => {
-      expect(station.transitions).toBe(0);
-      expect(station.amountB).toBe(0); // A by label when everything else ties
+    // Equal speed: every one-switch split inside the cap takes the same time, so ties go to 50:50.
+    planRace(inputs(same)).strategies.best.stations.forEach((station, i) => {
+      expect(station.amountA).toBe(SPLIT_RULES[i].total / 2);
+      expect(station.heavy).toBe(false);
     });
+    // At 100 % the old answer comes back: doing it all saves the one switch, A by label.
+    planRace(inputs({ ...same, maxShare: '100' })).strategies.best.stations.forEach((station) =>
+      expect(station).toMatchObject({ amountB: 0, transitions: 0, heavy: true }),
+    );
     // With a limit of half the station each, the only one-switch plan is 50:50.
     const half = Object.fromEntries(
       SPLIT_RULES.flatMap((r) => [
@@ -236,6 +276,44 @@ describe('planRace', () => {
     planRace(inputs({ ...same, ...half })).strategies.best.stations.forEach((station, i) =>
       expect(station.amountA).toBe(SPLIT_RULES[i].total / 2),
     );
+  });
+
+  it('keeps every planned strategy within the max share', () => {
+    for (const maxShare of [50, 60, 75]) {
+      const plan = planRace(inputs({ maxShare: String(maxShare) }));
+      for (const name of ['best', 'even', 'strength', 'short'])
+        plan.strategies[name].stations.forEach((station, i) => {
+          const most = Math.max(station.amountA, station.amountB) / SPLIT_RULES[i].total;
+          // Never above the cap, except when half the station is already more (odd steps).
+          expect(
+            most <= maxShare / 100 + 1e-9 ||
+              station.amountA === station.amountB ||
+              most <= 0.5 + 0.5 / (SPLIT_RULES[i].total / SPLIT_RULES[i].step),
+          ).toBe(true);
+          expect(station.overCap).toBe(false);
+        });
+    }
+    // 50 % leaves only the even split.
+    expect(planRace(inputs({ maxShare: '50' })).diffs.best).toBe(0);
+  });
+
+  it('reproduces the uncapped plan at 100 %', () => {
+    const open = planRace(inputs({ maxShare: '100' })),
+      capped = planRace(inputs());
+    expect(open.strategies.best.total).toBeLessThanOrEqual(capped.strategies.best.total);
+    // A is faster on SkiErg and nothing limits a bout: A takes the whole station, as before.
+    expect(open.strategies.best.stations[0]).toMatchObject({ amountA: 1000, transitions: 0 });
+    expect(open.strategies.best.heavy).toContain('skierg');
+    expect(capped.strategies.best.stations[0].amountA).toBe(600);
+    expect(capped.strategies.best.heavy).toEqual([]);
+  });
+
+  it('flags a custom split over the cap and a partner at 80 % or more', () => {
+    const plan = planRace(inputs({ 'custom-sled-push': '37.5', 'custom-wall-balls': '85' }))
+      .strategies.custom;
+    expect(plan.overCap).toEqual(['sled-push', 'wall-balls']);
+    expect(plan.heavy).toEqual(['wall-balls']);
+    expect(plan.stations[7]).toMatchObject({ amountA: 85, feasible: true });
   });
 
   it('gives the faster partner more work in the strength split', () => {
@@ -364,6 +442,9 @@ describe('prefill and saved plans', () => {
 
   it('saves a snapshot the page can trust', () => {
     expect(row).toMatchObject({ modelVersion: 1, rulesVersion: 1 });
+    expect(row.inputs.maxShare).toBe(60);
+    expect(row.result.shareA).toBeGreaterThanOrEqual(40);
+    expect(row.result.shareA).toBeLessThanOrEqual(60);
     expect(row.result.best).toBe(result.strategies.best.total);
     expect(row.result.diff).toBe(row.result.best - row.result.even);
     expect(Object.keys(row.result.splits)).toEqual(STATION_IDS);
@@ -375,16 +456,27 @@ describe('prefill and saved plans', () => {
     expect(isStoredDoublesPlan({ ...row, rulesVersion: '1' })).toBe(false);
     expect(isStoredDoublesPlan({ ...row, result: { ...row.result, diff: 5 } })).toBe(false);
     expect(isStoredDoublesPlan({ ...row, inputs: { division: 'men-single' } })).toBe(false);
+    expect(isStoredDoublesPlan({ ...row, inputs: { ...row.inputs, maxShare: 40 } })).toBe(false);
+    expect(isStoredDoublesPlan({ ...row, result: { ...row.result, shareA: 101 } })).toBe(false);
     const data = { raceGoals: [], trainingEntries: [], predictions: [], doublesPlans: [row] };
     expect(isUsableData(data)).toBe(true);
     expect(isUsableData({ ...data, doublesPlans: [{ id: 'x' }] })).toBe(false);
   });
 
-  it('shares no names and no splits', () => {
+  it('shares no names and no station splits, with the cap and the average split', () => {
     const parts = shareParts(row);
     expect(parts.division).toBe('Mixed Doubles');
     expect(JSON.stringify(parts)).not.toMatch(/Jun|Min/);
-    expect(Object.keys(parts).sort()).toEqual(['best', 'complete', 'division', 'gain']);
+    expect(Object.keys(parts).sort()).toEqual([
+      'best',
+      'complete',
+      'division',
+      'gain',
+      'maxShare',
+      'split',
+    ]);
+    expect(parts.maxShare).toBe(60);
+    expect(parts.split.a + parts.split.b).toBe(100);
   });
 });
 

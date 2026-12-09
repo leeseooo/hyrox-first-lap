@@ -493,12 +493,10 @@ export const korean = {
   'Each partner works about the same time.': '둘이 비슷한 시간만큼 일해요.',
   'Half each, switching after every short bout.': '절반씩 하되 짧게 끊어 자주 교대해요.',
   'Your own split. Blank stations stay 50:50.': '직접 정한 분배예요. 비운 스테이션은 50:50이에요.',
-  'Time for the full station': '스테이션 전체 시간',
   'Most per bout': '한 번에 최대',
   'Full station time': '전체 시간',
   'From your saved estimate': '저장한 예측에서',
   'Filled partner A from this device.': '이 기기의 기록으로 파트너 A를 채웠어요.',
-  'Nothing on this device matches these loads yet.': '이 무게와 같은 기록이 아직 없어요.',
   'Filled times were for other loads. Fill partner A again.':
     '채운 시간은 다른 무게 기준이었어요. 파트너 A를 다시 채워 주세요.',
   'Strategies compared with 50:50': '50:50과 비교한 전략',
@@ -510,8 +508,6 @@ export const korean = {
   Order: '순서',
   'Runs at your joint pace': '러닝은 함께 정한 페이스',
   'Runs at the slower pace': '러닝은 느린 사람 페이스',
-  'Fastest means fastest inside this model: work time grows in a straight line with the amount, and fatigue is only what you enter.':
-    '최단은 이 모델 안에서만 최단이에요. 일한 양만큼 시간이 똑같이 늘고, 피로는 입력한 만큼만 반영해요.',
   'Show the split for': '분배 보기',
   Checked: '확인',
   'Official rulebook': '공식 룰북',
@@ -537,8 +533,6 @@ export const korean = {
   'HYROX Rulebook Doubles': '하이록스 더블 룰북',
   'Handles are not passed. The resting partner waits in the marked area.':
     '손잡이는 넘기지 않아요. 쉬는 파트너는 정해진 구역에서 기다려요.',
-  'Switch at the end of a 12.5 m lane, after the sled passes the line.':
-    '썰매가 12.5m 레인 끝 선을 넘은 뒤 교대해요.',
   'The next partner starts with hands where the last feet landed.':
     '다음 파트너는 앞 사람 발이 닿은 곳에 손을 짚고 시작해요.',
   'Kettlebells are put down, never passed forward.':
@@ -549,6 +543,23 @@ export const korean = {
     '공은 건네주거나 바닥에 내려놓아요. 튄 공을 받는 건 인정되지 않아요.',
   'Plan who does how much at each station.': '스테이션마다 누가 얼마나 할지 계획해 보세요.',
   'Partial plan.': '일부만 계산한 계획이에요.',
+  'Planned switch at a 12.5 m lane end. The rule is only that the sled passes the 12.5 m mark before it turns.':
+    '12.5m 레인 끝에서 바꾸는 건 계획이에요. 규칙은 썰매가 방향을 바꾸기 전에 12.5m 표시를 넘어야 한다는 것뿐이에요.',
+  'Fastest means fastest inside this model. Work time grows in a straight line with the amount and there is no fatigue model. The max share per partner stands in for fatigue.':
+    '가장 빠르다는 건 이 모델 안에서만이에요. 일한 양에 비례해 시간이 늘고 피로는 계산하지 않아요. 피로 대신 한 사람 최대 비율로 막아 둬요.',
+  'Nothing new to fill. Blank fields only, matching these loads.':
+    '채울 게 없어요. 같은 무게 기록을 빈칸에만 채워요.',
+  'Max share per partner per station (%)': '스테이션당 한 사람 최대 비율 (%)',
+  'An assumption in place of fatigue, not a rule. 50 to 100.':
+    '피로를 대신하는 가정이에요. 규칙이 아니에요. 50에서 100 사이.',
+  'Use 50 to 100 %.': '50에서 100 % 사이로 적어 주세요.',
+  'Enter both partners for at least one station or the run.':
+    '스테이션 하나나 달리기에 두 사람 기록을 적어 주세요.',
+  'One partner does 80% or more of': '한 사람이 80% 이상 맡는 곳',
+  'That is a lot of work in a row.': '혼자 몰아서 하기엔 많아요.',
+  'Custom plan goes over the max share': '직접 짠 계획이 최대 비율을 넘어요',
+  'max share': '최대 비율',
+  avg: '평균',
 };
 let language = 'en';
 export function initialLanguage() {

@@ -404,6 +404,15 @@
                   >Station slowdown on race day (%)</span
                 ><input name="slow" inputmode="decimal" autocomplete="off" required
               /></label>
+              <label
+                ><span data-i18n="Max share per partner per station (%)"
+                  >Max share per partner per station (%)</span
+                ><input name="maxShare" inputmode="decimal" autocomplete="off" required /><small
+                  class="training-hint"
+                  data-i18n="An assumption in place of fatigue, not a rule. 50 to 100."
+                  >An assumption in place of fatigue, not a rule. 50 to 100.</small
+                ></label
+              >
             </details>
             <details id="doublesCustomBox" class="predict-wide predict-assumptions">
               <summary>
@@ -439,10 +448,10 @@
           <h2 id="doublesResultTitle" tabindex="-1"><span data-i18n="PLAN">PLAN</span></h2>
           <div id="doublesResult"></div>
           <div class="training-actions">
-            <button type="button" id="doublesSave" class="training-primary">
+            <button type="button" id="doublesSave" class="training-primary" disabled>
               <span data-i18n="Save plan">Save plan</span>
             </button>
-            <button type="button" id="doublesShare">
+            <button type="button" id="doublesShare" disabled>
               <span data-i18n="Share">Share</span>
             </button>
             <button type="button" id="doublesEdit">

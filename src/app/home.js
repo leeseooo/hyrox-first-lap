@@ -123,8 +123,9 @@ export function doublesCard(plans) {
     meta: [
       String(row.createdAt).slice(0, 10),
       tr(parts.division),
-      `${tr('Faster than 50:50 by')} ${parts.gain}`,
-    ],
+      `${tr('Faster than 50:50 by')} ${parts.gain} (${tr('max share')} ${parts.maxShare}%)`,
+      parts.split && `A ${parts.split.a}% / B ${parts.split.b}% ${tr('avg')}`,
+    ].filter(Boolean),
     partial: !parts.complete,
   };
 }

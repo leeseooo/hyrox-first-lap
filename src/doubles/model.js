@@ -1,8 +1,11 @@
 // Doubles split planner. Two partners run together and take turns at each station.
 //   station time = A's work + B's work + switches x handoff, then the station slowdown
 //   work         = amount x (the partner's full-volume time / the official total)
-// Work is linear in the amount: that is an assumption, and the page says so. "Best" means the
-// smallest total inside this model, nothing more. Everything is whole seconds and whole steps.
+// Work is linear in the amount and there is no fatigue model: those are assumptions, and the
+// page says so. Without a limit the fastest plan would hand whole stations to the faster partner,
+// so every planned strategy keeps each partner at or below `maxShare` % of a station (an
+// assumption standing in for fatigue, not a rule). "Best" means the smallest total inside this
+// model, nothing more. Everything is whole seconds and whole steps.
 import { divisions } from '../data/divisions.js';
 import { formatDuration, parseDuration } from '../training/model.js';
 import {
@@ -19,7 +22,9 @@ export const PARTNERS = ['a', 'b'];
 export const STRATEGIES = ['best', 'even', 'strength', 'short', 'custom'];
 export const STATION_IDS = SPLIT_RULES.map((rule) => rule.id);
 export const NICK_LIMIT = 20;
-export const DEFAULTS = { handoff: 5, roxzone: 360, slow: 0 };
+export const DEFAULTS = { handoff: 5, roxzone: 360, slow: 0, maxShare: 60 };
+// A partner doing this share of a station or more gets a warning line.
+export const HEAVY_SHARE = 0.8;
 const DAY_SECONDS = 86400;
 const EPSILON = 1e-9;
 
@@ -27,13 +32,14 @@ export const DEFAULT_RULES = { allowFullShare: ALLOW_FULL_SHARE, splits: SPLIT_R
 
 const blank = (value) => value === undefined || value === null || String(value).trim() === '';
 
-// m:ss or h:mm:ss only. A bare number is refused so "5" never becomes five seconds.
+// m:ss or h:mm:ss only, with two-digit seconds. A bare number is refused so "5" never becomes
+// five seconds, and "4:5" is refused so it is never read as 4:05.
 function readSeconds(value, { min = 1, max = DAY_SECONDS } = {}) {
   if (blank(value)) return undefined;
   if (typeof value === 'number')
     return Number.isInteger(value) && value >= min && value <= max ? value : NaN;
   const text = String(value).trim(),
-    seconds = text.includes(':') ? parseDuration(text) : null;
+    seconds = /^\d+(:\d{2}){1,2}$/.test(text) ? parseDuration(text) : null;
   return seconds !== null && seconds >= min && seconds <= max ? seconds : NaN;
 }
 
@@ -63,12 +69,15 @@ export function validateInputs(input = {}, rules = DEFAULT_RULES) {
     handoff = readNumber(input.handoff),
     roxzone = readSeconds(input.roxzone, { min: 0, max: 3600 }),
     slow = readNumber(input.slow),
+    maxShare = readNumber(input.maxShare),
     runJoint = readSeconds(input.runJoint, { min: 120, max: 1200 });
   if (!division) errors.division = 'Choose a doubles division.';
   if (handoff === undefined || !Number.isInteger(handoff) || handoff > 60)
     errors.handoff = 'Use whole seconds, 0 to 60.';
   if (roxzone === undefined || Number.isNaN(roxzone)) errors.roxzone = 'Use m:ss, 0:00 to 60:00.';
   if (slow === undefined || Number.isNaN(slow) || slow > 30) errors.slow = 'Use 0 to 30 %.';
+  if (maxShare === undefined || Number.isNaN(maxShare) || maxShare < 50 || maxShare > 100)
+    errors.maxShare = 'Use 50 to 100 %.';
   if (Number.isNaN(runJoint)) errors.runJoint = 'Use m:ss between 2:00 and 20:00.';
 
   const partners = {};
@@ -107,6 +116,14 @@ export function validateInputs(input = {}, rules = DEFAULT_RULES) {
     else custom[rule.id] = amount;
   }
 
+  // Something to plan: a run pace or one station with a time from both partners.
+  const hasRun =
+      runJoint !== undefined || (partners.a.run !== undefined && partners.b.run !== undefined),
+    hasStation = rules.splits.some(
+      (rule) => partners.a.times[rule.id] !== undefined && partners.b.times[rule.id] !== undefined,
+    );
+  if (!Object.keys(errors).length && !hasRun && !hasStation)
+    errors.form = 'Enter both partners for at least one station or the run.';
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
@@ -115,6 +132,7 @@ export function validateInputs(input = {}, rules = DEFAULT_RULES) {
       handoff,
       roxzone,
       slow,
+      maxShare,
       ...(runJoint === undefined ? {} : { runJoint }),
       partners,
       custom,
@@ -171,6 +189,7 @@ function stationPlan(rule, unitsA, ctx) {
       amountB: amountOf(unitsB, rule),
     };
   if (!counts) return { ...base, feasible: false };
+  const most = Math.max(unitsA, unitsB);
   const transitions = counts.a + counts.b - 1,
     work = (unitsA * ctx.stepA + unitsB * ctx.stepB) * (1 + ctx.slow / 100),
     exact = work + transitions * ctx.handoff;
@@ -181,23 +200,30 @@ function stationPlan(rule, unitsA, ctx) {
     transitions,
     exact,
     seconds: Math.round(exact),
+    heavy: most >= total * HEAVY_SHARE - EPSILON,
+    overCap: most > ctx.capUnits,
   };
 }
 
-// Which of two plans for the same station wins. Ties (within floating point) go to fewer
-// switches, then the split nearer 50:50, then more work for the faster partner (A when equal).
+// Which of two plans for the same station wins. Ties (within floating point) go to the split
+// nearer 50:50 (so identical partners keep 50:50), then fewer switches, then more work for the
+// faster partner (A when equal).
 function better(p, q, ctx) {
   if (!q?.feasible) return Boolean(p.feasible);
   if (!p.feasible) return false;
   if (Math.abs(p.exact - q.exact) > EPSILON) return p.exact < q.exact;
-  if (p.transitions !== q.transitions) return p.transitions < q.transitions;
   const dp = Math.abs(2 * p.unitsA - ctx.total),
     dq = Math.abs(2 * q.unitsA - ctx.total);
   if (dp !== dq) return dp < dq;
+  if (p.transitions !== q.transitions) return p.transitions < q.transitions;
   return ctx.stepA <= ctx.stepB ? p.unitsA > q.unitsA : p.unitsA < q.unitsA;
 }
 
 const range = (total, rules) => (rules.allowFullShare ? [0, total] : [1, total - 1]);
+// The most steps one partner may take under the max share. Never below half, so 50:50 is
+// always allowed.
+const capUnits = (total, maxShare) =>
+  Math.max(Math.ceil(total / 2), Math.floor((total * maxShare) / 100 + EPSILON));
 const clamp = (value, [low, high]) => Math.min(high, Math.max(low, value));
 
 // Rounds a share to whole steps. An exact half goes toward 50:50, then to the faster partner.
@@ -217,7 +243,9 @@ function planStation(rule, inputs, rules) {
     b = inputs.partners.b;
   if (a.times[rule.id] === undefined || b.times[rule.id] === undefined) return null;
   const total = unitsOf(rule),
-    bounds = range(total, rules),
+    most = capUnits(total, inputs.maxShare ?? DEFAULTS.maxShare),
+    rulesRange = range(total, rules),
+    bounds = [Math.max(rulesRange[0], total - most), Math.min(rulesRange[1], most)],
     cap = (p) =>
       p.max[rule.id] === undefined ? Infinity : Math.floor(p.max[rule.id] / rule.step + EPSILON),
     ctx = {
@@ -228,11 +256,12 @@ function planStation(rule, inputs, rules) {
       capB: cap(b),
       handoff: inputs.handoff,
       slow: inputs.slow,
+      capUnits: most,
     },
     fasterA = ctx.stepA <= ctx.stepB,
     even = clamp(roundShare(total / 2, total, fasterA), bounds);
 
-  // Bounded search: every allowed split, each with its fewest switches. More switches only add
+  // Bounded search: every split the rules and the max share allow, each with its fewest switches. More switches only add
   // handoff time in this model, so they are never better.
   let best = null;
   for (let units = bounds[0]; units <= bounds[1]; units += 1) {
@@ -286,6 +315,8 @@ export function planRace(inputs, rules = DEFAULT_RULES) {
           feasible,
           total: feasible ? work + (runs ?? 0) + inputs.roxzone : null,
           transitions: stations.reduce((sum, plan) => sum + (plan?.transitions ?? 0), 0),
+          heavy: stations.filter((plan) => plan?.feasible && plan.heavy).map((plan) => plan.id),
+          overCap: stations.filter((plan) => plan?.feasible && plan.overCap).map((plan) => plan.id),
         },
       ];
     }),
@@ -342,6 +373,14 @@ export function prefillA(entries, predictions, doublesId) {
   return found;
 }
 
+// Partner A's average share of the planned stations, in whole percent. null when none.
+export function averageShare(stations) {
+  const planned = stations.filter((plan) => plan?.feasible);
+  if (!planned.length) return null;
+  const sum = planned.reduce((acc, plan) => acc + plan.amountA / (plan.amountA + plan.amountB), 0);
+  return Math.round((sum / planned.length) * 100);
+}
+
 // A saved plan. It keeps its own inputs and result, so later edits never change it.
 export function snapshot(inputs, result) {
   const best = result.strategies.best;
@@ -355,6 +394,7 @@ export function snapshot(inputs, result) {
       best: best.total,
       even: result.strategies.even.total,
       diff: result.diffs.best,
+      shareA: averageShare(best.stations),
       splits: Object.fromEntries(
         best.stations.filter(Boolean).map((plan) => [plan.id, plan.amountA]),
       ),
@@ -375,6 +415,9 @@ export function isStoredDoublesPlan(row) {
     Number.isInteger(row.modelVersion) &&
     Number.isInteger(row.rulesVersion) &&
     isObject(row.inputs) &&
+    typeof row.inputs.maxShare === 'number' &&
+    row.inputs.maxShare >= 50 &&
+    row.inputs.maxShare <= 100 &&
     DOUBLES_DIVISIONS.some((d) => d.id === row.inputs.division) &&
     typeof result?.complete === 'boolean' &&
     Array.isArray(result.missing) &&
@@ -382,17 +425,22 @@ export function isStoredDoublesPlan(row) {
     isWhole(result.even) &&
     result.best <= result.even &&
     result.diff === result.best - result.even &&
+    (result.shareA === null || inRange(result.shareA, 0, 100)) &&
     isObject(result.splits) &&
     Object.values(result.splits).every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)
   );
 }
 
-// Text for sharing: the division, the time and the gain over 50:50. No names, no splits.
+// Text for sharing: the division, the time, the gain over 50:50, the max share it was planned
+// under and partner A's average share. No names and no station splits.
 export function shareParts(row) {
+  const shareA = row.result.shareA ?? null;
   return {
     division: DOUBLES_DIVISIONS.find((d) => d.id === row.inputs.division)?.label ?? '',
     best: formatDuration(row.result.best),
     gain: formatDuration(-row.result.diff),
+    maxShare: row.inputs.maxShare,
+    split: shareA === null ? null : { a: shareA, b: 100 - shareA },
     complete: row.result.complete,
   };
 }
