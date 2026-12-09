@@ -13,14 +13,14 @@ const ADS_DENIED = { ad_storage: 'denied', ad_user_data: 'denied', ad_personaliz
 
 const copy = {
   en: {
-    note: 'FIRST LAP uses Google Analytics cookies to count visits and race interactions. We never collect your name or contact details.',
+    note: 'FIRST LAP uses Google Analytics cookies to count visits and how each page is used. We never collect your name or contact details.',
     policy: 'Privacy policy',
     allow: 'OK',
     reject: 'Decline',
     settings: 'Analytics settings',
   },
   ko: {
-    note: 'FIRST LAP은 방문과 체험 통계를 위해 Google Analytics 쿠키를 사용합니다. 이름·연락처 같은 개인 식별 정보는 수집하지 않습니다.',
+    note: 'FIRST LAP은 방문과 페이지 이용 통계를 위해 Google Analytics 쿠키를 사용합니다. 이름·연락처 같은 개인 식별 정보는 수집하지 않습니다.',
     policy: '개인정보처리방침',
     allow: '확인',
     reject: '거부',

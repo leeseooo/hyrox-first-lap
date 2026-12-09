@@ -295,8 +295,8 @@ export const korean = {
     '연습 완주예요. 건너뛰기를 쓴 판은 기록이 남지 않아요. 건너뛰지 않고 다시 달려 보세요.',
   Training: '훈련',
   'MY TRAINING': '나의 훈련',
-  'Saved only on this device. Nothing is sent anywhere.':
-    '이 기기에만 저장돼요. 어디로도 보내지 않아요.',
+  'Saved only on this device. Your entries are never sent.':
+    '이 기기에만 저장돼요. 입력한 기록은 어디로도 보내지 않아요.',
   'MY RACE': '나의 대회',
   'Add your race to start the countdown.': '대회를 추가하면 D-Day를 세어 드려요.',
   'Add a race': '대회 추가',
@@ -902,9 +902,17 @@ function localUnit(text) {
 export function unit(value, uppercase = false) {
   return language === 'ko' && value === 'reps' ? '회' : uppercase ? value.toUpperCase() : value;
 }
+// The page's own title key ("Race Lab" style labels), set once by the shell. null keeps the
+// site title.
+let pageTitleKey = null;
+export function setPageTitle(key) {
+  pageTitleKey = key;
+}
 export function applyStaticLanguage() {
   document.documentElement.lang = language;
-  document.title = tr('FIRST LAP — Your first HYROX race');
+  document.title = pageTitleKey
+    ? `${tr(pageTitleKey)} | FIRST LAP`
+    : tr('FIRST LAP — Your first HYROX race');
   const meta = document.querySelector('meta[name="description"]');
   if (meta)
     meta.content = tr(

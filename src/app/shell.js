@@ -2,9 +2,16 @@
 // starts that page. The race (main.js) loads only on the race page, so other pages never
 // download the race code or the 3D renderer.
 import { initAnalytics, refreshAnalyticsLanguage, track } from '../analytics/index.js';
-import { applyStaticLanguage, getLanguage, initialLanguage, setLocale, tr } from '../i18n/index.js';
+import {
+  applyStaticLanguage,
+  getLanguage,
+  initialLanguage,
+  setLocale,
+  setPageTitle,
+  tr,
+} from '../i18n/index.js';
 import { flags } from './flags.js';
-import { navItems, resolveRoute, subNavItems } from './routes.js';
+import { ROUTES, navItems, pageTitle, resolveRoute, subNavItems } from './routes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,7 +33,10 @@ function renderNav(current) {
         link.href = item.path;
         link.dataset.i18n = item.label;
         link.textContent = tr(item.label);
-        if (item.routes.includes(current)) link.setAttribute('aria-current', 'page');
+        // "page" when the tab opens this very page, "true" when it only holds it (the doubles
+        // plan under Race Lab, the type test and quiz under Home).
+        if (item.routes.includes(current))
+          link.setAttribute('aria-current', item.routes[0] === current ? 'page' : 'true');
         return link;
       }),
     );
@@ -59,9 +69,23 @@ function revealCurrent() {
   }
 }
 
+// Canonical and og:url follow the page, on the site's own origin from the static tag.
+function setPageAddress(id) {
+  const path = ROUTES.find((r) => r.id === id)?.path ?? '/';
+  for (const [selector, attr] of [
+    ['link[rel="canonical"]', 'href'],
+    ['meta[property="og:url"]', 'content'],
+  ]) {
+    const tag = document.querySelector(selector);
+    if (tag) tag.setAttribute(attr, new URL(path, tag.getAttribute(attr)).href);
+  }
+}
+
 const route = resolveRoute(location, flags);
 if (route.redirect) history.replaceState(history.state, '', route.redirect);
 document.body.dataset.view = route.id;
+setPageTitle(pageTitle(route.id));
+setPageAddress(route.id);
 setLocale(initialLanguage());
 renderNav(route.id);
 applyStaticLanguage();

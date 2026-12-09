@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFlags } from '../src/app/flags.js';
-import { navItems, normalizePath, resolveRoute, subNavItems } from '../src/app/routes.js';
+import {
+  navItems,
+  normalizePath,
+  pageTitle,
+  resolveRoute,
+  subNavItems,
+} from '../src/app/routes.js';
 
 const on = { home: true },
   off = { home: false },
@@ -263,6 +269,12 @@ describe('tab bar with every page on', () => {
       'training',
     ]);
   });
+  it('lights the Home tab on the type test and the quiz', () => {
+    const home = navItems(all).find((item) => item.id === 'home');
+    expect(home.path).toBe('/');
+    expect(home.routes).toEqual(['home', 'type-test', 'quiz']);
+    expect(navItems({ home: true, race: true, quiz: true })[0].routes).toEqual(['home', 'quiz']);
+  });
   it('lists the Race Lab pages only inside Race Lab', () => {
     expect(subNavItems('predict', all).map((page) => page.path)).toEqual(['/predict', '/doubles']);
     expect(subNavItems('doubles', all)).toHaveLength(2);
@@ -282,5 +294,14 @@ describe('production build', () => {
     expect(readFlags({ VITE_FEATURES: listed.join(',') })).toEqual(
       readFlags({ VITE_FEATURES: 'all' }),
     );
+  });
+});
+
+describe('pageTitle', () => {
+  it('keeps the site title on home and names every other page', () => {
+    expect(pageTitle('home')).toBeNull();
+    expect(pageTitle('race')).toBe('Race');
+    expect(pageTitle('doubles')).toBe('Doubles');
+    expect(pageTitle('nope')).toBeNull();
   });
 });

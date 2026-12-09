@@ -11,11 +11,12 @@ export const ROUTES = [
   { id: 'challenge', path: '/challenge', flag: 'challenge', label: 'Daily challenge' },
 ];
 
-// The tab bar (top on desktop, bottom on phones): five tabs at most so it fits 320px.
-// "Race Lab" holds the estimate and the doubles plan and opens whichever is on first.
-// The type test and the rules quiz (Discover) are reached from the home page.
+// The tab bar (top on desktop, bottom on phones). Five tabs: the bottom bar fits them at 320px
+// in English and Korean (the CSS shrinks the labels on phones). "Race Lab" holds the estimate
+// and the doubles plan and opens whichever is on first. The type test and the rules quiz
+// (Discover) are reached from the home page, so `marks` lights the Home tab on them.
 export const NAV = [
-  { id: 'home', label: 'Home', routes: ['home'] },
+  { id: 'home', label: 'Home', routes: ['home'], marks: ['type-test', 'quiz'] },
   { id: 'race', label: 'Race', routes: ['race'] },
   { id: 'lab', label: 'Race Lab', routes: ['predict', 'doubles'] },
   { id: 'challenge', label: 'Challenge', routes: ['challenge'] },
@@ -58,7 +59,8 @@ const enabledRoutes = (ids, flags) =>
     .filter((route) => isEnabled(route, flags));
 
 // Tabs for the site navigation: { id, label, path, routes }, where routes are the pages that
-// mark the tab as current. A single tab is no navigation, so it returns none.
+// mark the tab as current (its own pages, then the pages in `marks`). A single tab is no
+// navigation, so it returns none.
 export function navItems(flags = {}) {
   const items = NAV.map((tab) => ({ tab, pages: enabledRoutes(tab.routes, flags) }))
     .filter(({ pages }) => pages.length)
@@ -66,7 +68,7 @@ export function navItems(flags = {}) {
       id: tab.id,
       label: tab.label,
       path: pages[0].path,
-      routes: pages.map((page) => page.id),
+      routes: [...pages, ...enabledRoutes(tab.marks ?? [], flags)].map((page) => page.id),
     }));
   return items.length > 1 ? items : [];
 }
@@ -77,4 +79,10 @@ export function subNavItems(current, flags = {}) {
   const tab = NAV.find((item) => item.routes.includes(current));
   const pages = tab ? enabledRoutes(tab.routes, flags) : [];
   return pages.length > 1 ? pages : [];
+}
+
+// The browser tab title for a page, as an i18n key. null keeps the site title (home).
+export function pageTitle(id) {
+  if (id === 'home') return null;
+  return ROUTES.find((route) => route.id === id)?.label ?? null;
 }
