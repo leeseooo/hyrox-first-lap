@@ -15,6 +15,7 @@ describe('feature flags', () => {
       doubles: true,
       typeTest: true,
       quiz: true,
+      challenge: true,
     });
   });
   it('turns on only the listed pages in production', () => {
@@ -25,6 +26,7 @@ describe('feature flags', () => {
       doubles: false,
       typeTest: false,
       quiz: false,
+      challenge: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({
       home: true,
@@ -33,6 +35,7 @@ describe('feature flags', () => {
       doubles: false,
       typeTest: false,
       quiz: false,
+      challenge: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home, training' })).toEqual({
       home: true,
@@ -41,6 +44,7 @@ describe('feature flags', () => {
       doubles: false,
       typeTest: false,
       quiz: false,
+      challenge: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({
       home: true,
@@ -49,6 +53,7 @@ describe('feature flags', () => {
       doubles: true,
       typeTest: true,
       quiz: true,
+      challenge: true,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({
       home: false,
@@ -57,6 +62,7 @@ describe('feature flags', () => {
       doubles: false,
       typeTest: false,
       quiz: false,
+      challenge: false,
     });
   });
 });
@@ -220,6 +226,31 @@ describe('rules quiz page', () => {
   });
   it('stays out of the top and bottom bars, which are full', () => {
     expect(navItems(all).map((item) => item.id)).not.toContain('quiz');
+    expect(navItems(all)).toHaveLength(6);
+  });
+});
+
+describe('daily challenge page', () => {
+  const all = {
+    home: true,
+    training: true,
+    predict: true,
+    doubles: true,
+    typeTest: true,
+    quiz: true,
+    challenge: true,
+  };
+  it('opens only when its flag is on', () => {
+    expect(resolveRoute(at('/challenge'), all)).toEqual({ id: 'challenge', redirect: null });
+    expect(resolveRoute(at('/challenge/'), all)).toEqual({
+      id: 'challenge',
+      redirect: '/challenge',
+    });
+    expect(resolveRoute(at('/challenge'), { home: true })).toEqual({ id: 'home', redirect: '/' });
+    expect(resolveRoute(at('/challenge'), off)).toEqual({ id: 'race', redirect: '/' });
+  });
+  it('stays out of the top and bottom bars, reached from the home card', () => {
+    expect(navItems(all).map((item) => item.id)).not.toContain('challenge');
     expect(navItems(all)).toHaveLength(6);
   });
 });

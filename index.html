@@ -121,6 +121,20 @@
             <div id="homeTypeTestBody"></div>
             <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
           </article>
+          <article
+            id="homeChallengeCard"
+            class="home-card"
+            aria-labelledby="homeChallengeTitle"
+            hidden
+          >
+            <h2 id="homeChallengeTitle">
+              <span data-i18n="DAILY CHALLENGE">DAILY CHALLENGE</span>
+            </h2>
+            <div id="homeChallengeBody"></div>
+            <a href="/challenge"
+              ><span data-i18n="Open today's challenge">Open today's challenge</span></a
+            >
+          </article>
           <article id="homeQuizCard" class="home-card" aria-labelledby="homeQuizTitle" hidden>
             <h2 id="homeQuizTitle"><span data-i18n="RULES QUIZ">RULES QUIZ</span></h2>
             <div id="homeQuizBody"></div>
@@ -346,6 +360,26 @@
         <section class="training-block type-test-stage" aria-labelledby="typeTestTitle">
           <h2 id="typeTestTitle" tabindex="-1"></h2>
           <div id="typeTestBody"></div>
+        </section>
+      </section>
+      <section id="challengeView" class="training challenge" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="DAILY CHALLENGE">DAILY CHALLENGE</span></div>
+          <p class="training-local">
+            <span
+              data-i18n="One short slice of the race, the same for everyone each UTC day. Results stay on this device."
+              >One short slice of the race, the same for everyone each UTC day. Results stay on this
+              device.</span
+            >
+          </p>
+        </div>
+        <p id="challengeStatus" class="training-status" role="status" aria-live="polite"></p>
+        <section
+          class="training-block type-test-stage challenge-stage"
+          aria-labelledby="challengeTitle"
+        >
+          <h2 id="challengeTitle" tabindex="-1"></h2>
+          <div id="challengeBody"></div>
         </section>
       </section>
       <section id="quizView" class="training quiz" hidden>

@@ -2733,3 +2733,145 @@ html[lang='ko'] .team-badge {
   font-weight: 800;
   color: var(--ink);
 }
+
+/* Daily challenge page (src/app/challenge.js). Reuses the type test's stage and result styles. */
+.challenge-goal {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.challenge-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.challenge-parts li {
+  padding: 4px 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.challenge-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.challenge-stats div {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.challenge-stats dt {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+.challenge-stats dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.challenge-mode {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  color: var(--accent);
+}
+.challenge-now {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+  color: var(--ink);
+}
+.challenge-part {
+  font-size: 20px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.challenge-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.challenge-bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.challenge-bar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+.challenge-heart[data-level='red'] .challenge-bar-fill,
+.challenge-heart[data-level='blown'] .challenge-bar-fill {
+  background: var(--danger);
+}
+.challenge-readout,
+.challenge-heart-row,
+.challenge-whole {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.challenge-whole {
+  display: grid;
+  gap: 6px;
+  justify-content: stretch;
+}
+.challenge-readout strong,
+.challenge-blowups,
+.challenge-heart-text {
+  color: var(--ink);
+  font-weight: 800;
+}
+.challenge-clock {
+  font-size: 22px;
+}
+.challenge-hold {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin: 16px 0 8px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.challenge-hold[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+}
+.challenge-result[data-success='false'] .type-test-name {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .challenge-bar-fill {
+    transition: none;
+  }
+}
