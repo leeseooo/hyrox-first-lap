@@ -8,6 +8,7 @@ import {
   back,
   isFinished,
   isStoredTypeTestResult,
+  localDate,
   latestResult,
   likedPages,
   pickType,
@@ -187,6 +188,23 @@ describe('stored rows', () => {
       null,
     ];
     for (const item of bad) expect(isStoredTypeTestResult(item)).toBe(false);
+  });
+  it('rejects a creation time more than a day ahead', () => {
+    const now = Date.parse(row.createdAt);
+    expect(isStoredTypeTestResult(row, now)).toBe(true);
+    expect(isStoredTypeTestResult({ ...row, createdAt: '2026-12-10T02:00:00.000Z' }, now)).toBe(
+      true,
+    );
+    expect(isStoredTypeTestResult({ ...row, createdAt: '2026-12-10T04:00:00.000Z' }, now)).toBe(
+      false,
+    );
+    expect(latestResult([{ ...row, id: 'f', createdAt: '2099-01-01T00:00:00.000Z' }, row]).id).toBe(
+      'r',
+    );
+  });
+  it('shows the date in the local time zone', () => {
+    const date = new Date(2026, 11, 9, 23, 30);
+    expect(localDate(date.toISOString())).toBe('2026-12-09');
   });
   it('picks the newest valid result', () => {
     const older = { ...row, id: 'old', createdAt: '2026-12-01T00:00:00.000Z' },

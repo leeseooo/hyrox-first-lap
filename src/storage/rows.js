@@ -10,4 +10,4 @@ export const isUsableData = (data) =>
   data.trainingEntries.every(isStoredEntry) &&
   data.predictions.every(isStoredPrediction) &&
   (data.doublesPlans ?? []).every(isStoredDoublesPlan) &&
-  (data.typeTestResults ?? []).every(isStoredTypeTestResult);
+  (data.typeTestResults ?? []).every((row) => isStoredTypeTestResult(row));

@@ -66,13 +66,24 @@ export function likedPages(type, enabled = () => false) {
   return pages.length ? pages : ['race'];
 }
 
-const SCORE_LIMIT = 100;
+const SCORE_LIMIT = 100,
+  DAY_MS = 86400000;
+
+// "YYYY-MM-DD" of a stored time in the device's own time zone.
+export function localDate(iso) {
+  const date = new Date(iso),
+    pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 // A saved result the page can trust: an id, a creation time, the questions version, a known
-// type and one whole-number score per type, with the type among the top scores.
-export function isStoredTypeTestResult(row) {
+// type and one whole-number score per type, with the type among the top scores. A creation
+// time more than a day ahead (a hand-edited file) is refused so it cannot hide newer results.
+export function isStoredTypeTestResult(row, now = Date.now()) {
   if (typeof row?.id !== 'string' || !row.id) return false;
-  if (typeof row.createdAt !== 'string' || Number.isNaN(Date.parse(row.createdAt))) return false;
+  if (typeof row.createdAt !== 'string') return false;
+  const created = Date.parse(row.createdAt);
+  if (Number.isNaN(created) || created > now + DAY_MS) return false;
   if (!Number.isInteger(row.questionsVersion) || row.questionsVersion < 1) return false;
   if (!TYPE_IDS.includes(row.type)) return false;
   const scores = row.scores;
@@ -91,8 +102,9 @@ export function isStoredTypeTestResult(row) {
 // The newest valid saved result, or null.
 export function latestResult(rows = []) {
   return (
-    rows.filter(isStoredTypeTestResult).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ??
-    null
+    rows
+      .filter((row) => isStoredTypeTestResult(row))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
   );
 }
 

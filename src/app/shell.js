@@ -33,6 +33,18 @@ function renderNav(current) {
   }
 }
 
+// On a narrow screen the bottom bar scrolls sideways: keep the current page's link in view and
+// mark the bar when links are out of sight so the CSS can fade its edges.
+function revealCurrent() {
+  for (const nav of document.querySelectorAll('[data-site-nav]')) {
+    const current = nav.querySelector('[aria-current]'),
+      overflow = nav.scrollWidth > nav.clientWidth + 1;
+    nav.toggleAttribute('data-overflow', overflow);
+    if (!current || !overflow) continue;
+    nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }
+}
+
 const route = resolveRoute(location, flags);
 if (route.redirect) history.replaceState(history.state, '', route.redirect);
 document.body.dataset.view = route.id;
@@ -40,6 +52,8 @@ setLocale(initialLanguage());
 renderNav(route.id);
 applyStaticLanguage();
 $('language').value = getLanguage();
+revealCurrent();
+addEventListener('resize', revealCurrent);
 
 if (route.id === 'race') {
   $('raceView').hidden = false;
@@ -91,6 +105,7 @@ if (route.id === 'race') {
     setLocale($('language').value);
     applyStaticLanguage();
     refreshAnalyticsLanguage();
+    revealCurrent();
     redraw();
   };
   // A tab left open past midnight should show the new day's countdown when it comes back.

@@ -4,7 +4,7 @@ import { tr } from '../i18n/index.js';
 import { formatRaceClock, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
 import { isStoredDoublesPlan, shareParts as doublesParts } from '../doubles/model.js';
-import { latestResult } from '../type-test/model.js';
+import { latestResult, localDate } from '../type-test/model.js';
 import { isStoredPrediction, shareParts } from '../predictor/model.js';
 import { activeGoal, divisionLabel, formatDuration, isStoredGoal } from '../training/model.js';
 
@@ -161,7 +161,7 @@ function renderDoublesCard(root, data, show) {
 // The newest saved type test result as display text. null when there is none.
 export function typeTestCard(results) {
   const row = latestResult(results);
-  return row ? { type: row.type, date: String(row.createdAt).slice(0, 10) } : null;
+  return row ? { type: row.type, date: localDate(row.createdAt) } : null;
 }
 
 function renderTypeTestCard(root, data, show) {

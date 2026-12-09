@@ -589,6 +589,7 @@ export const korean = {
   'Plan a doubles race': '더블 전략 짜기',
   'Take the rules quiz': '규칙 퀴즈 풀기',
   'Share my type': '내 유형 공유',
+  'Tap again to start over': '한 번 더 누르면 처음부터',
   'Take the test again': '다시 해 보기',
   'My HYROX type on FIRST LAP': 'FIRST LAP에서 본 나의 하이록스 유형',
   'Could not share. Try again later.': '공유하지 못했어요. 잠시 뒤에 다시 해 주세요.',
@@ -609,7 +610,7 @@ export const korean = {
   'You think in kilometres. The runs are where you feel at home, and the stations are short stops between them.':
     '킬로미터로 생각하는 사람이에요. 달리기가 제일 편하고, 스테이션은 그 사이 잠깐 쉬어 가는 곳이에요.',
   'The stations are your favourite part. Sleds, carries and lunges put a smile on your face.':
-    '스테이션이 제일 좋은 사람이에요. 썰매, 캐리, 런지 앞에서 웃음이 나요.',
+    '스테이션이 제일 좋은 사람이에요. 슬레드, 캐리, 런지 앞에서 웃음이 나요.',
   'You like an effort that lasts. Even pace, no drama, all the way to the finish line.':
     '오래 가는 힘을 좋아해요. 고른 페이스로, 흔들림 없이 결승선까지 가요.',
   'You like a plan. Splits, pacing and where to save energy are half the fun for you.':
@@ -621,7 +622,7 @@ export const korean = {
   'The start horn goes. What is your first thought?':
     '출발 신호가 울렸어요. 제일 먼저 드는 생각은?',
   'Find my running pace.': '내 달리기 페이스부터 찾자.',
-  'I cannot wait for the sled.': '썰매가 너무 기다려져.',
+  'I cannot wait for the sled.': '슬레드가 너무 기다려져.',
   'Stay steady. It is a long day.': '차분하게. 오늘은 길어.',
   'Check the plan on my watch.': '시계에 적어 둔 계획부터 확인.',
   'You may do one station twice. Which one?': '스테이션 하나를 두 번 해도 된다면?',
@@ -631,11 +632,11 @@ export const korean = {
   'A long run in the park.': '공원에서 길게 달리기.',
   'Heavy lifts and loud music.': '무거운 무게와 시끄러운 음악.',
   'Drills until the movement is clean.': '동작이 깔끔해질 때까지 반복 연습.',
-  'Whatever the plan says today.': '계획표에 적힌 그대로.',
+  'Whatever the plan says today.': '계획표대로 하는 날.',
   'Someone passes you in the Roxzone. You...': '록스존에서 누가 나를 앞질렀어요. 나는...',
   'Pass them back on the next run.': '다음 달리기에서 다시 앞지른다.',
   'Let them go. My race, my pace.': '보내 준다. 내 경기는 내 페이스로.',
-  'Catch them at the sled.': '썰매에서 따라잡는다.',
+  'Catch them at the sled.': '슬레드에서 따라잡는다.',
   'Smile and wave. We are all in this.': '웃으며 손 흔든다. 다 같이 하는 거니까.',
   'Halfway through, your legs feel heavy. You...': '절반쯤 왔는데 다리가 무거워요. 나는...',
   'Slow down a little and keep moving.': '조금 늦추고 계속 움직인다.',
@@ -649,7 +650,7 @@ export const korean = {
   'Practise each station move once more.': '스테이션 동작을 한 번씩 더 연습한다.',
   'Which race photo would you put on the wall?': '벽에 걸고 싶은 대회 사진은?',
   'Mid-stride on the run.': '달리는 중 한 걸음.',
-  'Red face, dragging the sled.': '빨개진 얼굴로 썰매를 끄는 모습.',
+  'Red face, dragging the sled.': '빨개진 얼굴로 슬레드를 끄는 모습.',
   'Crossing the line, arms up.': '두 팔 들고 결승선을 넘는 순간.',
   'My splits, nice and even.': '고르게 맞춘 내 구간 기록.',
   'One hundred wall balls are waiting. Your way in:': '월볼 100개가 기다려요. 나의 방법은:',

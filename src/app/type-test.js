@@ -11,6 +11,7 @@ import {
   isFinished,
   latestResult,
   likedPages,
+  localDate,
   resultFor,
   resultRow,
   startState,
@@ -92,7 +93,8 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
       }),
       el(
         'fieldset',
-        { class: 'type-test-options' },
+        // Focus lands here on a new question, so the question itself is read out.
+        { class: 'type-test-options', tabindex: '-1' },
         el('legend', {}, tr(question.text)),
         ...question.options.map((option) =>
           el(
@@ -117,8 +119,8 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
           { type: 'submit', class: 'training-primary' },
           tr(last ? 'See my type' : 'Next'),
         ),
-        button('Restart', restart, 'training-link'),
       ),
+      el('div', { class: 'type-test-restart' }, restartButton()),
     );
     form.onsubmit = (event) => {
       event.preventDefault();
@@ -139,6 +141,22 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     }
   }
 
+  // Starting over drops every answer, so it asks for a second tap, like delete does.
+  function restartButton() {
+    const node = button('Restart', null, 'training-link');
+    node.onclick = () => {
+      if (node.dataset.confirm) return restart();
+      node.dataset.confirm = '1';
+      node.textContent = tr('Tap again to start over');
+      setTimeout(() => {
+        if (!node.isConnected) return;
+        delete node.dataset.confirm;
+        node.textContent = tr('Restart');
+      }, 4000);
+    };
+    return node;
+  }
+
   function drawResult(row, saved) {
     const info = TYPES[row.type],
       pages = likedPages(row.type, enabled);
@@ -150,11 +168,7 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
         el('p', { class: 'type-test-name' }, tr(row.type)),
         el('p', { class: 'type-test-description' }, tr(info.description)),
         saved &&
-          el(
-            'p',
-            { class: 'training-hint' },
-            `${tr('Last result')}: ${String(row.createdAt).slice(0, 10)}`,
-          ),
+          el('p', { class: 'training-hint' }, `${tr('Last result')}: ${localDate(row.createdAt)}`),
         el(
           'p',
           { class: 'training-hint' },
@@ -186,8 +200,8 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     try {
       if (test) return drawQuestion();
       const saved = latestResult(store.load().typeTestResults ?? []);
-      // A result this visit could not save still shows; a newer saved one (another tab) wins.
-      const row = finished && (!saved || finished.createdAt >= saved.createdAt) ? finished : saved;
+      // The result this visit just made always shows, saved or not.
+      const row = finished ?? saved;
       if (row) return drawResult(row, row !== finished);
       drawIntro();
     } catch {
@@ -198,13 +212,14 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
   }
 
   const focusTitle = () => title.focus();
+  const focusQuestion = () => body.querySelector('.type-test-options')?.focus();
 
   function start() {
     test = startState();
     body.replaceChildren();
     say('');
     draw();
-    focusTitle();
+    focusQuestion();
   }
 
   function restart() {
@@ -216,7 +231,7 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     test = back(test);
     say('');
     draw();
-    focusTitle();
+    focusQuestion();
   }
 
   function next(optionId) {
@@ -224,7 +239,7 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     say('');
     if (!isFinished(test)) {
       draw();
-      return focusTitle();
+      return focusQuestion();
     }
     const row = store.stamp(resultRow(resultFor(test.answers)));
     test = null;
