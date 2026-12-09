@@ -647,6 +647,16 @@ function updateProgress() {
 function pointerMatches(e) {
   return !e || heldPointer?.id === e.pointerId;
 }
+// Outside focus view the arena lets a vertical swipe scroll the page (touch-action: pan-y), so a
+// touch there waits a moment before it counts as a hold. A swipe cancels the pointer first and
+// neither moves the athlete nor logs race_start.
+const TOUCH_HOLD_DELAY_MS = 150;
+let pendingTouch = null;
+function cancelPendingTouch(e) {
+  if (!pendingTouch || (e && e.pointerId !== pendingTouch.id)) return;
+  clearTimeout(pendingTouch.timer);
+  pendingTouch = null;
+}
 for (const id of ['arena', 'hold']) {
   const el = $(id);
   el.addEventListener('pointerdown', (e) => {
@@ -655,25 +665,36 @@ for (const id of ['arena', 'hold']) {
       e.isPrimary === false ||
       (e.pointerType !== 'touch' && e.button !== 0) ||
       input ||
+      pendingTouch ||
       state.complete ||
       !renderer ||
       contextLost
     )
       return;
+    const hold = () => {
+      pendingTouch = null;
+      heldPointer = { id: e.pointerId, element: el };
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {}
+      start('pointer');
+    };
+    if (id === 'arena' && e.pointerType === 'touch' && !focusMode) {
+      pendingTouch = { id: e.pointerId, timer: setTimeout(hold, TOUCH_HOLD_DELAY_MS) };
+      return;
+    }
     e.preventDefault();
-    heldPointer = { id: e.pointerId, element: el };
-    try {
-      el.setPointerCapture(e.pointerId);
-    } catch {}
-    start('pointer');
+    hold();
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     el.addEventListener(event, (e) => {
+      cancelPendingTouch(e);
       if (input === 'pointer' && pointerMatches(e)) stop();
     });
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 window.addEventListener('pointerup', (e) => {
+  cancelPendingTouch(e);
   if (input === 'pointer' && pointerMatches(e)) stop();
 });
 bindRaceKeyboard({
