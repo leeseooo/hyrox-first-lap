@@ -14,7 +14,7 @@ const browser = await chromium.launch({ executablePath });
 async function openRace(viewport, deviceScaleFactor = 1) {
   const page = await browser.newPage({ viewport, deviceScaleFactor, locale: 'ko-KR' });
   await page.addInitScript(() => localStorage.setItem('first-lap-language', 'ko'));
-  await page.goto(baseUrl);
+  await page.goto(new URL('/race', baseUrl).href);
   await page.waitForFunction(() => window.hyrox?.getState);
   return page;
 }

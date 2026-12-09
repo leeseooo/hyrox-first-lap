@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { readFlags } from '../src/app/flags.js';
+import { navItems, normalizePath, resolveRoute } from '../src/app/routes.js';
+
+const on = { home: true },
+  off = { home: false },
+  at = (pathname, search = '', hash = '') => ({ pathname, search, hash });
+
+describe('feature flags', () => {
+  it('turns everything on in development', () => {
+    expect(readFlags({ DEV: true })).toEqual({ home: true });
+  });
+  it('turns on only the listed pages in production', () => {
+    expect(readFlags({ DEV: false })).toEqual({ home: false });
+    expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({ home: true });
+    expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({ home: true });
+    expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({ home: false });
+  });
+});
+
+describe('normalizePath', () => {
+  it.each([
+    ['/', '/'],
+    ['', '/'],
+    ['/index.html', '/'],
+    ['/race/', '/race'],
+    ['//race//', '/race'],
+    ['race', '/race'],
+  ])('%s -> %s', (input, output) => expect(normalizePath(input)).toBe(output));
+});
+
+describe('resolveRoute before the home page ships', () => {
+  it('keeps "/" as the race with every old link untouched', () => {
+    expect(resolveRoute(at('/'), off)).toEqual({ id: 'race', redirect: null });
+    expect(resolveRoute(at('/', '?ghost=men-single_3_a.b'), off)).toEqual({
+      id: 'race',
+      redirect: null,
+    });
+    expect(resolveRoute(at('/', '?art=v1'), off)).toEqual({ id: 'race', redirect: null });
+  });
+  it('opens /race directly', () => {
+    expect(resolveRoute(at('/race'), off)).toEqual({ id: 'race', redirect: null });
+  });
+  it('sends unknown paths to the race on "/" and keeps the query', () => {
+    expect(resolveRoute(at('/nope/deep', '?utm_source=x'), off)).toEqual({
+      id: 'race',
+      redirect: '/?utm_source=x',
+    });
+  });
+});
+
+describe('resolveRoute with the home page', () => {
+  it('shows home on "/"', () => {
+    expect(resolveRoute(at('/'), on)).toEqual({ id: 'home', redirect: null });
+    expect(resolveRoute(at('/', '?utm_source=x&internal=1'), on)).toEqual({
+      id: 'home',
+      redirect: null,
+    });
+  });
+  it('moves old race links from "/" to /race with the query and hash', () => {
+    expect(resolveRoute(at('/', '?ghost=men-single_3_a.b', '#x'), on)).toEqual({
+      id: 'race',
+      redirect: '/race?ghost=men-single_3_a.b#x',
+    });
+    expect(resolveRoute(at('/', '?art=v1&utm_source=x'), on)).toEqual({
+      id: 'race',
+      redirect: '/race?art=v1&utm_source=x',
+    });
+  });
+  it('tidies a trailing slash so relative links keep working', () => {
+    expect(resolveRoute(at('/race/', '?ghost=a'), on)).toEqual({
+      id: 'race',
+      redirect: '/race?ghost=a',
+    });
+  });
+  it('treats /index.html as "/"', () => {
+    expect(resolveRoute(at('/index.html'), on)).toEqual({ id: 'home', redirect: '/' });
+    expect(resolveRoute(at('/index.html', '?ghost=a'), on)).toEqual({
+      id: 'race',
+      redirect: '/race?ghost=a',
+    });
+  });
+  it('sends unknown paths home', () => {
+    expect(resolveRoute(at('/predict'), on)).toEqual({ id: 'home', redirect: '/' });
+  });
+});
+
+describe('navItems', () => {
+  it('shows no navigation while the race is the only page', () => {
+    expect(navItems(off)).toEqual([]);
+  });
+  it('lists home and race once home ships', () => {
+    expect(navItems(on).map((item) => item.path)).toEqual(['/', '/race']);
+  });
+});

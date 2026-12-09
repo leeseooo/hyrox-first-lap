@@ -275,6 +275,19 @@ export const korean = {
   DATE: '날짜',
   'ROXZONE + WORKOUT': '운동 구역 + 종목',
   'Can you pace it better?': '페이스 조절, 더 잘할 수 있나요?',
+  // Site navigation and home page.
+  Main: '주요 메뉴',
+  Home: '홈',
+  Race: '레이스',
+  'HYROX 26/27 SEASON': 'HYROX 26/27 시즌',
+  'Run all 8 kilometres and 8 workouts in about six minutes.':
+    '8km 달리기와 8개 운동을 6분 남짓에 모두 겪어 봐요.',
+  'Start the race': '레이스 시작',
+  'MY BEST': '내 최고 기록',
+  'No race yet. Your best time appears here after your first finish.':
+    '아직 기록이 없어요. 처음 완주하면 여기에 최고 기록이 보여요.',
+  'Game times, converted to a race clock. Not a real race result.':
+    '게임 기록을 대회 시간으로 환산한 값이에요. 실제 대회 기록은 아니에요.',
   'Practice finish — skips do not count. Race again without skipping to set a time.':
     '연습 완주예요. 건너뛰기를 쓴 판은 기록이 남지 않아요. 건너뛰지 않고 다시 달려 보세요.',
 };

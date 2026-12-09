@@ -1887,3 +1887,123 @@ html[lang='ko'] .team-badge {
     font-size: 11px;
   }
 }
+
+/* Site navigation and the home page (src/app). The race page keeps its own layout above. */
+.site-nav {
+  display: flex;
+  gap: 4px;
+}
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+}
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  color: var(--ink);
+}
+.site-nav a[aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.site-nav-bottom {
+  display: none;
+}
+.home {
+  display: grid;
+  gap: 28px;
+  padding-bottom: 40px;
+}
+.home-hero p {
+  max-width: 560px;
+  margin: 14px 0 22px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.home-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+  font-weight: 800;
+  text-decoration: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+.home-card {
+  padding: 20px;
+  background: var(--surface);
+  border-top: 2px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.home-card h2 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  color: var(--accent);
+}
+.home-card p {
+  margin: 0 0 10px;
+}
+.home-card a {
+  color: var(--ink);
+}
+.home-card-note {
+  font-size: 12px;
+}
+.home-best {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.home-best li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+}
+.home-best strong {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  /* The race reserves room for its fixed controls; other pages need room for the tab bar. */
+  body:not([data-view='race']) {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .header-actions .site-nav {
+    display: none;
+  }
+  .site-nav-bottom {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    justify-content: space-around;
+    padding: 4px 8px env(safe-area-inset-bottom, 0px);
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  body:not([data-view='race']) .site-nav-bottom:not([hidden]) {
+    display: flex;
+  }
+  .site-nav-bottom a {
+    flex: 1;
+    justify-content: center;
+  }
+}
