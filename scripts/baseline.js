@@ -65,7 +65,7 @@ for (const [device, { viewport, scale }] of Object.entries(DEVICES)) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: scale, locale: 'ko-KR' });
   await page.addInitScript(instrument);
   await page.addInitScript(() => localStorage.setItem('first-lap-language', 'ko'));
-  await page.goto(baseUrl);
+  await page.goto(new URL('/race', baseUrl).href);
   await page.waitForFunction(() => window.hyrox?.getState);
   report.gpu ??= await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl');
