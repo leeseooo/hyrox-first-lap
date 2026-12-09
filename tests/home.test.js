@@ -52,6 +52,9 @@ describe('Korean copy', () => {
       '../src/app/doubles.js',
       '../src/doubles/model.js',
       '../src/doubles/rules.js',
+      '../src/app/type-test.js',
+      '../src/type-test/model.js',
+      '../src/type-test/questions.js',
     ]
       .flatMap((path) => [...read(path).matchAll(/'([A-Z][^'\n]*)'/g)].map((m) => m[1]))
       .filter((key) => !code.includes(key));

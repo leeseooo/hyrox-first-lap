@@ -2003,8 +2003,13 @@ html[lang='ko'] .team-badge {
     display: flex;
   }
   .site-nav-bottom a {
-    flex: 1;
+    flex: 1 0 auto;
     justify-content: center;
+  }
+  /* Six pages do not fit 360px: the bar scrolls sideways instead of cutting links off. */
+  .site-nav-bottom {
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }
 
@@ -2487,4 +2492,124 @@ html[lang='ko'] .team-badge {
 }
 .doubles-rules li {
   font-size: 14px;
+}
+
+/* HYROX type test page (src/app/type-test.js). */
+.type-test-question {
+  display: grid;
+  gap: 16px;
+}
+.type-test-progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.type-test-progress::-webkit-progress-bar {
+  background: var(--surface-2);
+}
+.type-test-progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+.type-test-progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.type-test-options {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.type-test-options legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.type-test-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.type-test-option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.type-test-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.type-test-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.type-test-enter {
+  animation: type-test-in 0.2s ease-out;
+}
+@keyframes type-test-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.type-test-result p {
+  margin: 0 0 12px;
+}
+.type-test-name {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.type-test-description {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.type-test-likes-title {
+  margin: 20px 0 4px;
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  color: var(--accent);
+}
+.type-test-likes {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.type-test-likes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-test-enter {
+    animation: none;
+  }
+  .type-test-progress::-webkit-progress-value {
+    transition: none;
+  }
 }

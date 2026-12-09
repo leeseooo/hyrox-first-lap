@@ -6,6 +6,7 @@ export const ROUTES = [
   { id: 'training', path: '/training', flag: 'training', label: 'Training' },
   { id: 'predict', path: '/predict', flag: 'predict', label: 'Estimate' },
   { id: 'doubles', path: '/doubles', flag: 'doubles', label: 'Doubles' },
+  { id: 'type-test', path: '/type-test', flag: 'typeTest', label: 'Type test' },
 ];
 
 // Query parameters that only mean something to the race. Old share links put them on "/".
