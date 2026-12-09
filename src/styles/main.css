@@ -2553,6 +2553,10 @@ html[lang='ko'] .team-badge {
 .type-test-options:focus {
   outline: none;
 }
+.type-test-options:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
 .type-test-restart {
   margin-top: 28px;
   padding-top: 14px;
@@ -2662,13 +2666,24 @@ html[lang='ko'] .team-badge {
 .quiz-question fieldset:disabled .type-test-option {
   cursor: default;
 }
+/* The inset shadow thickens the border without moving the layout. */
 .quiz-question .type-test-option.is-answer {
   border-color: var(--accent);
-  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .quiz-question .type-test-option.is-missed {
   border-color: var(--danger);
-  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+.quiz-tag {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.quiz-question .is-missed .quiz-tag {
+  color: var(--danger);
 }
 .quiz-feedback {
   padding: 12px 14px;

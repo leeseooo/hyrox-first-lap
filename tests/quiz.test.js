@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   CATEGORIES,
@@ -23,7 +24,13 @@ import {
   sourceOf,
   wrongIds,
 } from '../src/quiz/model.js';
-import { isStoredQuizProgress, progressCounts } from '../src/quiz/progress.js';
+import {
+  CURRENT_IDS,
+  CURRENT_SEASON as HOME_SEASON,
+  QUIZ_VERSION,
+  isStoredQuizProgress,
+  progressCounts,
+} from '../src/quiz/progress.js';
 import { isUsableData } from '../src/storage/rows.js';
 import { quizCard } from '../src/app/home.js';
 import { setLocale } from '../src/i18n/index.js';
@@ -84,6 +91,12 @@ describe('question bank', () => {
       expect(topics).toContain(q.category);
       expect(divisions).toContain(q.division);
     }
+  });
+  it('gives the home page the same current season and ids as the bank', () => {
+    expect(HOME_SEASON).toBe(CURRENT_SEASON);
+    expect(CURRENT_IDS).toEqual(
+      QUESTIONS.filter((q) => q.season === CURRENT_SEASON).map((q) => q.id),
+    );
   });
   it('has enough questions in every topic for a round of five', () => {
     for (const { id } of CATEGORIES)
@@ -223,6 +236,18 @@ describe('progress', () => {
     expect(isStoredQuizProgress(withRow({ ...row, at: '2099-01-01T00:00:00Z' }), NOW)).toBe(false);
     expect(isStoredQuizProgress({ ...good, questions: { 'Bad Id': row } }, NOW)).toBe(false);
   });
+  it('does not trust progress saved by a newer version', () => {
+    const good = applyRound(null, round, NOW);
+    expect(isStoredQuizProgress({ ...good, version: QUIZ_VERSION + 1 }, NOW)).toBe(false);
+  });
+  it('counts only questions of the current season that are still in the bank', () => {
+    const good = applyRound(null, round, NOW),
+      row = { seen: 1, correct: 1, last: 'right', at: NOW.toISOString() },
+      extra = { ...good, questions: { ...good.questions, 'gone-question': row } };
+    expect(progressCounts(extra)).toEqual({ tried: 5, right: 5 });
+    expect(quizCard(extra, NOW)).toEqual({ tried: 5, right: 5 });
+    expect(quizCard({ ...good, questions: { 'gone-question': row } }, NOW)).toBeNull();
+  });
   it('is checked before an import replaces everything', () => {
     const data = {
       raceGoals: [],
@@ -252,5 +277,31 @@ describe('sources', () => {
       page: 4,
       url: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     });
+  });
+});
+
+// Native replaceChildren and append print `false` for `cond && el(...)`; only el() skips it.
+describe('page DOM building', () => {
+  const topLevelAnd = (source, start) => {
+    let depth = 0;
+    for (let i = start; i < source.length; i += 1) {
+      const c = source[i];
+      if (c === '(' || c === '[' || c === '{') depth += 1;
+      else if (c === ')' || c === ']' || c === '}') {
+        depth -= 1;
+        if (depth === 0) return false;
+      } else if (depth === 1 && source.startsWith('&&', i)) return true;
+    }
+    return false;
+  };
+  it('never passes a maybe-false child straight to replaceChildren or append', () => {
+    const dir = new URL('../src/app/', import.meta.url);
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.js'))) {
+      const source = readFileSync(new URL(file, dir), 'utf8');
+      for (const match of source.matchAll(/\.(replaceChildren|append)\(/g)) {
+        const open = match.index + match[0].length - 1;
+        expect(topLevelAnd(source, open), `${file} at ${match.index}`).toBe(false);
+      }
+    }
   });
 });

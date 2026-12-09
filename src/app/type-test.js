@@ -17,7 +17,7 @@ import {
   startState,
 } from '../type-test/model.js';
 import { ROUTES } from './routes.js';
-import { el } from './ui.js';
+import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
   quota: 'Storage is full. Your type shows now but was not saved.',
@@ -95,7 +95,12 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
         'fieldset',
         // Focus lands here on a new question, so the question itself is read out.
         { class: 'type-test-options', tabindex: '-1' },
-        el('legend', {}, tr(question.text)),
+        el(
+          'legend',
+          {},
+          el('span', { class: 'sr-only' }, `${tr('Question')} ${test.index + 1} / ${total}. `),
+          tr(question.text),
+        ),
         ...question.options.map((option) =>
           el(
             'label',
@@ -262,16 +267,12 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
       `${location.origin}/type-test`,
     ].join(' ');
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        onEvent('share', { method: 'native', content_type: 'type_test' });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      onEvent('share', { method: 'copy', content_type: 'type_test' });
-      say('Copied. Paste it anywhere.');
-    } catch (error) {
-      if (error?.name !== 'AbortError') say('Could not share. Try again later.', 'error');
+      const method = await shareText(text);
+      if (!method) return;
+      onEvent('share', { method, content_type: 'type_test' });
+      if (method === 'copy') say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Try again later.', 'error');
     }
   }
 

@@ -1,8 +1,8 @@
 // HYROX rules quiz: filters, rounds, grading and the progress kept on this device.
 // Pure functions only: no DOM, no storage. Randomness comes in as `rng` (a function returning
 // 0 <= x < 1) so tests can fix it.
-import { COUNT_LIMIT, isStoredQuizProgress, progressCounts } from './progress.js';
-import { QUESTIONS, QUIZ_VERSION, SOURCES } from './questions.js';
+import { COUNT_LIMIT, QUIZ_VERSION, isStoredQuizProgress, progressCounts } from './progress.js';
+import { QUESTIONS, SOURCES } from './questions.js';
 
 export { QUESTIONS, QUIZ_VERSION, SOURCES, isStoredQuizProgress, progressCounts };
 

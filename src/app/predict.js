@@ -18,7 +18,7 @@ import {
   validateInputs,
 } from '../predictor/model.js';
 import { formatDuration, isStoredEntry } from '../training/model.js';
-import { el } from './ui.js';
+import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
   quota: 'Storage is full. Export your data, then delete old sessions.',
@@ -431,16 +431,12 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
         `${location.origin}/predict`,
       ].join(' ');
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        onEvent('share', { method: 'native', content_type: 'prediction' });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      onEvent('share', { method: 'copy', content_type: 'prediction' });
-      say('Copied. Paste it anywhere.');
-    } catch (error) {
-      if (error?.name !== 'AbortError') say('Could not share. Copy the numbers by hand.', 'error');
+      const method = await shareText(text);
+      if (!method) return;
+      onEvent('share', { method, content_type: 'prediction' });
+      if (method === 'copy') say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Copy the numbers by hand.', 'error');
     }
   };
 

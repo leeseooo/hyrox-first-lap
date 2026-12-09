@@ -710,6 +710,12 @@ export const korean = {
   'See my score': '내 점수 보기',
   'Quit this round': '이번 판 그만하기',
   'Tap again to quit': '한 번 더 누르면 그만해요',
+  'Tap again to quit. This round will not be saved.':
+    '한 번 더 누르면 그만해요. 이번 판은 저장하지 않아요.',
+  'Your answer': '내가 고른 답',
+  'Your answer, correct': '내가 고른 답, 정답',
+  'Correct answer': '정답',
+  Question: '질문',
   'Round stopped. Nothing was saved.': '이번 판을 그만했어요. 저장한 것은 없어요.',
   'YOUR SCORE': '내 점수',
   'Every answer right. You know your rules.': '모두 맞혔어요. 규칙을 잘 알고 있네요.',

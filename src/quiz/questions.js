@@ -7,8 +7,6 @@
 // A new season adds its own questions with a new `season`; old ones stay, labelled with their
 // season, so they never read as the current rules.
 
-export const QUIZ_VERSION = 1;
-
 export const SOURCES = {
   'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf': 'HYROX Single Rulebook',
   'https://maintain.hyrox.com/rulebooks/HYROX_RulebookDoubles_EN.pdf': 'HYROX Doubles Rulebook',
@@ -177,36 +175,36 @@ export const QUESTIONS = [
     difficulty: 2,
     type: 'choice',
     question: {
-      en: 'On the run course, who must use the Fast Lane?',
-      ko: '러닝 코스에서 패스트 레인을 꼭 써야 하는 사람은 누구일까요?',
+      en: 'From which pace must you run in the Fast Lane?',
+      ko: '1km를 몇 분 이내로 달리면 패스트 레인을 꼭 써야 할까요?',
     },
     options: [
       {
         id: 'a',
         text: {
-          en: 'Anyone running 3:00/km or faster',
-          ko: '1km에 3분 페이스 이내로 달리는 사람',
+          en: '3:00/km',
+          ko: '3분',
         },
       },
       {
         id: 'b',
         text: {
-          en: 'Only racers in a Pro division',
-          ko: '프로 디비전 선수만',
+          en: 'No pace rule: only Pro racers use it',
+          ko: '페이스와 상관없이 프로 디비전 선수만',
         },
       },
       {
         id: 'c',
         text: {
-          en: 'Anyone running 4:00/km or faster',
-          ko: '1km에 4분 페이스 이내로 달리는 사람',
+          en: '4:00/km',
+          ko: '4분',
         },
       },
       {
         id: 'd',
         text: {
-          en: 'Anyone running 5:00/km or faster',
-          ko: '1km에 5분 페이스 이내로 달리는 사람',
+          en: '5:00/km',
+          ko: '5분',
         },
       },
     ],

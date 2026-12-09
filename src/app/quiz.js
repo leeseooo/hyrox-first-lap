@@ -23,7 +23,7 @@ import {
   sourceOf,
   wrongIds,
 } from '../quiz/model.js';
-import { el } from './ui.js';
+import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
   quota: 'Storage is full. Your score shows now but was not saved.',
@@ -45,11 +45,18 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
   let filters = { ...DEFAULT_FILTERS },
     round = null,
     done = null,
-    retry = false;
+    retry = false,
+    // The status message is kept as its English key so a language change redraws it.
+    notice = { message: '', tone: 'info' };
+
+  function showNotice() {
+    status.dataset.tone = notice.tone;
+    status.textContent = notice.message ? tr(notice.message) : '';
+  }
 
   function say(message, tone = 'info') {
-    status.dataset.tone = tone;
-    status.textContent = message ? tr(message) : '';
+    notice = { message, tone };
+    showNotice();
   }
 
   const button = (text, onclick, className = '') =>
@@ -141,12 +148,16 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
           'Answer, then see the reason and the rulebook page. Questions you missed come back first.',
         ),
       ),
-      summary.tried > 0 &&
-        el(
-          'p',
-          { class: 'training-hint' },
-          `${tr('Tried')} ${summary.tried} / ${summary.total}, ${tr('right last time')} ${summary.right}`,
-        ),
+      // replaceChildren would print `false`, so the optional line is added only when present.
+      ...(summary.tried > 0
+        ? [
+            el(
+              'p',
+              { class: 'training-hint' },
+              `${tr('Tried')} ${summary.tried} / ${summary.total}, ${tr('right last time')} ${summary.right}`,
+            ),
+          ]
+        : []),
       form,
     );
     refresh();
@@ -211,15 +222,22 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       el(
         'fieldset',
         { class: 'type-test-options', tabindex: '-1', disabled: answered },
-        el('legend', {}, local(question.question)),
+        // Focus lands on the fieldset, so the legend carries "Question N / M" for screen readers.
+        el(
+          'legend',
+          {},
+          el('span', { class: 'sr-only' }, `${tr('Question')} ${round.index + 1} / ${total}. `),
+          local(question.question),
+        ),
         ...round.order[id].map((optionId) => {
-          const mark = !answered
-            ? ''
-            : question.correctOptionIds.includes(optionId)
-              ? 'is-answer'
-              : optionId === picked
-                ? 'is-missed'
-                : '';
+          const isAnswer = answered && question.correctOptionIds.includes(optionId),
+            isMissed = answered && !isAnswer && optionId === picked,
+            mark = isAnswer ? 'is-answer' : isMissed ? 'is-missed' : '',
+            // Colour alone is not enough: the marked options also say what they are.
+            tag =
+              (isAnswer && optionId === picked && 'Your answer, correct') ||
+              (isAnswer && 'Correct answer') ||
+              (isMissed && 'Your answer');
           return el(
             'label',
             { class: `type-test-option ${mark}`.trim() },
@@ -230,6 +248,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
               checked: optionId === (picked ?? pending),
             }),
             el('span', {}, optionLabel(question, optionId)),
+            tag && el('span', { class: 'quiz-tag' }, tr(tag)),
           );
         }),
       ),
@@ -268,10 +287,12 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       if (node.dataset.confirm) return quit();
       node.dataset.confirm = '1';
       node.textContent = tr('Tap again to quit');
+      say('Tap again to quit. This round will not be saved.');
       setTimeout(() => {
         if (!node.isConnected) return;
         delete node.dataset.confirm;
         node.textContent = tr('Quit this round');
+        if (notice.message === 'Tap again to quit. This round will not be saved.') say('');
       }, 4000);
     };
     return node;
@@ -340,6 +361,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
   }
 
   function draw() {
+    showNotice();
     try {
       if (round) return drawQuestion();
       if (done) return drawScore();
@@ -356,6 +378,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
   const focusQuestion = () => body.querySelector('.type-test-options')?.focus();
 
   function start(next, isRetry) {
+    if (!next.ids.length) return say('No questions match. Try another topic or division.', 'error');
     round = next;
     done = null;
     retry = isRetry;
@@ -396,14 +419,18 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
     done = round;
     round = null;
     const { correct, total } = score(done);
-    const saved = store.update((data) => ({
-      ...data,
-      quizProgress: applyRound(
-        isStoredQuizProgress(data.quizProgress, now()) ? data.quizProgress : null,
-        done,
-        now(),
-      ),
-    }));
+    // Progress this version cannot read (a newer FIRST LAP) is left alone, never replaced.
+    const existing = store.load().quizProgress ?? null,
+      saved = !isStoredQuizProgress(existing, now())
+        ? { ok: false, error: 'readonly' }
+        : store.update((data) => ({
+            ...data,
+            quizProgress: applyRound(
+              isStoredQuizProgress(data.quizProgress, now()) ? data.quizProgress : null,
+              done,
+              now(),
+            ),
+          }));
     say(saved.ok ? '' : (SAVE_ERRORS[saved.error] ?? SAVE_ERRORS.invalid), 'error');
     onEvent('quiz_complete', {
       category: filters.category,
@@ -424,16 +451,12 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       `${location.origin}/quiz`,
     ].join(' ');
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        onEvent('share', { method: 'native', content_type: 'quiz' });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      onEvent('share', { method: 'copy', content_type: 'quiz' });
-      say('Copied. Paste it anywhere.');
-    } catch (error) {
-      if (error?.name !== 'AbortError') say('Could not share. Try again later.', 'error');
+      const method = await shareText(text);
+      if (!method) return;
+      onEvent('share', { method, content_type: 'quiz' });
+      if (method === 'copy') say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Try again later.', 'error');
     }
   }
 

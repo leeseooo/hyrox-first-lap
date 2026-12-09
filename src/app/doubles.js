@@ -18,7 +18,7 @@ import {
 import { RULES_SOURCE, SPLIT_RULES } from '../doubles/rules.js';
 import { isStoredPrediction, stationLabel } from '../predictor/model.js';
 import { formatDuration, isStoredEntry } from '../training/model.js';
-import { el } from './ui.js';
+import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
   quota: 'Storage is full. Export your data, then delete old sessions.',
@@ -594,16 +594,12 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
         `${location.origin}/`,
       ].join(' ');
     try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        onEvent('share', { method: 'native', content_type: 'doubles_plan' });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      onEvent('share', { method: 'copy', content_type: 'doubles_plan' });
-      say('Copied. Paste it anywhere.');
-    } catch (error) {
-      if (error?.name !== 'AbortError') say('Could not share. Copy the numbers by hand.', 'error');
+      const method = await shareText(text);
+      if (!method) return;
+      onEvent('share', { method, content_type: 'doubles_plan' });
+      if (method === 'copy') say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Copy the numbers by hand.', 'error');
     }
   };
 
