@@ -111,6 +111,16 @@
               ><span data-i18n="Open the doubles plan">Open the doubles plan</span></a
             >
           </article>
+          <article
+            id="homeTypeTestCard"
+            class="home-card"
+            aria-labelledby="homeTypeTestTitle"
+            hidden
+          >
+            <h2 id="homeTypeTestTitle"><span data-i18n="MY HYROX TYPE">MY HYROX TYPE</span></h2>
+            <div id="homeTypeTestBody"></div>
+            <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
+          </article>
           <article class="home-card" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
@@ -316,6 +326,21 @@
               it.</span
             >
           </p>
+        </section>
+      </section>
+      <section id="typeTestView" class="training type-test" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="HYROX TYPE TEST">HYROX TYPE TEST</span></div>
+          <p class="training-local">
+            <span data-i18n="Just for fun. Not a fitness test and not a training plan."
+              >Just for fun. Not a fitness test and not a training plan.</span
+            >
+          </p>
+        </div>
+        <p id="typeTestStatus" class="training-status" role="status" aria-live="polite"></p>
+        <section class="training-block type-test-stage" aria-labelledby="typeTestTitle">
+          <h2 id="typeTestTitle" tabindex="-1"></h2>
+          <div id="typeTestBody"></div>
         </section>
       </section>
       <section id="doublesView" class="training doubles" hidden>

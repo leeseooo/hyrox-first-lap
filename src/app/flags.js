@@ -1,7 +1,7 @@
 // Build-time switches for pages that are not ready for everyone yet.
 // `npm run dev` turns every page on; a production build turns on only the names in
 // VITE_FEATURES (comma separated, or "all").
-export const FEATURE_NAMES = ['home', 'training', 'predict', 'doubles'];
+export const FEATURE_NAMES = ['home', 'training', 'predict', 'doubles', 'typeTest'];
 
 export function readFlags(env = {}) {
   const listed = String(env.VITE_FEATURES ?? '')

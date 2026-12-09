@@ -3,9 +3,11 @@
 import { isStoredDoublesPlan } from '../doubles/model.js';
 import { isStoredPrediction } from '../predictor/model.js';
 import { isStoredEntry, isStoredGoal } from '../training/model.js';
+import { isStoredTypeTestResult } from '../type-test/model.js';
 
 export const isUsableData = (data) =>
   data.raceGoals.every(isStoredGoal) &&
   data.trainingEntries.every(isStoredEntry) &&
   data.predictions.every(isStoredPrediction) &&
-  (data.doublesPlans ?? []).every(isStoredDoublesPlan);
+  (data.doublesPlans ?? []).every(isStoredDoublesPlan) &&
+  (data.typeTestResults ?? []).every((row) => isStoredTypeTestResult(row));

@@ -13,6 +13,7 @@ describe('feature flags', () => {
       training: true,
       predict: true,
       doubles: true,
+      typeTest: true,
     });
   });
   it('turns on only the listed pages in production', () => {
@@ -21,30 +22,35 @@ describe('feature flags', () => {
       training: false,
       predict: false,
       doubles: false,
+      typeTest: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({
       home: true,
       training: false,
       predict: false,
       doubles: false,
+      typeTest: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'home, training' })).toEqual({
       home: true,
       training: true,
       predict: false,
       doubles: false,
+      typeTest: false,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({
       home: true,
       training: true,
       predict: true,
       doubles: true,
+      typeTest: true,
     });
     expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({
       home: false,
       training: false,
       predict: false,
       doubles: false,
+      typeTest: false,
     });
   });
 });
@@ -172,5 +178,21 @@ describe('doubles page', () => {
       '/predict',
       '/doubles',
     ]);
+  });
+});
+
+describe('type test page', () => {
+  const all = { home: true, training: true, predict: true, doubles: true, typeTest: true };
+  it('opens only when its flag is on', () => {
+    expect(resolveRoute(at('/type-test'), all)).toEqual({ id: 'type-test', redirect: null });
+    expect(resolveRoute(at('/type-test/'), all)).toEqual({
+      id: 'type-test',
+      redirect: '/type-test',
+    });
+    expect(resolveRoute(at('/type-test'), { home: true })).toEqual({ id: 'home', redirect: '/' });
+    expect(resolveRoute(at('/type-test'), off)).toEqual({ id: 'race', redirect: '/' });
+  });
+  it('joins the navigation last', () => {
+    expect(navItems(all).at(-1).path).toBe('/type-test');
   });
 });

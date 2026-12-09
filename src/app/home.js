@@ -4,6 +4,7 @@ import { tr } from '../i18n/index.js';
 import { formatRaceClock, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
 import { isStoredDoublesPlan, shareParts as doublesParts } from '../doubles/model.js';
+import { latestResult, localDate } from '../type-test/model.js';
 import { isStoredPrediction, shareParts } from '../predictor/model.js';
 import { activeGoal, divisionLabel, formatDuration, isStoredGoal } from '../training/model.js';
 
@@ -157,6 +158,36 @@ function renderDoublesCard(root, data, show) {
   );
 }
 
+// The newest saved type test result as display text. null when there is none.
+export function typeTestCard(results) {
+  const row = latestResult(results);
+  return row ? { type: row.type, date: localDate(row.createdAt) } : null;
+}
+
+function renderTypeTestCard(root, data, show) {
+  const card = root.querySelector('#homeTypeTestCard');
+  if (!card) return;
+  card.hidden = !show || !data;
+  if (card.hidden) return;
+  const body = root.querySelector('#homeTypeTestBody'),
+    info = typeTestCard(data.typeTestResults ?? []),
+    line = (className, text) => {
+      const node = document.createElement('span');
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+  if (!info)
+    return body.replaceChildren(
+      line('countdown-name', tr('Find your HYROX type in about a minute.')),
+    );
+  body.replaceChildren(
+    line('countdown-days', tr(info.type)),
+    line('countdown-meta', `${tr('Last result')}: ${info.date}`),
+    line('countdown-meta', tr('Just for fun.')),
+  );
+}
+
 // data: the store data, or null when no page that uses it is on. cards: which cards to show.
 export function renderHome(
   root,
@@ -166,6 +197,7 @@ export function renderHome(
   renderRaceCard(root, cards.race ? data : null, now);
   renderPredictCard(root, data, cards.predict);
   renderDoublesCard(root, data, cards.doubles);
+  renderTypeTestCard(root, data, cards.typeTest);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
   root.querySelector('#homeBestEmpty').hidden = rows.length > 0;
