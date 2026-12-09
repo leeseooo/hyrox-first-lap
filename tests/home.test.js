@@ -5,6 +5,7 @@ import { korean, setLocale, tr } from '../src/i18n/index.js';
 import { RULES_VERSION } from '../src/race/pacing.js';
 import { ROUTES } from '../src/app/routes.js';
 import { EXERCISES, SESSION_TYPES } from '../src/training/model.js';
+import { SOURCES } from '../src/quiz/questions.js';
 
 const storage = (value) => ({ getItem: () => JSON.stringify(value) });
 
@@ -55,6 +56,9 @@ describe('Korean copy', () => {
       '../src/app/type-test.js',
       '../src/type-test/model.js',
       '../src/type-test/questions.js',
+      '../src/app/quiz.js',
+      '../src/quiz/model.js',
+      '../src/quiz/progress.js',
     ]
       .flatMap((path) => [...read(path).matchAll(/'([A-Z][^'\n]*)'/g)].map((m) => m[1]))
       .filter((key) => !code.includes(key));
@@ -64,6 +68,8 @@ describe('Korean copy', () => {
       'each hand',
       'partial',
       'vs previous',
+      'right last time',
+      ...Object.values(SOURCES),
     );
     setLocale('ko');
     const missing = [...new Set(keys)].filter((key) => !korean[key] && tr(key) === key);

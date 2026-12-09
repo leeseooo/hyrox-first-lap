@@ -5,6 +5,7 @@ import { formatRaceClock, loadBest } from '../race/record.js';
 import { countdown, dDayLabel } from '../training/dates.js';
 import { isStoredDoublesPlan, shareParts as doublesParts } from '../doubles/model.js';
 import { latestResult, localDate } from '../type-test/model.js';
+import { isStoredQuizProgress, progressCounts } from '../quiz/progress.js';
 import { isStoredPrediction, shareParts } from '../predictor/model.js';
 import { activeGoal, divisionLabel, formatDuration, isStoredGoal } from '../training/model.js';
 
@@ -188,6 +189,36 @@ function renderTypeTestCard(root, data, show) {
   );
 }
 
+// Quiz progress as display numbers. null when no round was played or the saved data is bad.
+export function quizCard(progress, now = new Date()) {
+  if (!progress || !isStoredQuizProgress(progress, now)) return null;
+  const counts = progressCounts(progress);
+  return counts.tried ? counts : null;
+}
+
+function renderQuizCard(root, data, show) {
+  const card = root.querySelector('#homeQuizCard');
+  if (!card) return;
+  card.hidden = !show || !data;
+  if (card.hidden) return;
+  const body = root.querySelector('#homeQuizBody'),
+    info = quizCard(data.quizProgress ?? null),
+    line = (className, text) => {
+      const node = document.createElement('span');
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
+  if (!info)
+    return body.replaceChildren(
+      line('countdown-name', tr('Check what you know about HYROX rules.')),
+    );
+  body.replaceChildren(
+    line('countdown-days', `${info.right} / ${info.tried}`),
+    line('countdown-meta', tr('Right on the last try, out of questions tried')),
+  );
+}
+
 // data: the store data, or null when no page that uses it is on. cards: which cards to show.
 export function renderHome(
   root,
@@ -198,6 +229,7 @@ export function renderHome(
   renderPredictCard(root, data, cards.predict);
   renderDoublesCard(root, data, cards.doubles);
   renderTypeTestCard(root, data, cards.typeTest);
+  renderQuizCard(root, data, cards.quiz);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
   root.querySelector('#homeBestEmpty').hidden = rows.length > 0;

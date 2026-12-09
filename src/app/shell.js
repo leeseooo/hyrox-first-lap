@@ -82,6 +82,11 @@ if (route.id === 'race') {
       view = $('typeTestView');
     view.hidden = false;
     redraw = renderTypeTest(view, { store, onEvent: track, flags });
+  } else if (route.id === 'quiz') {
+    const { renderQuiz } = await import('./quiz.js'),
+      view = $('quizView');
+    view.hidden = false;
+    redraw = renderQuiz(view, { store, onEvent: track });
   } else {
     const { renderHome } = await import('./home.js'),
       view = $('homeView');
@@ -89,12 +94,15 @@ if (route.id === 'race') {
     redraw = () =>
       renderHome(view, browserStorage(), {
         data:
-          flags.training || flags.predict || flags.doubles || flags.typeTest ? store.load() : null,
+          flags.training || flags.predict || flags.doubles || flags.typeTest || flags.quiz
+            ? store.load()
+            : null,
         cards: {
           race: flags.training,
           predict: flags.predict,
           doubles: flags.doubles,
           typeTest: flags.typeTest,
+          quiz: flags.quiz,
         },
       });
     redraw();

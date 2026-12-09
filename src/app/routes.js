@@ -7,6 +7,8 @@ export const ROUTES = [
   { id: 'predict', path: '/predict', flag: 'predict', label: 'Estimate' },
   { id: 'doubles', path: '/doubles', flag: 'doubles', label: 'Doubles' },
   { id: 'type-test', path: '/type-test', flag: 'typeTest', label: 'Type test' },
+  // Reached from the home page and the type test, not the top bar: the bar is full.
+  { id: 'quiz', path: '/quiz', flag: 'quiz', label: 'Rules quiz', nav: false },
 ];
 
 // Query parameters that only mean something to the race. Old share links put them on "/".
@@ -41,6 +43,6 @@ export function resolveRoute({ pathname, search = '', hash = '' }, flags = {}) {
 
 // Links for the site navigation. A single link is no navigation, so it returns none.
 export function navItems(flags = {}) {
-  const items = ROUTES.filter((route) => isEnabled(route, flags));
+  const items = ROUTES.filter((route) => route.nav !== false && isEnabled(route, flags));
   return items.length > 1 ? items : [];
 }

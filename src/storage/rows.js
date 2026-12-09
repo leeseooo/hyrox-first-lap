@@ -2,6 +2,7 @@
 // replaces everything, so a hand-edited or damaged file cannot break a page.
 import { isStoredDoublesPlan } from '../doubles/model.js';
 import { isStoredPrediction } from '../predictor/model.js';
+import { isStoredQuizProgress } from '../quiz/progress.js';
 import { isStoredEntry, isStoredGoal } from '../training/model.js';
 import { isStoredTypeTestResult } from '../type-test/model.js';
 
@@ -10,4 +11,5 @@ export const isUsableData = (data) =>
   data.trainingEntries.every(isStoredEntry) &&
   data.predictions.every(isStoredPrediction) &&
   (data.doublesPlans ?? []).every(isStoredDoublesPlan) &&
-  (data.typeTestResults ?? []).every((row) => isStoredTypeTestResult(row));
+  (data.typeTestResults ?? []).every((row) => isStoredTypeTestResult(row)) &&
+  isStoredQuizProgress(data.quizProgress);

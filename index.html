@@ -121,6 +121,11 @@
             <div id="homeTypeTestBody"></div>
             <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
           </article>
+          <article id="homeQuizCard" class="home-card" aria-labelledby="homeQuizTitle" hidden>
+            <h2 id="homeQuizTitle"><span data-i18n="RULES QUIZ">RULES QUIZ</span></h2>
+            <div id="homeQuizBody"></div>
+            <a href="/quiz"><span data-i18n="Open the rules quiz">Open the rules quiz</span></a>
+          </article>
           <article class="home-card" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
@@ -341,6 +346,23 @@
         <section class="training-block type-test-stage" aria-labelledby="typeTestTitle">
           <h2 id="typeTestTitle" tabindex="-1"></h2>
           <div id="typeTestBody"></div>
+        </section>
+      </section>
+      <section id="quizView" class="training quiz" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="HYROX RULES QUIZ">HYROX RULES QUIZ</span></div>
+          <p class="training-local">
+            <span
+              data-i18n="Season 26/27 rules, written by FIRST LAP from the official rulebooks. Not an official HYROX product. The rulebook always wins."
+              >Season 26/27 rules, written by FIRST LAP from the official rulebooks. Not an official
+              HYROX product. The rulebook always wins.</span
+            >
+          </p>
+        </div>
+        <p id="quizStatus" class="training-status" role="status" aria-live="polite"></p>
+        <section class="training-block type-test-stage quiz-stage" aria-labelledby="quizTitle">
+          <h2 id="quizTitle" tabindex="-1"></h2>
+          <div id="quizBody"></div>
         </section>
       </section>
       <section id="doublesView" class="training doubles" hidden>
