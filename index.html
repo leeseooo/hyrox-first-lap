@@ -104,6 +104,13 @@
             <div id="homePredictBody"></div>
             <a href="/predict"><span data-i18n="Open the estimate">Open the estimate</span></a>
           </article>
+          <article id="homeDoublesCard" class="home-card" aria-labelledby="homeDoublesTitle" hidden>
+            <h2 id="homeDoublesTitle"><span data-i18n="MY DOUBLES PLAN">MY DOUBLES PLAN</span></h2>
+            <div id="homeDoublesBody"></div>
+            <a href="/doubles"
+              ><span data-i18n="Open the doubles plan">Open the doubles plan</span></a
+            >
+          </article>
           <article class="home-card" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
@@ -309,6 +316,156 @@
               it.</span
             >
           </p>
+        </section>
+      </section>
+      <section id="doublesView" class="training doubles" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="DOUBLES PLAN">DOUBLES PLAN</span></div>
+          <p class="training-local">
+            <span
+              data-i18n="A plan from your own numbers. Names stay on this device and are never shared."
+              >A plan from your own numbers. Names stay on this device and are never shared.</span
+            >
+          </p>
+        </div>
+        <p id="doublesStatus" class="training-status" role="status" aria-live="polite"></p>
+
+        <section class="training-block" aria-labelledby="doublesInputTitle">
+          <h2 id="doublesInputTitle" tabindex="-1">
+            <span data-i18n="YOUR TEAM">YOUR TEAM</span>
+          </h2>
+          <form id="doublesForm" class="training-form predict-form" novalidate>
+            <label
+              ><span data-i18n="Division">Division</span
+              ><select name="division" required></select
+            ></label>
+            <label
+              ><span data-i18n="Seconds lost per switch">Seconds lost per switch</span
+              ><input name="handoff" inputmode="numeric" autocomplete="off" required
+            /></label>
+            <label class="predict-wide"
+              ><span data-i18n="Joint 1 km pace (optional)">Joint 1 km pace (optional)</span
+              ><input name="runJoint" placeholder="5:00" autocomplete="off" /><small
+                class="training-hint"
+                ><span data-i18n="Blank: you run together at the slower pace."
+                  >Blank: you run together at the slower pace.</span
+                ></small
+              ></label
+            >
+            <fieldset class="predict-wide doubles-partner">
+              <legend><span data-i18n="Partner A">Partner A</span></legend>
+              <label
+                ><span data-i18n="Nickname (optional, this device only)"
+                  >Nickname (optional, this device only)</span
+                ><input name="nick-a" maxlength="20" autocomplete="off"
+              /></label>
+              <label
+                ><span data-i18n="1 km run at race effort">1 km run at race effort</span
+                ><input name="run-a" placeholder="4:30" autocomplete="off" /><small
+                  class="predict-source"
+                ></small
+              ></label>
+              <div class="doubles-stations" data-built="a"></div>
+            </fieldset>
+            <fieldset class="predict-wide doubles-partner">
+              <legend><span data-i18n="Partner B">Partner B</span></legend>
+              <label
+                ><span data-i18n="Nickname (optional, this device only)"
+                  >Nickname (optional, this device only)</span
+                ><input name="nick-b" maxlength="20" autocomplete="off"
+              /></label>
+              <label
+                ><span data-i18n="1 km run at race effort">1 km run at race effort</span
+                ><input name="run-b" placeholder="4:30" autocomplete="off"
+              /></label>
+              <div class="doubles-stations" data-built="b"></div>
+            </fieldset>
+            <p class="training-hint predict-wide">
+              <span
+                data-i18n="Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch."
+                >Station time: one partner doing the whole station alone. Most per bout: the longest
+                stretch before a switch.</span
+              >
+            </p>
+            <details class="predict-wide predict-assumptions">
+              <summary><span data-i18n="Assumptions">Assumptions</span></summary>
+              <p class="training-hint">
+                <span
+                  data-i18n="These are guesses, not measurements. Change them to match how you train."
+                  >These are guesses, not measurements. Change them to match how you train.</span
+                >
+              </p>
+              <label
+                ><span data-i18n="Roxzone, all transitions">Roxzone, all transitions</span
+                ><input name="roxzone" autocomplete="off" required
+              /></label>
+              <label
+                ><span data-i18n="Station slowdown on race day (%)"
+                  >Station slowdown on race day (%)</span
+                ><input name="slow" inputmode="decimal" autocomplete="off" required
+              /></label>
+            </details>
+            <details id="doublesCustomBox" class="predict-wide predict-assumptions">
+              <summary>
+                <span data-i18n="Custom plan: partner A's share"
+                  >Custom plan: partner A's share</span
+                >
+              </summary>
+              <p class="training-hint">
+                <span
+                  data-i18n="Type how much partner A does. Partner B does the rest. Blank stays 50:50."
+                  >Type how much partner A does. Partner B does the rest. Blank stays 50:50.</span
+                >
+              </p>
+              <div id="doublesCustomFields" class="predict-station-grid"></div>
+            </details>
+            <div class="training-actions">
+              <button type="submit" class="training-primary">
+                <span data-i18n="Plan the split">Plan the split</span>
+              </button>
+              <button type="button" id="doublesFill">
+                <span data-i18n="Fill partner A from my log">Fill partner A from my log</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section
+          id="doublesResultBlock"
+          class="training-block"
+          aria-labelledby="doublesResultTitle"
+          hidden
+        >
+          <h2 id="doublesResultTitle" tabindex="-1"><span data-i18n="PLAN">PLAN</span></h2>
+          <div id="doublesResult"></div>
+          <div class="training-actions">
+            <button type="button" id="doublesSave" class="training-primary">
+              <span data-i18n="Save plan">Save plan</span>
+            </button>
+            <button type="button" id="doublesShare">
+              <span data-i18n="Share">Share</span>
+            </button>
+            <button type="button" id="doublesEdit">
+              <span data-i18n="Use as custom plan">Use as custom plan</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="training-block" aria-labelledby="doublesSavedTitle">
+          <h2 id="doublesSavedTitle" tabindex="-1">
+            <span data-i18n="SAVED PLANS">SAVED PLANS</span>
+          </h2>
+          <p id="doublesEmpty">
+            <span data-i18n="No saved plan yet.">No saved plan yet.</span>
+          </p>
+          <ul id="doublesList" class="training-list"></ul>
+        </section>
+
+        <section class="training-block" aria-labelledby="doublesRulesTitle">
+          <h2 id="doublesRulesTitle">
+            <span data-i18n="SWITCHING RULES">SWITCHING RULES</span>
+          </h2>
+          <div id="doublesRules"></div>
         </section>
       </section>
       <section id="trainingView" class="training" hidden>
