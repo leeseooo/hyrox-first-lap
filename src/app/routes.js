@@ -7,9 +7,19 @@ export const ROUTES = [
   { id: 'predict', path: '/predict', flag: 'predict', label: 'Estimate' },
   { id: 'doubles', path: '/doubles', flag: 'doubles', label: 'Doubles' },
   { id: 'type-test', path: '/type-test', flag: 'typeTest', label: 'Type test' },
-  // Reached from the home page and the type test, not the top bar: the bar is full.
-  { id: 'quiz', path: '/quiz', flag: 'quiz', label: 'Rules quiz', nav: false },
-  { id: 'challenge', path: '/challenge', flag: 'challenge', label: 'Daily challenge', nav: false },
+  { id: 'quiz', path: '/quiz', flag: 'quiz', label: 'Rules quiz' },
+  { id: 'challenge', path: '/challenge', flag: 'challenge', label: 'Daily challenge' },
+];
+
+// The tab bar (top on desktop, bottom on phones): five tabs at most so it fits 320px.
+// "Race Lab" holds the estimate and the doubles plan and opens whichever is on first.
+// The type test and the rules quiz (Discover) are reached from the home page.
+export const NAV = [
+  { id: 'home', label: 'Home', routes: ['home'] },
+  { id: 'race', label: 'Race', routes: ['race'] },
+  { id: 'lab', label: 'Race Lab', routes: ['predict', 'doubles'] },
+  { id: 'challenge', label: 'Challenge', routes: ['challenge'] },
+  { id: 'training', label: 'Training', routes: ['training'] },
 ];
 
 // Query parameters that only mean something to the race. Old share links put them on "/".
@@ -42,8 +52,29 @@ export function resolveRoute({ pathname, search = '', hash = '' }, flags = {}) {
   return { id: fallback.id, redirect: fallback.redirect ?? `/${rest}` };
 }
 
-// Links for the site navigation. A single link is no navigation, so it returns none.
+const enabledRoutes = (ids, flags) =>
+  ids
+    .map((id) => ROUTES.find((route) => route.id === id))
+    .filter((route) => isEnabled(route, flags));
+
+// Tabs for the site navigation: { id, label, path, routes }, where routes are the pages that
+// mark the tab as current. A single tab is no navigation, so it returns none.
 export function navItems(flags = {}) {
-  const items = ROUTES.filter((route) => route.nav !== false && isEnabled(route, flags));
+  const items = NAV.map((tab) => ({ tab, pages: enabledRoutes(tab.routes, flags) }))
+    .filter(({ pages }) => pages.length)
+    .map(({ tab, pages }) => ({
+      id: tab.id,
+      label: tab.label,
+      path: pages[0].path,
+      routes: pages.map((page) => page.id),
+    }));
   return items.length > 1 ? items : [];
+}
+
+// The pages inside the tab that holds `current`, for a second row of links. Empty when the
+// tab holds a single page.
+export function subNavItems(current, flags = {}) {
+  const tab = NAV.find((item) => item.routes.includes(current));
+  const pages = tab ? enabledRoutes(tab.routes, flags) : [];
+  return pages.length > 1 ? pages : [];
 }

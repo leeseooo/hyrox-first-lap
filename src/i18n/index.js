@@ -279,6 +279,9 @@ export const korean = {
   Main: '주요 메뉴',
   Home: '홈',
   Race: '레이스',
+  'Race Lab': '레이스 랩',
+  Challenge: '챌린지',
+  'Race Lab pages': '레이스 랩 메뉴',
   'HYROX 26/27 SEASON': 'HYROX 26/27 시즌',
   'Run all 8 kilometres and 8 workouts in about six minutes.':
     '8km 달리기와 8개 운동을 6분 남짓에 모두 겪어 봐요.',

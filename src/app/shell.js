@@ -4,7 +4,7 @@
 import { initAnalytics, refreshAnalyticsLanguage, track } from '../analytics/index.js';
 import { applyStaticLanguage, getLanguage, initialLanguage, setLocale, tr } from '../i18n/index.js';
 import { flags } from './flags.js';
-import { navItems, resolveRoute } from './routes.js';
+import { navItems, resolveRoute, subNavItems } from './routes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,11 +26,25 @@ function renderNav(current) {
         link.href = item.path;
         link.dataset.i18n = item.label;
         link.textContent = tr(item.label);
-        if (item.id === current) link.setAttribute('aria-current', 'page');
+        if (item.routes.includes(current)) link.setAttribute('aria-current', 'page');
         return link;
       }),
     );
   }
+  // Race Lab holds two pages: a second row of links switches between them.
+  const sub = $('subNav'),
+    pages = subNavItems(current, flags);
+  sub.hidden = pages.length === 0;
+  sub.replaceChildren(
+    ...pages.map((page) => {
+      const link = document.createElement('a');
+      link.href = page.path;
+      link.dataset.i18n = page.label;
+      link.textContent = tr(page.label);
+      if (page.id === current) link.setAttribute('aria-current', 'page');
+      return link;
+    }),
+  );
 }
 
 // On a narrow screen the bottom bar scrolls sideways: keep the current page's link in view and
