@@ -591,7 +591,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
         `${tr('Our HYROX doubles plan')} (${tr(parts.division)}): ${parts.best}${parts.complete ? '' : ` (${tr('partial')})`}.`,
         `${tr('Faster than 50:50 by')} ${parts.gain} (${tr('max share')} ${parts.maxShare}%${parts.split ? `, ${splitText(parts.split)}` : ''}).`,
         tr('A model estimate, not a race result.'),
-        `${location.origin}/`,
+        `${location.origin}/doubles`,
       ].join(' ');
     try {
       const method = await shareText(text);

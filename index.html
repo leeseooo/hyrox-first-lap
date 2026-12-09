@@ -71,6 +71,13 @@
       </div>
     </header>
     <main>
+      <nav
+        class="sub-nav"
+        id="subNav"
+        aria-label="Race Lab pages"
+        data-i18n-aria-label="Race Lab pages"
+        hidden
+      ></nav>
       <section id="analyticsNotice" class="analytics-notice" aria-label="Analytics choice" hidden>
         <p><span id="analyticsText"></span> <a id="analyticsPolicy" href="/privacy"></a></p>
         <div>
@@ -112,16 +119,6 @@
             >
           </article>
           <article
-            id="homeTypeTestCard"
-            class="home-card"
-            aria-labelledby="homeTypeTestTitle"
-            hidden
-          >
-            <h2 id="homeTypeTestTitle"><span data-i18n="MY HYROX TYPE">MY HYROX TYPE</span></h2>
-            <div id="homeTypeTestBody"></div>
-            <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
-          </article>
-          <article
             id="homeChallengeCard"
             class="home-card"
             aria-labelledby="homeChallengeTitle"
@@ -134,6 +131,16 @@
             <a href="/challenge"
               ><span data-i18n="Open today's challenge">Open today's challenge</span></a
             >
+          </article>
+          <article
+            id="homeTypeTestCard"
+            class="home-card"
+            aria-labelledby="homeTypeTestTitle"
+            hidden
+          >
+            <h2 id="homeTypeTestTitle"><span data-i18n="MY HYROX TYPE">MY HYROX TYPE</span></h2>
+            <div id="homeTypeTestBody"></div>
+            <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
           </article>
           <article id="homeQuizCard" class="home-card" aria-labelledby="homeQuizTitle" hidden>
             <h2 id="homeQuizTitle"><span data-i18n="RULES QUIZ">RULES QUIZ</span></h2>
@@ -562,8 +569,8 @@
         <div class="training-head">
           <div class="eyebrow"><span data-i18n="MY TRAINING">MY TRAINING</span></div>
           <p class="training-local">
-            <span data-i18n="Saved only on this device. Nothing is sent anywhere."
-              >Saved only on this device. Nothing is sent anywhere.</span
+            <span data-i18n="Saved only on this device. Your entries are never sent."
+              >Saved only on this device. Your entries are never sent.</span
             >
           </p>
         </div>

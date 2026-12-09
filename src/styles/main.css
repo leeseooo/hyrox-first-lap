@@ -1907,14 +1907,44 @@ html[lang='ko'] .team-badge {
   color: var(--muted);
 }
 .site-nav a:hover,
-.site-nav a[aria-current='page'] {
+.site-nav a[aria-current] {
   color: var(--ink);
 }
-.site-nav a[aria-current='page'] {
+.site-nav a[aria-current] {
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 .site-nav-bottom {
   display: none;
+}
+/* Second row inside Race Lab: estimate and doubles plan. */
+.sub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.sub-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--muted);
+}
+.sub-nav a:hover,
+.sub-nav a[aria-current='page'] {
+  color: var(--ink);
+}
+.sub-nav a[aria-current='page'] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.sub-nav a:focus-visible,
+.site-nav a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 /* With the page links in the header, the tagline gives way so nothing overflows sideways. */
 @media (min-width: 901px) and (max-width: 1599px) {
@@ -2008,19 +2038,22 @@ html[lang='ko'] .team-badge {
     inset: auto 0 0;
     z-index: 20;
     justify-content: space-around;
-    padding: 4px 8px env(safe-area-inset-bottom, 0px);
+    padding: 4px calc(4px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      calc(4px + env(safe-area-inset-left, 0px));
     background: var(--bg);
     border-top: 1px solid var(--line);
   }
   body:not([data-view='race']) .site-nav-bottom:not([hidden]) {
     display: flex;
   }
+  /* Five tabs fit 320px in English and Korean: no capitals and no letter spacing here. */
   .site-nav-bottom a {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
     justify-content: center;
-    padding: 0 8px;
+    padding: 0 4px;
     font-size: 12px;
-    letter-spacing: 0.4px;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .site-nav-bottom[data-overflow] {
     mask-image: linear-gradient(
@@ -2031,7 +2064,7 @@ html[lang='ko'] .team-badge {
       transparent
     );
   }
-  /* Six pages do not fit 360px: the bar scrolls sideways instead of cutting links off. */
+  /* If a longer label ever stops fitting, the bar scrolls sideways instead of cutting links off. */
   .site-nav-bottom {
     overflow-x: auto;
     scrollbar-width: none;

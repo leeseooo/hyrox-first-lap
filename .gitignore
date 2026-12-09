@@ -16,3 +16,4 @@ __pycache__/
 art/p6-judges/shots/
 
 # 개인 위치 정보(실제 동네 맵 원본과 설정)
+.build/
