@@ -92,6 +92,13 @@
           >
         </div>
         <div class="home-cards">
+          <article id="homeRaceCard" class="home-card" aria-labelledby="homeRaceTitle" hidden>
+            <h2 id="homeRaceTitle"><span data-i18n="MY RACE">MY RACE</span></h2>
+            <div id="homeRaceBody"></div>
+            <a href="/training" id="homeRaceLink"
+              ><span data-i18n="Open my training">Open my training</span></a
+            >
+          </article>
           <article class="home-card" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
@@ -120,6 +127,172 @@
             >
           </article>
         </div>
+      </section>
+      <section id="trainingView" class="training" hidden>
+        <div class="training-head">
+          <div class="eyebrow"><span data-i18n="MY TRAINING">MY TRAINING</span></div>
+          <p class="training-local">
+            <span data-i18n="Saved only on this device. Nothing is sent anywhere."
+              >Saved only on this device. Nothing is sent anywhere.</span
+            >
+          </p>
+        </div>
+        <p id="trainingStatus" class="training-status" role="status" aria-live="polite"></p>
+
+        <section class="training-block" aria-labelledby="goalTitle">
+          <h2 id="goalTitle" tabindex="-1"><span data-i18n="MY RACE">MY RACE</span></h2>
+          <div id="goalCountdown" class="countdown" hidden></div>
+          <p id="goalEmpty">
+            <span data-i18n="Add your race to start the countdown."
+              >Add your race to start the countdown.</span
+            >
+          </p>
+          <ul id="goalList" class="training-list"></ul>
+          <details id="goalFormBox" class="training-form-box">
+            <summary><span data-i18n="Add a race">Add a race</span></summary>
+            <form id="goalForm" class="training-form" novalidate>
+              <label
+                ><span data-i18n="Race name">Race name</span
+                ><input name="name" maxlength="80" required autocomplete="off"
+              /></label>
+              <label
+                ><span data-i18n="Race date">Race date</span
+                ><input name="date" type="date" required
+              /></label>
+              <label
+                ><span data-i18n="Race time zone">Race time zone</span
+                ><select name="timeZone" required></select
+              ></label>
+              <label
+                ><span data-i18n="Division">Division</span
+                ><select name="division" required></select
+              ></label>
+              <label
+                ><span data-i18n="Goal time (optional)">Goal time (optional)</span
+                ><input name="goalTime" placeholder="1:29:00" autocomplete="off"
+              /></label>
+              <label class="training-check"
+                ><input name="active" type="checkbox" /><span
+                  data-i18n="Follow this race on the countdown"
+                  >Follow this race on the countdown</span
+                ></label
+              >
+              <div class="training-actions">
+                <button type="submit" class="training-primary">
+                  <span data-i18n="Save race">Save race</span>
+                </button>
+                <button type="button" data-cancel><span data-i18n="Cancel">Cancel</span></button>
+              </div>
+            </form>
+          </details>
+        </section>
+
+        <section class="training-block" aria-labelledby="weekTitle">
+          <h2 id="weekTitle"><span data-i18n="THIS WEEK">THIS WEEK</span></h2>
+          <dl id="weekSummary" class="week-summary"></dl>
+        </section>
+
+        <section class="training-block" aria-labelledby="entryTitle">
+          <h2 id="entryTitle" tabindex="-1"><span data-i18n="TRAINING LOG">TRAINING LOG</span></h2>
+          <details id="entryFormBox" class="training-form-box">
+            <summary><span data-i18n="Log a session">Log a session</span></summary>
+            <form id="entryForm" class="training-form" novalidate>
+              <label
+                ><span data-i18n="Date">Date</span><input name="date" type="date" required
+              /></label>
+              <label
+                ><span data-i18n="Exercise">Exercise</span
+                ><select name="exercise" required></select
+              ></label>
+              <label
+                ><span data-i18n="Session">Session</span
+                ><select name="sessionType" required></select
+              ></label>
+              <label data-field="distance"
+                ><span data-i18n="Distance (m)">Distance (m)</span
+                ><input name="distance" type="number" inputmode="decimal" min="0" step="any"
+              /></label>
+              <label data-field="reps"
+                ><span data-i18n="Reps">Reps</span
+                ><input name="reps" type="number" inputmode="numeric" min="0" step="1"
+              /></label>
+              <label data-field="weight"
+                ><span data-i18n="Weight (kg)">Weight (kg)</span
+                ><input name="weight" type="number" inputmode="decimal" min="0" step="any"
+              /></label>
+              <label data-field="time"
+                ><span data-i18n="Time">Time</span
+                ><input name="time" placeholder="4:30" autocomplete="off"
+              /></label>
+              <label
+                ><span data-i18n="RPE 1 to 10 (optional)">RPE 1 to 10 (optional)</span
+                ><input name="rpe" type="number" inputmode="numeric" min="1" max="10" step="1"
+              /></label>
+              <label class="training-wide"
+                ><span data-i18n="Note (optional)">Note (optional)</span
+                ><textarea name="note" maxlength="500" rows="2"></textarea>
+              </label>
+              <div class="training-actions">
+                <button type="submit" class="training-primary">
+                  <span data-i18n="Save session">Save session</span>
+                </button>
+                <button type="button" data-cancel><span data-i18n="Cancel">Cancel</span></button>
+              </div>
+            </form>
+          </details>
+          <p id="entryEmpty"><span data-i18n="No sessions yet.">No sessions yet.</span></p>
+          <ul id="entryList" class="training-list"></ul>
+        </section>
+
+        <section class="training-block" aria-labelledby="bestTitle">
+          <h2 id="bestTitle"><span data-i18n="PERSONAL BESTS">PERSONAL BESTS</span></h2>
+          <p class="training-hint">
+            <span
+              data-i18n="Fastest time for the same exercise, distance, reps and weight. Real races are kept apart."
+              >Fastest time for the same exercise, distance, reps and weight. Real races are kept
+              apart.</span
+            >
+          </p>
+          <p id="bestEmpty">
+            <span data-i18n="Log a timed session to see your bests."
+              >Log a timed session to see your bests.</span
+            >
+          </p>
+          <ul id="bestList" class="training-list"></ul>
+        </section>
+
+        <section class="training-block" aria-labelledby="dataTitle">
+          <h2 id="dataTitle" tabindex="-1"><span data-i18n="YOUR DATA">YOUR DATA</span></h2>
+          <div class="training-actions">
+            <button type="button" id="exportData">
+              <span data-i18n="Export file">Export file</span>
+            </button>
+            <label class="training-file"
+              ><span data-i18n="Import file">Import file</span
+              ><input id="importData" type="file" accept="application/json,.json"
+            /></label>
+            <button type="button" id="clearData" class="training-danger">
+              <span data-i18n="Delete all">Delete all</span>
+            </button>
+          </div>
+          <div id="importConfirm" class="training-confirm" hidden>
+            <p id="importSummary"></p>
+            <div class="training-actions">
+              <button type="button" id="importApply" class="training-danger">
+                <span data-i18n="Replace my data">Replace my data</span>
+              </button>
+              <button type="button" id="importCancel">
+                <span data-i18n="Cancel">Cancel</span>
+              </button>
+            </div>
+          </div>
+          <p class="training-hint">
+            <span
+              data-i18n="Importing replaces everything saved here. Race game bests are not touched."
+              >Importing replaces everything saved here. Race game bests are not touched.</span
+            >
+          </p>
+        </section>
       </section>
       <div id="raceView" hidden>
         <section class="intro">

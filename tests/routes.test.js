@@ -8,13 +8,26 @@ const on = { home: true },
 
 describe('feature flags', () => {
   it('turns everything on in development', () => {
-    expect(readFlags({ DEV: true })).toEqual({ home: true });
+    expect(readFlags({ DEV: true })).toEqual({ home: true, training: true });
   });
   it('turns on only the listed pages in production', () => {
-    expect(readFlags({ DEV: false })).toEqual({ home: false });
-    expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({ home: true });
-    expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({ home: true });
-    expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({ home: false });
+    expect(readFlags({ DEV: false })).toEqual({ home: false, training: false });
+    expect(readFlags({ DEV: false, VITE_FEATURES: 'home' })).toEqual({
+      home: true,
+      training: false,
+    });
+    expect(readFlags({ DEV: false, VITE_FEATURES: 'home, training' })).toEqual({
+      home: true,
+      training: true,
+    });
+    expect(readFlags({ DEV: false, VITE_FEATURES: ' all ' })).toEqual({
+      home: true,
+      training: true,
+    });
+    expect(readFlags({ DEV: false, VITE_FEATURES: 'nope' })).toEqual({
+      home: false,
+      training: false,
+    });
   });
 });
 
@@ -91,5 +104,18 @@ describe('navItems', () => {
   });
   it('lists home and race once home ships', () => {
     expect(navItems(on).map((item) => item.path)).toEqual(['/', '/race']);
+  });
+});
+
+describe('training page', () => {
+  const both = { home: true, training: true };
+  it('opens only when its flag is on', () => {
+    expect(resolveRoute(at('/training'), both)).toEqual({ id: 'training', redirect: null });
+    expect(resolveRoute(at('/training/'), both)).toEqual({ id: 'training', redirect: '/training' });
+    expect(resolveRoute(at('/training'), on)).toEqual({ id: 'home', redirect: '/' });
+    expect(resolveRoute(at('/training'), off)).toEqual({ id: 'race', redirect: '/' });
+  });
+  it('joins the navigation', () => {
+    expect(navItems(both).map((item) => item.path)).toEqual(['/', '/race', '/training']);
   });
 });

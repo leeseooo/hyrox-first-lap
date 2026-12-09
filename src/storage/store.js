@@ -59,7 +59,9 @@ function errorKind(error) {
 // when that copy fails the store also turns read-only.
 export function createStore(storage, { now = () => new Date() } = {}) {
   let data = null,
-    readOnly = false;
+    readOnly = false,
+    // True while memory holds a change that the last write could not save.
+    unsaved = false;
 
   // Returns the saved data, or null when storage cannot be read at all.
   function read() {
@@ -103,7 +105,22 @@ export function createStore(storage, { now = () => new Date() } = {}) {
 
   const load = () => (data ??= read() ?? emptyData());
   // Another tab may have saved since this one loaded, so start every change from storage.
-  const fresh = () => (data = read() ?? load());
+  // After a failed save, memory is newer than storage and stays the starting point.
+  const fresh = () => (unsaved ? load() : (data = read() ?? load()));
+  const keep = (next, result) => {
+    if (result.ok || result.error !== 'readonly') data = next;
+    unsaved = !result.ok && result.error !== 'readonly';
+  };
+
+  // Reads an exported file without saving it. Returns the data, or null when it is not
+  // FIRST LAP data or `check(data)` rejects it.
+  function parseImport(text, check = () => true) {
+    let next = null;
+    try {
+      next = migrate(JSON.parse(text));
+    } catch {}
+    return next && check(next) ? next : null;
+  }
 
   return {
     load,
@@ -115,30 +132,28 @@ export function createStore(storage, { now = () => new Date() } = {}) {
       const next = migrate(fn(structuredClone(fresh())));
       if (!next) return { ok: false, error: 'invalid' };
       const result = write(next);
-      if (result.ok || result.error !== 'readonly') data = next;
+      keep(next, result);
       return result;
     },
     exportJson() {
       return JSON.stringify(load(), null, 2);
     },
+    parseImport,
     // Replaces everything with an exported file. Returns { ok, error? }; on any failure the
     // current data stays as it was, in memory and in storage.
-    importJson(text) {
-      let next = null;
-      try {
-        next = migrate(JSON.parse(text));
-      } catch {}
+    importJson(text, check) {
+      const next = parseImport(text, check);
       if (!next) return { ok: false, error: 'invalid' };
       load();
       const result = write(next);
-      if (result.ok) data = next;
+      if (result.ok) ((data = next), (unsaved = false));
       return result;
     },
     clear() {
       load();
       const next = emptyData(),
         result = write(next);
-      if (result.ok) data = next;
+      if (result.ok) ((data = next), (unsaved = false));
       return result;
     },
     // Adds id and timestamps to a new list item.

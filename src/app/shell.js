@@ -1,7 +1,7 @@
 // Entry point for every page: picks the page from the address, draws the navigation and
 // starts that page. The race (main.js) loads only on the race page, so other pages never
 // download the race code or the 3D renderer.
-import { initAnalytics, refreshAnalyticsLanguage } from '../analytics/index.js';
+import { initAnalytics, refreshAnalyticsLanguage, track } from '../analytics/index.js';
 import { applyStaticLanguage, getLanguage, initialLanguage, setLocale, tr } from '../i18n/index.js';
 import { flags } from './flags.js';
 import { navItems, resolveRoute } from './routes.js';
@@ -45,16 +45,32 @@ if (route.id === 'race') {
   $('raceView').hidden = false;
   await import('../main.js');
 } else {
-  const { renderHome } = await import('./home.js');
-  const view = $('homeView'),
-    draw = () => renderHome(view, browserStorage());
-  view.hidden = false;
-  draw();
+  const { createStore } = await import('../storage/store.js'),
+    store = createStore(browserStorage());
+  let redraw;
+  if (route.id === 'training') {
+    const { renderTraining } = await import('./training.js'),
+      view = $('trainingView');
+    view.hidden = false;
+    redraw = renderTraining(view, { store, onEvent: track });
+  } else {
+    const { renderHome } = await import('./home.js'),
+      view = $('homeView');
+    view.hidden = false;
+    redraw = () =>
+      renderHome(view, browserStorage(), { data: flags.training ? store.load() : null });
+    redraw();
+  }
   initAnalytics();
+  track('feature_view', { feature: route.id });
   $('language').onchange = () => {
     setLocale($('language').value);
     applyStaticLanguage();
     refreshAnalyticsLanguage();
-    draw();
+    redraw();
   };
+  // A tab left open past midnight should show the new day's countdown when it comes back.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) redraw();
+  });
 }
