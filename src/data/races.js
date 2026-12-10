@@ -181,13 +181,30 @@ export function raceDays(race) {
   return days;
 }
 
-// Races not yet over in their own time zone, Korea first, then by start date.
+// Races not yet over in their own time zone, soonest first.
 export function upcomingRaces(now = new Date(), races = RACES) {
   return races
     .filter((race) => dateIn(race.timeZone, now) <= race.end)
-    .sort(
-      (a, b) =>
-        (b.country === HOME_COUNTRY) - (a.country === HOME_COUNTRY) ||
-        a.start.localeCompare(b.start),
-    );
+    .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+}
+
+// Countries with a race on the list, home country first.
+export function raceCountries(races = RACES) {
+  const codes = [...new Set(races.map((race) => race.country))];
+  return codes.sort((a, b) => (b === HOME_COUNTRY) - (a === HOME_COUNTRY) || a.localeCompare(b));
+}
+
+// The country of a device time zone, when one of the races is held in that zone. Several
+// countries can share a zone name only in theory; the first race wins.
+export function countryForZone(zone, races = RACES) {
+  return races.find((race) => race.timeZone === zone)?.country ?? null;
+}
+
+// The picker's three groups: races in the person's country, the next few races elsewhere (many
+// people travel to race), and the rest of the list.
+export function racePicks(country, now = new Date(), nearest = 3, races = RACES) {
+  const upcoming = upcomingRaces(now, races),
+    home = upcoming.filter((race) => race.country === country),
+    away = upcoming.filter((race) => race.country !== country);
+  return { home, nearest: away.slice(0, nearest), rest: away.slice(nearest) };
 }

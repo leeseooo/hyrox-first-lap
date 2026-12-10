@@ -1,5 +1,6 @@
 // Doubles split page: two partners' numbers, five strategies compared with 50:50, a custom plan
 // and saved snapshots. Nicknames stay on this device: they are never shared or sent.
+import { cardButton } from './share-card.js';
 import { tr } from '../i18n/index.js';
 import {
   DEFAULTS,
@@ -587,6 +588,26 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     save((list) => [...list.filter((r) => r.id !== row.id), row], 'Plan saved.');
   };
 
+  $('doublesShare').after(
+    cardButton(
+      () => {
+        if (!current?.result.strategies.best.feasible) return null;
+        const parts = shareParts(snapshot(current.inputs, current.result));
+        return {
+          label: tr('Our HYROX doubles plan'),
+          value: parts.best,
+          title: tr(parts.division),
+          lines: [`${tr('Faster than 50:50 by')} ${parts.gain}`],
+          note: tr('A model estimate, not a race result.'),
+        };
+      },
+      {
+        name: 'first-lap-doubles',
+        done: (method) => onEvent('share', { method, content_type: 'doubles_plan' }),
+        failed: () => say('Could not share. Copy the numbers by hand.', 'error'),
+      },
+    ),
+  );
   $('doublesShare').onclick = async () => {
     if (!current?.result.strategies.best.feasible) return;
     const parts = shareParts(snapshot(current.inputs, current.result)),

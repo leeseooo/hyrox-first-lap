@@ -58,7 +58,7 @@ export const QUESTIONS = [
     correctOptionIds: ['c'],
     explanation: {
       en: 'Eight runs of about 1 km each, one before every station, add up to 8 km.',
-      ko: '스테이션 앞마다 약 1km씩, 8번을 달려서 모두 8km예요.',
+      ko: '종목 앞마다 약 1km씩, 8번을 달려서 모두 8km예요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '1 Concept',
@@ -125,7 +125,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'How many divisions does the HYROX Single race offer?',
-      ko: 'HYROX 싱글에는 디비전이 몇 개 있을까요?',
+      ko: 'HYROX 싱글에는 부문이 몇 개 있을까요?',
     },
     options: [
       {
@@ -176,7 +176,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'From which pace must you run in the Fast Lane?',
-      ko: '1km를 몇 분 이내로 달리면 패스트 레인을 꼭 써야 할까요?',
+      ko: '1km를 몇 분 이내로 달리면 빠른 주자 레인을 꼭 써야 할까요?',
     },
     options: [
       {
@@ -190,7 +190,7 @@ export const QUESTIONS = [
         id: 'b',
         text: {
           en: 'No pace rule: only Pro racers use it',
-          ko: '페이스와 상관없이 프로 디비전 선수만',
+          ko: '페이스와 상관없이 프로 부문 선수만',
         },
       },
       {
@@ -211,7 +211,7 @@ export const QUESTIONS = [
     correctOptionIds: ['c'],
     explanation: {
       en: 'A pace of 4 minutes per km or faster means the Fast Lane. Everyone else stays in the Running Lane.',
-      ko: '1km에 4분 이내로 달리면 패스트 레인이에요. 나머지는 러닝 레인을 써요.',
+      ko: '1km에 4분 이내로 달리면 빠른 주자 레인이에요. 나머지는 일반 레인을 써요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '7.2 Running',
@@ -227,7 +227,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'Which station is station 8, the last one before the finish?',
-      ko: '피니시 직전, 8번째이자 마지막 스테이션은 무엇일까요?',
+      ko: '결승선 직전, 8번째이자 마지막 종목은 무엇일까요?',
     },
     options: [
       {
@@ -262,7 +262,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'The rulebook names station 8 as Wall Balls.',
-      ko: '룰북에서 8번 스테이션은 월볼이에요.',
+      ko: '공식 규칙서에서 8번 종목은 월볼이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.1.2 Completing the stations in the incorrect order',
@@ -278,7 +278,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'Where must the timing chip be worn during the race?',
-      ko: '경기 중 타이밍 칩은 어디에 차야 할까요?',
+      ko: '경기 중 기록 측정 칩은 어디에 차야 할까요?',
     },
     options: [
       {
@@ -417,7 +417,7 @@ export const QUESTIONS = [
     type: 'ox',
     question: {
       en: 'Penalties can still be added to a result for up to 48 hours after the event ends.',
-      ko: '대회가 끝난 뒤에도 최대 48시간까지는 패널티가 더해질 수 있다.',
+      ko: '대회가 끝난 뒤에도 최대 48시간까지는 벌칙이 더해질 수 있다.',
     },
     options: [
       {
@@ -438,7 +438,7 @@ export const QUESTIONS = [
     correctOptionIds: ['a'],
     explanation: {
       en: 'Results go out right away, but penalties may be added or changed for up to 48 hours.',
-      ko: '결과는 바로 나오지만, 48시간 안에는 패널티가 붙거나 바뀔 수 있어요.',
+      ko: '결과는 바로 나오지만, 48시간 안에는 벌칙이 붙거나 바뀔 수 있어요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '4.3 Ranking system',
@@ -454,7 +454,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'Which list shows the eight stations in the correct race order?',
-      ko: '8개 스테이션의 순서가 올바른 것은 무엇일까요?',
+      ko: '8개 종목의 순서가 올바른 것은 무엇일까요?',
     },
     options: [
       {
@@ -628,7 +628,7 @@ export const QUESTIONS = [
     correctOptionIds: ['a'],
     explanation: {
       en: 'The rulebook groups Women Pro with Men for the sled push at 152 kg. Men Pro push 202 kg.',
-      ko: '룰북은 여자 프로를 남자 오픈과 묶어서 152kg으로 정해요. 남자 프로는 202kg이에요.',
+      ko: '공식 규칙서는 여자 프로를 남자 오픈과 묶어서 152kg으로 정해요. 남자 프로는 202kg이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.2 Sled Push',
@@ -746,7 +746,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'At what height is the wall ball target for Women Open?',
-      ko: '여자 오픈의 월볼 타깃 높이는 몇 m일까요?',
+      ko: '여자 오픈의 월볼 과녁 높이는 몇 m일까요?',
     },
     options: [
       {
@@ -781,7 +781,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'Women use a 2.70 m target and men use 3.00 m.',
-      ko: '여자는 2.70m, 남자는 3.00m 타깃을 맞혀요.',
+      ko: '여자는 2.70m, 남자는 3.00m 높이의 과녁을 맞혀요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.8 Wall Balls',
@@ -804,35 +804,35 @@ export const QUESTIONS = [
         id: 'a',
         text: {
           en: '75 reps, 6 kg ball, 3.00 m target',
-          ko: '75회, 6kg 공, 3.00m 타깃',
+          ko: '75회, 6kg 공, 높이 3.00m',
         },
       },
       {
         id: 'b',
         text: {
           en: '100 reps, 6 kg ball, 3.00 m target',
-          ko: '100회, 6kg 공, 3.00m 타깃',
+          ko: '100회, 6kg 공, 높이 3.00m',
         },
       },
       {
         id: 'c',
         text: {
           en: '100 reps, 6 kg ball, 2.70 m target',
-          ko: '100회, 6kg 공, 2.70m 타깃',
+          ko: '100회, 6kg 공, 높이 2.70m',
         },
       },
       {
         id: 'd',
         text: {
           en: '100 reps, 9 kg ball, 3.00 m target',
-          ko: '100회, 9kg 공, 3.00m 타깃',
+          ko: '100회, 9kg 공, 높이 3.00m',
         },
       },
     ],
     correctOptionIds: ['b'],
     explanation: {
       en: 'Men Open do 100 reps with a 6 kg ball at a 3.00 m target.',
-      ko: '남자 오픈은 6kg 공으로 3.00m 타깃에 100회를 던져요.',
+      ko: '남자 오픈은 6kg 공을 3.00m 높이 과녁에 100회 던져요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.8 Wall Balls',
@@ -848,42 +848,42 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'Which ball weight and target height apply to Women Pro?',
-      ko: '여자 프로에게 적용되는 공 무게와 타깃 높이는 무엇일까요?',
+      ko: '여자 프로에게 적용되는 공 무게와 과녁 높이는 무엇일까요?',
     },
     options: [
       {
         id: 'a',
         text: {
           en: '6 kg ball, 3.00 m target',
-          ko: '6kg 공, 3.00m 타깃',
+          ko: '6kg 공, 높이 3.00m',
         },
       },
       {
         id: 'b',
         text: {
           en: '6 kg ball, 2.70 m target',
-          ko: '6kg 공, 2.70m 타깃',
+          ko: '6kg 공, 높이 2.70m',
         },
       },
       {
         id: 'c',
         text: {
           en: '9 kg ball, 3.00 m target',
-          ko: '9kg 공, 3.00m 타깃',
+          ko: '9kg 공, 높이 3.00m',
         },
       },
       {
         id: 'd',
         text: {
           en: '4 kg ball, 2.70 m target',
-          ko: '4kg 공, 2.70m 타깃',
+          ko: '4kg 공, 높이 2.70m',
         },
       },
     ],
     correctOptionIds: ['b'],
     explanation: {
       en: "Women Pro use the 6 kg ball like Men Open, but the women's 2.70 m target.",
-      ko: '여자 프로는 남자 오픈과 같은 6kg 공을 쓰지만, 타깃은 여자 기준인 2.70m예요.',
+      ko: '여자 프로는 남자 오픈과 같은 6kg 공을 쓰지만, 과녁 높이는 여자 기준인 2.70m예요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.8 Wall Balls',
@@ -1075,7 +1075,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'How far is the Burpee Broad Jump station?',
-      ko: '버피 브로드 점프 스테이션은 모두 몇 m일까요?',
+      ko: '버피 브로드 점프 종목은 모두 몇 m일까요?',
     },
     options: [
       {
@@ -1110,7 +1110,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'Burpee Broad Jumps cover 80 m in every division.',
-      ko: '버피 브로드 점프는 모든 디비전에서 80m예요.',
+      ko: '버피 브로드 점프는 모든 부문에서 80m예요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.4 Burpee Broad Jump',
@@ -1126,7 +1126,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'How many divisions does HYROX Doubles offer?',
-      ko: 'HYROX 더블스에는 디비전이 몇 개 있을까요?',
+      ko: 'HYROX 더블스에는 부문이 몇 개 있을까요?',
     },
     options: [
       {
@@ -1198,7 +1198,7 @@ export const QUESTIONS = [
         id: 'c',
         text: {
           en: 'One partner does the whole station alone',
-          ko: '한 명이 스테이션 전체를 혼자 한다',
+          ko: '한 명이 종목 전체를 혼자 한다',
         },
       },
       {
@@ -1228,7 +1228,7 @@ export const QUESTIONS = [
     type: 'ox',
     question: {
       en: 'In Doubles, the workout at a station can start as soon as one partner arrives.',
-      ko: '더블스에서는 한 명만 스테이션에 도착해도 운동을 시작할 수 있다.',
+      ko: '더블스에서는 한 명만 종목에 도착해도 운동을 시작할 수 있다.',
     },
     options: [
       {
@@ -1499,21 +1499,21 @@ export const QUESTIONS = [
         id: 'a',
         text: {
           en: '1 run and 1 station',
-          ko: '달리기 1번과 스테이션 1개',
+          ko: '달리기 1번과 종목 1개',
         },
       },
       {
         id: 'b',
         text: {
           en: '2 runs of 1 km and 2 stations',
-          ko: '1km 달리기 2번과 스테이션 2개',
+          ko: '1km 달리기 2번과 종목 2개',
         },
       },
       {
         id: 'c',
         text: {
           en: '4 runs of 1 km and 4 stations',
-          ko: '1km 달리기 4번과 스테이션 4개',
+          ko: '1km 달리기 4번과 종목 4개',
         },
       },
       {
@@ -1527,7 +1527,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: "Each member runs 2 x 1 km and does 2 stations. Which ones is the team's choice.",
-      ko: '각자 1km 달리기 2번과 스테이션 2개를 해요. 어느 구간을 맡을지는 팀이 정해요.',
+      ko: '각자 1km 달리기 2번과 종목 2개를 해요. 어느 구간을 맡을지는 팀이 정해요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookRelay_EN.pdf',
     section: '5.1 HYROX Relay Race',
@@ -1543,7 +1543,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'How is the handover done in the Relay Transition Zone?',
-      ko: '릴레이 트랜지션 존에서 교대는 어떻게 할까요?',
+      ko: '릴레이 교대 구역에서 교대는 어떻게 할까요?',
     },
     options: [
       {
@@ -1557,14 +1557,14 @@ export const QUESTIONS = [
         id: 'b',
         text: {
           en: 'Handing over the timing chip',
-          ko: '타이밍 칩을 건넨다',
+          ko: '기록 측정 칩을 건넨다',
         },
       },
       {
         id: 'c',
         text: {
           en: 'Touching the Roxzone arch',
-          ko: '록스존 아치를 터치한다',
+          ko: '운동 구역 문을 터치한다',
         },
       },
       {
@@ -1578,7 +1578,7 @@ export const QUESTIONS = [
     correctOptionIds: ['d'],
     explanation: {
       en: 'The finishing member enters the zone and high-fives the next member, who then starts running.',
-      ko: '끝낸 사람이 트랜지션 존에 들어와 다음 사람과 하이파이브를 하고, 다음 사람이 달리기 시작해요.',
+      ko: '끝낸 사람이 교대 구역에 들어와 다음 사람과 하이파이브를 하고, 다음 사람이 달리기 시작해요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookRelay_EN.pdf',
     section: '5.3.1 Transition Zone',
@@ -1594,7 +1594,7 @@ export const QUESTIONS = [
     type: 'ox',
     question: {
       en: 'A relay member who does two runs and stations back to back must still run through the Transition Zone after each workout.',
-      ko: '릴레이에서 달리기와 스테이션을 연달아 두 번 하는 선수도 운동 하나가 끝날 때마다 트랜지션 존을 지나야 한다.',
+      ko: '릴레이에서 달리기와 종목을 연달아 두 번 하는 선수도 운동 하나가 끝날 때마다 교대 구역을 지나야 한다.',
     },
     options: [
       {
@@ -1615,7 +1615,7 @@ export const QUESTIONS = [
     correctOptionIds: ['a'],
     explanation: {
       en: 'This lets the timing chip be read. Skipping it leads to an automatic penalty.',
-      ko: '칩이 인식되게 하려는 규칙이에요. 지나지 않으면 자동으로 패널티가 붙어요.',
+      ko: '칩이 인식되게 하려는 규칙이에요. 지나지 않으면 자동으로 벌칙이 붙어요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookRelay_EN.pdf',
     section: '5.3.1 Transition Zone',
@@ -1630,43 +1630,43 @@ export const QUESTIONS = [
     difficulty: 3,
     type: 'choice',
     question: {
-      en: 'In Relay, when may the other three members join RM4 at the wall ball station?',
-      ko: '릴레이에서 나머지 세 명은 언제 월볼 스테이션에서 RM4와 합류할 수 있을까요?',
+      en: 'In Relay, when may the other three members join Member 4 at the wall ball station?',
+      ko: '릴레이에서 나머지 세 명은 언제 월볼 종목에서 4번 주자와 합류할 수 있을까요?',
     },
     options: [
       {
         id: 'a',
         text: {
-          en: 'Only after RM4 has finished the wall balls',
-          ko: 'RM4가 월볼을 끝낸 뒤에만',
+          en: 'Only after Member 4 has finished the wall balls',
+          ko: '4번 주자가 월볼을 끝낸 뒤에만',
         },
       },
       {
         id: 'b',
         text: {
-          en: 'They may not join RM4 at all',
+          en: 'They may not join Member 4 at all',
           ko: '합류할 수 없다',
         },
       },
       {
         id: 'c',
         text: {
-          en: 'Only after RM4 has started the wall balls, then all four run to the finish together',
-          ko: 'RM4가 월볼을 시작한 뒤에만, 그 후 네 명이 함께 결승선까지 달린다',
+          en: 'Only after Member 4 has started the wall balls, then all four run to the finish together',
+          ko: '4번 주자가 월볼을 시작한 뒤에만, 그 후 네 명이 함께 결승선까지 달린다',
         },
       },
       {
         id: 'd',
         text: {
-          en: 'As soon as RM4 leaves the Transition Zone',
-          ko: 'RM4가 트랜지션 존을 떠나는 즉시',
+          en: 'As soon as Member 4 leaves the Transition Zone',
+          ko: '4번 주자가 교대 구역을 떠나는 즉시',
         },
       },
     ],
     correctOptionIds: ['c'],
     explanation: {
-      en: 'Entry through the Relay Entry Point is allowed once RM4 has begun the 100 wall balls. After they finish, all four run to the finish together.',
-      ko: 'RM4가 월볼 100개를 시작한 뒤에 릴레이 입장 지점으로 들어갈 수 있어요. 끝나면 네 명이 함께 달려 들어와요.',
+      en: 'Entry through the Relay Entry Point is allowed once Member 4 has begun the 100 wall balls. After they finish, all four run to the finish together.',
+      ko: '4번 주자가 월볼 100개를 시작한 뒤에 릴레이 입장 지점으로 들어갈 수 있어요. 끝나면 네 명이 함께 달려 들어와요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookRelay_EN.pdf',
     section: '6.8.1 Relay team reunification at the Wall Ball station',
@@ -1682,7 +1682,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'What is the penalty for running into the Roxzone through the OUT arch?',
-      ko: '록스존에 OUT 아치로 들어가면 패널티는 얼마일까요?',
+      ko: '운동 구역에 나가는 문(OUT)으로 들어가면 벌칙 시간은 얼마일까요?',
     },
     options: [
       {
@@ -1717,7 +1717,7 @@ export const QUESTIONS = [
     correctOptionIds: ['c'],
     explanation: {
       en: 'Entering via OUT or leaving via IN costs 2 minutes each time.',
-      ko: 'OUT으로 들어가거나 IN으로 나오면 그때마다 2분이에요.',
+      ko: '나가는 문(OUT)으로 들어가거나 들어오는 문(IN)으로 나오면 그때마다 2분이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.1.4 Confusion of Roxzone IN and OUT',
@@ -1733,7 +1733,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'At a venue with a 3-lap run setup, what is the penalty for missing one run lap?',
-      ko: '달리기가 3랩 구성인 대회장에서 한 랩을 빼먹으면 패널티는 얼마일까요?',
+      ko: '1km를 3바퀴로 도는 대회장에서 한 바퀴를 빼먹으면 벌칙 시간은 얼마일까요?',
     },
     options: [
       {
@@ -1768,7 +1768,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'The penalty depends on the lap setup: 3 min for 4 laps, 5 min for 3 laps, 7 min for 2 laps, and DQ for a 1-lap setup.',
-      ko: '랩 구성에 따라 달라요. 4랩은 3분, 3랩은 5분, 2랩은 7분, 1랩은 실격이에요.',
+      ko: '1km를 몇 바퀴로 도는지에 따라 달라요. 4바퀴면 3분, 3바퀴면 5분, 2바퀴면 7분, 1바퀴면 실격이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.1.1 Missing run laps and penalty table code 01',
@@ -1784,7 +1784,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'What happens if a racer does one station out of order?',
-      ko: '스테이션 하나를 순서대로 하지 않으면 어떻게 될까요?',
+      ko: '종목 하나를 순서대로 하지 않으면 어떻게 될까요?',
     },
     options: [
       {
@@ -1798,28 +1798,28 @@ export const QUESTIONS = [
         id: 'b',
         text: {
           en: 'No penalty',
-          ko: '패널티 없음',
+          ko: '벌칙 없음',
         },
       },
       {
         id: 'c',
         text: {
           en: '3 minute penalty',
-          ko: '3분 패널티',
+          ko: '3분 벌칙',
         },
       },
       {
         id: 'd',
         text: {
           en: '15 second penalty',
-          ko: '15초 패널티',
+          ko: '15초 벌칙',
         },
       },
     ],
     correctOptionIds: ['c'],
     explanation: {
       en: 'One out-of-order station costs 3 minutes. More than one means disqualification.',
-      ko: '순서가 어긋난 스테이션이 하나면 3분이고, 둘 이상이면 실격이에요.',
+      ko: '순서가 어긋난 종목이 하나면 3분이고, 둘 이상이면 실격이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.1.2 Completing the stations in the incorrect order',
@@ -1835,21 +1835,21 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'What is the consequence of skipping a whole station or a 1 km run?',
-      ko: '스테이션 전체나 1km 달리기를 건너뛰면 어떻게 될까요?',
+      ko: '종목 전체나 1km 달리기를 건너뛰면 어떻게 될까요?',
     },
     options: [
       {
         id: 'a',
         text: {
           en: '3 minute penalty',
-          ko: '3분 패널티',
+          ko: '3분 벌칙',
         },
       },
       {
         id: 'b',
         text: {
           en: '2 minute penalty',
-          ko: '2분 패널티',
+          ko: '2분 벌칙',
         },
       },
       {
@@ -1870,7 +1870,7 @@ export const QUESTIONS = [
     correctOptionIds: ['c'],
     explanation: {
       en: 'Missing an entire station, not finishing one in full, or missing a 1K run leads to disqualification.',
-      ko: '스테이션을 통째로 빼먹거나 끝까지 못 하거나 1km 달리기를 빼먹으면 실격이에요.',
+      ko: '종목을 통째로 빼먹거나 끝까지 못 하거나 1km 달리기를 빼먹으면 실격이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.1.3 Missed station / 1K run',
@@ -1937,7 +1937,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'What is the penalty for not returning the kettlebells upright to the correct box in the Farmers Carry?',
-      ko: '파머스 캐리에서 케틀벨을 올바른 구역에 손잡이를 세워 돌려놓지 않으면 패널티는 얼마일까요?',
+      ko: '파머스 캐리에서 케틀벨을 올바른 구역에 손잡이를 세워 돌려놓지 않으면 벌칙 시간은 얼마일까요?',
     },
     options: [
       {
@@ -1972,7 +1972,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'It is 30 seconds. If the racer goes back and fixes it before leaving the Roxzone, no penalty applies.',
-      ko: '30초예요. 록스존을 나가기 전에 돌아가서 고치면 패널티가 없어요.',
+      ko: '30초예요. 운동 구역을 나가기 전에 돌아가서 고치면 벌칙이 없어요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '8.6 Farmers Carry penalty protocol',
@@ -1988,7 +1988,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'What is the penalty each time the sandbag is taken off the shoulders to rest during lunges?',
-      ko: '런지 중 쉬려고 샌드백을 어깨에서 내릴 때마다 패널티는 얼마일까요?',
+      ko: '런지 중 쉬려고 샌드백을 어깨에서 내릴 때마다 벌칙 시간은 얼마일까요?',
     },
     options: [
       {
@@ -2076,7 +2076,7 @@ export const QUESTIONS = [
     type: 'choice',
     question: {
       en: 'In Doubles, what is the penalty if one partner runs ahead during a 1 km run?',
-      ko: '더블스에서 1km 달리기 중 한 명이 앞서 달리면 패널티는 얼마일까요?',
+      ko: '더블스에서 1km 달리기 중 한 명이 앞서 달리면 벌칙 시간은 얼마일까요?',
     },
     options: [
       {
@@ -2111,7 +2111,7 @@ export const QUESTIONS = [
     correctOptionIds: ['c'],
     explanation: {
       en: 'Partners must run together between stations. Running ahead gives a 1 minute penalty.',
-      ko: '스테이션 사이는 둘이 함께 달려야 해요. 앞서 달리면 1분 패널티예요.',
+      ko: '종목 사이는 둘이 함께 달려야 해요. 앞서 달리면 1분 벌칙이에요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookDoubles_EN.pdf',
     section: '7.3 Running',
@@ -2127,7 +2127,7 @@ export const QUESTIONS = [
     type: 'ox',
     question: {
       en: 'Judges and Head Judges can disqualify a racer on the spot.',
-      ko: '심판이나 헤드 저지는 현장에서 선수를 실격시킬 수 있다.',
+      ko: '심판이나 심판장는 현장에서 선수를 실격시킬 수 있다.',
     },
     options: [
       {
@@ -2148,7 +2148,7 @@ export const QUESTIONS = [
     correctOptionIds: ['b'],
     explanation: {
       en: 'Judges can penalize in real time, but only Race Directors can disqualify a racer.',
-      ko: '심판은 그 자리에서 패널티를 줄 수 있지만, 실격은 레이스 디렉터만 시킬 수 있어요.',
+      ko: '심판은 그 자리에서 벌칙을 줄 수 있지만, 실격은 대회 총책임자만 시킬 수 있어요.',
     },
     sourceUrl: 'https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf',
     section: '12.2 Time penalties',

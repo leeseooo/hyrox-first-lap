@@ -18,6 +18,7 @@ import {
   validateInputs,
 } from '../predictor/model.js';
 import { activeGoal, formatDuration, isStoredEntry, isStoredGoal } from '../training/model.js';
+import { cardButton } from './share-card.js';
 import { createFunnel, revealField } from './funnel.js';
 import { el, shareText } from './ui.js';
 
@@ -426,6 +427,29 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     if (result.ok) current.saved = true;
   };
 
+  $('predictShare').after(
+    cardButton(
+      () => {
+        if (!current) return null;
+        const parts = shareParts({
+          division: current.inputs.division,
+          result: snapshot(current.inputs, current.result).result,
+        });
+        return {
+          label: tr('My HYROX estimate'),
+          value: parts.base,
+          title: tr(parts.division),
+          lines: [`${tr('Range')} ${parts.low} - ${parts.high}`],
+          note: tr('An estimate from my training, not a race result.'),
+        };
+      },
+      {
+        name: 'first-lap-estimate',
+        done: (method) => onEvent('share', { method, content_type: 'prediction' }),
+        failed: () => say('Could not share. Copy the numbers by hand.', 'error'),
+      },
+    ),
+  );
   $('predictShare').onclick = async () => {
     if (!current) return;
     const parts = shareParts({

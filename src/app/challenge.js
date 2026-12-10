@@ -2,6 +2,7 @@
 // Hold the button or Space to go 2x, like the race. Official tries (three a day) are saved on
 // this device; practice runs never are. Only the day, template and result go to analytics or
 // into the share text.
+import { cardButton } from './share-card.js';
 import { getLanguage, tr } from '../i18n/index.js';
 import { challengeWindow, dailyChallenge, utcDay } from '../challenge/daily.js';
 import { createRun, judge, overallProgress, stepRun } from '../challenge/engine.js';
@@ -516,6 +517,21 @@ export function renderChallenge(root, { store, onEvent = () => {}, now = () => n
         official && button('Practice', () => start('practice'), 'training-secondary'),
         !official && button('Back to today', back, 'training-secondary'),
         official && button('Share', () => share(summary, days), 'training-secondary'),
+        official &&
+          cardButton(
+            () => ({
+              label: `${tr('FIRST LAP daily challenge')} ${challenge.day}`,
+              value: summary.cleared ? formatRaceTime(summary.best) : tr('Not cleared yet'),
+              title: tr(challenge.title),
+              lines: [`${tr('Streak')}: ${streakText(days)}`],
+            }),
+            {
+              name: 'first-lap-challenge',
+              className: 'training-secondary',
+              done: (method) => onEvent('share', { method, content_type: 'challenge' }),
+              failed: () => say('Could not share. Try again later.', 'error'),
+            },
+          ),
       ),
     );
     body.replaceChildren(screen);
