@@ -26,11 +26,13 @@ export const ROUND_SIZES = [5, 10];
 export const SEASONS = [...new Set(QUESTIONS.map((q) => q.season))].sort().reverse();
 export const CURRENT_SEASON = SEASONS[0];
 
+// A short round by default: the home card promises it ("5 questions") and the quiz opens
+// with a one-tap start on these settings.
 export const DEFAULT_FILTERS = {
   category: 'all',
   division: 'any',
   season: CURRENT_SEASON,
-  size: 10,
+  size: 5,
 };
 
 // Mulberry32: a small seeded generator for tests and repeatable rounds.

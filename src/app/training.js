@@ -2,6 +2,7 @@
 // bests and the data file tools. All data lives in the versioned store on this device.
 import { divisions } from '../data/divisions.js';
 import { tr } from '../i18n/index.js';
+import { createFunnel, revealField } from './funnel.js';
 import { el } from './ui.js';
 import { isUsableData } from '../storage/rows.js';
 import { countdown, dDayLabel, dateIn, deviceTimeZone } from '../training/dates.js';
@@ -114,6 +115,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       input.closest('label').append(el('small', { class: 'field-error' }, tr(message)));
       first ??= input;
     }
+    revealField(first);
     first?.focus();
   }
 
@@ -353,8 +355,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     for (const name of ['name', 'date', 'timeZone', 'division']) goalForm[name].value = goal[name];
     goalForm.goalTime.value = goal.goalTime ? formatDuration(goal.goalTime) : '';
     goalForm.active.checked = Boolean(goal.active);
-    $('goalFormBox').open = true;
-    goalForm.name.focus();
+    openForm('goal', true);
   }
 
   function editEntry(entry) {
@@ -373,8 +374,27 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       entryForm[name].value = entry[name] ?? '';
     entryForm.time.value = entry.time ? formatDuration(entry.time) : '';
     syncEntryFields();
-    $('entryFormBox').open = true;
-    entryForm.date.focus();
+    openForm('entry', true);
+  }
+
+  // The forms open as funnels from their add buttons. Editing opens on the summary screen,
+  // where every answer has its own Edit button.
+  const forms = {
+    goal: { form: goalForm, box: $('goalFormBox'), add: $('goalAdd'), title: 'goalTitle' },
+    entry: { form: entryForm, box: $('entryFormBox'), add: $('entryAdd'), title: 'entryTitle' },
+  };
+  function openForm(kind, edit = false) {
+    const { box, add } = forms[kind],
+      funnel = funnels[kind];
+    box.hidden = false;
+    add.hidden = true;
+    funnel.start(edit ? funnel.length - 1 : 0, { focus: true });
+  }
+  function closeForm(kind, focus = true) {
+    const { box, add, title } = forms[kind];
+    box.hidden = true;
+    add.hidden = false;
+    if (focus) $(title)?.focus();
   }
 
   goalForm.onsubmit = (event) => {
@@ -393,8 +413,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     if (saved.ok) onEvent('race_goal_saved', { action });
     if (saved.kept) {
       resetGoalForm();
-      $('goalFormBox').open = false;
-      $('goalTitle')?.focus();
+      closeForm('goal');
     }
   };
 
@@ -412,8 +431,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     if (saved.ok) onEvent('training_entry_saved', { action });
     if (saved.kept) {
       resetEntryForm();
-      $('entryFormBox').open = false;
-      $('entryTitle')?.focus();
+      closeForm('entry');
     }
   };
 
@@ -422,8 +440,16 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     form.querySelector('[data-cancel]').onclick = () => {
       if (form === goalForm) resetGoalForm();
       else resetEntryForm();
-      form.closest('details').open = false;
+      closeForm(form === goalForm ? 'goal' : 'entry');
     };
+  $('goalAdd').onclick = () => {
+    resetGoalForm();
+    openForm('goal');
+  };
+  $('entryAdd').onclick = () => {
+    resetEntryForm();
+    openForm('entry');
+  };
 
   $('exportData').onclick = () => {
     const blob = new Blob([store.exportJson()], { type: 'application/json' }),
@@ -492,6 +518,10 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
   };
 
   fillSelects();
+  const funnels = {
+    goal: createFunnel(goalForm, { check: () => validateGoal(formValues(goalForm)).errors }),
+    entry: createFunnel(entryForm, { check: () => validateEntry(formValues(entryForm)).errors }),
+  };
   resetGoalForm();
   resetEntryForm();
   if (store.isReadOnly()) say(SAVE_ERRORS.readonly, 'error');
@@ -501,6 +531,8 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
   return () => {
     fillSelects();
     syncEntryFields();
+    funnels.goal.refresh();
+    funnels.entry.refresh();
     draw();
   };
 }

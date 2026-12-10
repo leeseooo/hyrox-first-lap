@@ -11,7 +11,7 @@ import {
   tr,
 } from '../i18n/index.js';
 import { flags } from './flags.js';
-import { ROUTES, navItems, pageTitle, resolveRoute, subNavItems } from './routes.js';
+import { ROUTES, navItems, pageTitle, resolveRoute } from './routes.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,28 +33,14 @@ function renderNav(current) {
         link.href = item.path;
         link.dataset.i18n = item.label;
         link.textContent = tr(item.label);
-        // "page" when the tab opens this very page, "true" when it only holds it (the doubles
-        // plan under Race Lab, the type test and quiz under Home).
+        // "page" when the tab opens this very page, "true" when it only holds it (the prep
+        // tools under Prep).
         if (item.routes.includes(current))
           link.setAttribute('aria-current', item.routes[0] === current ? 'page' : 'true');
         return link;
       }),
     );
   }
-  // Race Lab holds two pages: a second row of links switches between them.
-  const sub = $('subNav'),
-    pages = subNavItems(current, flags);
-  sub.hidden = pages.length === 0;
-  sub.replaceChildren(
-    ...pages.map((page) => {
-      const link = document.createElement('a');
-      link.href = page.path;
-      link.dataset.i18n = page.label;
-      link.textContent = tr(page.label);
-      if (page.id === current) link.setAttribute('aria-current', 'page');
-      return link;
-    }),
-  );
 }
 
 // On a narrow screen the bottom bar scrolls sideways: keep the current page's link in view and
@@ -96,6 +82,17 @@ addEventListener('resize', revealCurrent);
 if (route.id === 'race') {
   $('raceView').hidden = false;
   await import('../main.js');
+  // The home button links to /race#play: bring the arena to the middle of the screen and put
+  // focus on it, so holding Space or the arena starts running straight away.
+  if (location.hash === '#play') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const arena = $('arena');
+    arena?.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+    arena?.focus({ preventScroll: true });
+  }
 } else {
   const { createStore } = await import('../storage/store.js'),
     store = createStore(browserStorage());
@@ -130,6 +127,16 @@ if (route.id === 'race') {
       view = $('challengeView');
     view.hidden = false;
     redraw = renderChallenge(view, { store, onEvent: track });
+  } else if (route.id === 'prep') {
+    const { renderPrep } = await import('./prep.js'),
+      view = $('prepView');
+    view.hidden = false;
+    redraw = () =>
+      renderPrep(view, {
+        flags,
+        data: store.load(),
+      });
+    redraw();
   } else {
     const { renderHome } = await import('./home.js'),
       view = $('homeView');

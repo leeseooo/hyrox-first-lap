@@ -71,13 +71,6 @@
       </div>
     </header>
     <main>
-      <nav
-        class="sub-nav"
-        id="subNav"
-        aria-label="Race Lab pages"
-        data-i18n-aria-label="Race Lab pages"
-        hidden
-      ></nav>
       <section id="analyticsNotice" class="analytics-notice" aria-label="Analytics choice" hidden>
         <p><span id="analyticsText"></span> <a id="analyticsPolicy" href="/privacy"></a></p>
         <div>
@@ -89,65 +82,54 @@
         <div class="home-hero">
           <div class="eyebrow"><span data-i18n="HYROX 26/27 SEASON">HYROX 26/27 SEASON</span></div>
           <h1><span data-i18n="Your first HYROX race.">Your first HYROX race.</span></h1>
-          <p>
-            <span data-i18n="Run all 8 kilometres and 8 workouts in about six minutes."
-              >Run all 8 kilometres and 8 workouts in about six minutes.</span
+          <p class="home-lead">
+            <span data-i18n="A six-minute HYROX race you play by holding one button."
+              >A six-minute HYROX race you play by holding one button.</span
             >
           </p>
-          <a class="home-cta" href="/race"
+          <a class="home-preview" href="/race#play" tabindex="-1" aria-hidden="true">
+            <img
+              class="home-preview-shot"
+              src="/home-race.webp"
+              alt=""
+              width="1200"
+              height="667"
+              decoding="async"
+              fetchpriority="high"
+            />
+            <span class="home-play"><span class="home-play-icon">▶</span></span>
+            <span class="home-pulse"
+              ><span class="home-pulse-heart">♥</span
+              ><svg class="home-pulse-line" viewBox="0 0 60 20" focusable="false">
+                <polyline points="0,10 16,10 20,4 24,17 28,2 32,10 60,10" /></svg
+            ></span>
+            <span class="home-hold"
+              ><span data-i18n="Hold to speed up">Hold to speed up</span></span
+            >
+            <span class="home-track">
+              <span class="home-lane"
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+              ></span>
+              <span class="home-runner"></span>
+            </span>
+          </a>
+          <div class="home-preview-legend" aria-hidden="true">
+            <span><span data-i18n="8 runs">8 runs</span></span>
+            <span><span data-i18n="8 workouts">8 workouts</span></span>
+            <span><span data-i18n="About 6 min">About 6 min</span></span>
+          </div>
+          <a class="home-cta" href="/race#play"
+            ><span class="home-cta-icon" aria-hidden="true">▶</span
             ><span data-i18n="Start the race">Start the race</span></a
           >
-        </div>
-        <div class="home-cards">
-          <article id="homeRaceCard" class="home-card" aria-labelledby="homeRaceTitle" hidden>
-            <h2 id="homeRaceTitle"><span data-i18n="MY RACE">MY RACE</span></h2>
-            <div id="homeRaceBody"></div>
-            <a href="/training" id="homeRaceLink"
-              ><span data-i18n="Open my training">Open my training</span></a
-            >
-          </article>
-          <article id="homePredictCard" class="home-card" aria-labelledby="homePredictTitle" hidden>
-            <h2 id="homePredictTitle"><span data-i18n="MY ESTIMATE">MY ESTIMATE</span></h2>
-            <div id="homePredictBody"></div>
-            <a href="/predict"><span data-i18n="Open the estimate">Open the estimate</span></a>
-          </article>
-          <article id="homeDoublesCard" class="home-card" aria-labelledby="homeDoublesTitle" hidden>
-            <h2 id="homeDoublesTitle"><span data-i18n="MY DOUBLES PLAN">MY DOUBLES PLAN</span></h2>
-            <div id="homeDoublesBody"></div>
-            <a href="/doubles"
-              ><span data-i18n="Open the doubles plan">Open the doubles plan</span></a
-            >
-          </article>
-          <article
-            id="homeChallengeCard"
-            class="home-card"
-            aria-labelledby="homeChallengeTitle"
-            hidden
-          >
-            <h2 id="homeChallengeTitle">
-              <span data-i18n="DAILY CHALLENGE">DAILY CHALLENGE</span>
-            </h2>
-            <div id="homeChallengeBody"></div>
-            <a href="/challenge"
-              ><span data-i18n="Open today's challenge">Open today's challenge</span></a
-            >
-          </article>
-          <article
-            id="homeTypeTestCard"
-            class="home-card"
-            aria-labelledby="homeTypeTestTitle"
-            hidden
-          >
-            <h2 id="homeTypeTestTitle"><span data-i18n="MY HYROX TYPE">MY HYROX TYPE</span></h2>
-            <div id="homeTypeTestBody"></div>
-            <a href="/type-test"><span data-i18n="Open the type test">Open the type test</span></a>
-          </article>
-          <article id="homeQuizCard" class="home-card" aria-labelledby="homeQuizTitle" hidden>
-            <h2 id="homeQuizTitle"><span data-i18n="RULES QUIZ">RULES QUIZ</span></h2>
-            <div id="homeQuizBody"></div>
-            <a href="/quiz"><span data-i18n="Open the rules quiz">Open the rules quiz</span></a>
-          </article>
-          <article class="home-card" aria-labelledby="homeBestTitle">
+          <div class="home-best-strip" aria-labelledby="homeBestTitle">
             <h2 id="homeBestTitle"><span data-i18n="MY BEST">MY BEST</span></h2>
             <p id="homeBestEmpty">
               <span data-i18n="No race yet. Your best time appears here after your first finish."
@@ -155,26 +137,88 @@
               >
             </p>
             <ul class="home-best" id="homeBestList" hidden></ul>
-            <p class="home-card-note">
-              <span data-i18n="Game times, converted to a race clock. Not a real race result."
-                >Game times, converted to a race clock. Not a real race result.</span
-              >
-            </p>
+          </div>
+        </div>
+        <div class="home-features">
+          <article
+            id="homeTypeTestCard"
+            class="home-feature"
+            aria-labelledby="homeTypeTestTitle"
+            hidden
+          >
+            <span class="home-badge"><span data-i18n="1 min">1 min</span></span>
+            <h2 id="homeTypeTestTitle"><span data-i18n="MY HYROX TYPE">MY HYROX TYPE</span></h2>
+            <div id="homeTypeTestBody"></div>
+            <a class="home-feature-link" href="/type-test"
+              ><span data-i18n="Take the type test">Take the type test</span></a
+            >
           </article>
-          <article class="home-card" aria-labelledby="homeCourseTitle">
-            <h2 id="homeCourseTitle">
-              <span data-i18n="1km RUN + 1 WORKOUT">1km RUN + 1 WORKOUT</span>
-            </h2>
-            <p>
-              <span data-i18n="The order stays the same. Weights vary by division."
-                >The order stays the same. Weights vary by division.</span
-              >
-            </p>
-            <a href="https://hyrox.com/the-fitness-race/" target="_blank" rel="noopener"
-              ><span data-i18n="Official race guide">Official race guide</span></a
+          <article id="homeQuizCard" class="home-feature" aria-labelledby="homeQuizTitle" hidden>
+            <span class="home-badge"><span data-i18n="5 questions">5 questions</span></span>
+            <h2 id="homeQuizTitle"><span data-i18n="RULES QUIZ">RULES QUIZ</span></h2>
+            <div id="homeQuizBody"></div>
+            <a class="home-feature-link" href="/quiz"
+              ><span data-i18n="Start the quiz">Start the quiz</span></a
             >
           </article>
         </div>
+        <section class="home-tools" aria-labelledby="homeToolsTitle" id="homeTools">
+          <div class="home-tools-head">
+            <h2 id="homeToolsTitle"><span data-i18n="Race prep tools">Race prep tools</span></h2>
+            <a href="/prep" id="homeToolsAll"><span data-i18n="See all">See all</span></a>
+          </div>
+          <div class="home-tools-row">
+            <article id="homeRaceCard" class="home-tool" aria-labelledby="homeRaceTitle" hidden>
+              <h3 id="homeRaceTitle">
+                <a href="/training" id="homeRaceLink"><span data-i18n="Training">Training</span></a>
+              </h3>
+              <div id="homeRaceBody"></div>
+            </article>
+            <article
+              id="homePredictCard"
+              class="home-tool"
+              aria-labelledby="homePredictTitle"
+              hidden
+            >
+              <h3 id="homePredictTitle">
+                <a href="/predict"><span data-i18n="Estimate">Estimate</span></a>
+              </h3>
+              <div id="homePredictBody"></div>
+            </article>
+            <article
+              id="homeDoublesCard"
+              class="home-tool"
+              aria-labelledby="homeDoublesTitle"
+              hidden
+            >
+              <h3 id="homeDoublesTitle">
+                <a href="/doubles"><span data-i18n="Doubles">Doubles</span></a>
+              </h3>
+              <div id="homeDoublesBody"></div>
+            </article>
+            <article
+              id="homeChallengeCard"
+              class="home-tool"
+              aria-labelledby="homeChallengeTitle"
+              hidden
+            >
+              <h3 id="homeChallengeTitle">
+                <a href="/challenge"><span data-i18n="Challenge">Challenge</span></a>
+              </h3>
+              <div id="homeChallengeBody"></div>
+            </article>
+          </div>
+        </section>
+      </section>
+      <section id="prepView" class="prep" aria-labelledby="prepTitle" hidden>
+        <div class="prep-head">
+          <div class="eyebrow"><span data-i18n="RACE PREP">RACE PREP</span></div>
+          <h1 id="prepTitle">
+            <span data-i18n="Get ready for race day.">Get ready for race day.</span>
+          </h1>
+          <p id="prepCountdown" class="prep-countdown" hidden></p>
+        </div>
+        <ul class="prep-list" id="prepList"></ul>
       </section>
       <section id="predictView" class="training predict" hidden>
         <div class="training-head">
@@ -193,36 +237,53 @@
             <span data-i18n="YOUR NUMBERS">YOUR NUMBERS</span>
           </h2>
           <form id="predictForm" class="training-form predict-form" novalidate>
-            <label
-              ><span data-i18n="Division">Division</span
-              ><select name="division" required></select
-            ></label>
-            <label
-              ><span data-i18n="Goal time (optional)">Goal time (optional)</span
-              ><input name="goal" placeholder="1:29:00" autocomplete="off"
-            /></label>
-            <label class="predict-wide"
-              ><span data-i18n="First 1 km run at race effort">First 1 km run at race effort</span
-              ><input name="run" placeholder="4:30" autocomplete="off" /><small
-                class="predict-source"
-                data-source="run"
-              ></small
-            ></label>
-            <p id="predictFiveKm" class="training-hint predict-wide" hidden></p>
-            <fieldset class="predict-stations predict-wide">
-              <legend><span data-i18n="Station times">Station times</span></legend>
-              <p class="training-hint">
-                <span
-                  data-i18n="Only sessions with the exact race distance, reps and weight are filled in. Type an estimate for the rest."
-                  >Only sessions with the exact race distance, reps and weight are filled in. Type
-                  an estimate for the rest.</span
-                >
-              </p>
-              <div id="predictStationFields" class="predict-station-grid"></div>
-            </fieldset>
-            <details class="predict-wide predict-assumptions">
-              <summary><span data-i18n="Assumptions">Assumptions</span></summary>
-              <p class="training-hint">
+            <div class="funnel-step" data-title="Which division will you race?" data-solo>
+              <label
+                ><span data-i18n="Division">Division</span
+                ><select name="division" data-chips required></select
+              ></label>
+            </div>
+            <div class="funnel-step" data-title="How fast is your first 1 km?" data-optional>
+              <label class="predict-wide"
+                ><span data-i18n="First 1 km run at race effort">First 1 km run at race effort</span
+                ><input name="run" placeholder="4:30" autocomplete="off" /><small
+                  class="predict-source"
+                  data-source="run"
+                ></small
+              ></label>
+              <p id="predictFiveKm" class="training-hint predict-wide" hidden></p>
+              <div class="training-actions predict-wide">
+                <button type="button" id="predictFill">
+                  <span data-i18n="Fill from my log">Fill from my log</span>
+                </button>
+              </div>
+            </div>
+            <div class="funnel-step" data-title="How long does each station take?" data-optional>
+              <fieldset class="predict-stations predict-wide">
+                <legend><span data-i18n="Station times">Station times</span></legend>
+                <p class="training-hint">
+                  <span
+                    data-i18n="Only sessions with the exact race distance, reps and weight are filled in. Type an estimate for the rest."
+                    >Only sessions with the exact race distance, reps and weight are filled in. Type
+                    an estimate for the rest.</span
+                  >
+                </p>
+                <div id="predictStationFields" class="predict-station-grid"></div>
+              </fieldset>
+            </div>
+            <div
+              class="funnel-step"
+              data-title="Do you have a goal time?"
+              data-optional="clear"
+              data-solo
+            >
+              <label
+                ><span data-i18n="Goal time (optional)">Goal time (optional)</span
+                ><input name="goal" placeholder="1:29:00" autocomplete="off"
+              /></label>
+            </div>
+            <div class="funnel-step" data-title="Check the assumptions" data-optional>
+              <p class="training-hint predict-wide">
                 <span
                   data-i18n="These are guesses, not measurements. Change them to match how you train."
                   >These are guesses, not measurements. Change them to match how you train.</span
@@ -307,14 +368,13 @@
                 ><span data-i18n="Penalty time">Penalty time</span
                 ><input name="penalty" placeholder="0:00" autocomplete="off"
               /></label>
-            </details>
-            <div class="training-actions">
-              <button type="submit" class="training-primary">
-                <span data-i18n="Estimate">Estimate</span>
-              </button>
-              <button type="button" id="predictFill">
-                <span data-i18n="Fill from my log">Fill from my log</span>
-              </button>
+            </div>
+            <div class="funnel-step" data-title="Check and estimate" data-review>
+              <div class="training-actions">
+                <button type="submit" class="training-primary">
+                  <span data-i18n="Estimate">Estimate</span>
+                </button>
+              </div>
             </div>
           </form>
         </section>
@@ -423,60 +483,89 @@
             <span data-i18n="YOUR TEAM">YOUR TEAM</span>
           </h2>
           <form id="doublesForm" class="training-form predict-form" novalidate>
-            <label
-              ><span data-i18n="Division">Division</span
-              ><select name="division" required></select
-            ></label>
-            <label
-              ><span data-i18n="Seconds lost per switch">Seconds lost per switch</span
-              ><input name="handoff" inputmode="numeric" autocomplete="off" required
-            /></label>
-            <label class="predict-wide"
-              ><span data-i18n="Joint 1 km pace (optional)">Joint 1 km pace (optional)</span
-              ><input name="runJoint" placeholder="5:00" autocomplete="off" /><small
-                class="training-hint"
-                ><span data-i18n="Blank: you run together at the slower pace."
-                  >Blank: you run together at the slower pace.</span
-                ></small
-              ></label
-            >
-            <fieldset class="predict-wide doubles-partner">
-              <legend><span data-i18n="Partner A">Partner A</span></legend>
+            <div class="funnel-step" data-title="Which doubles division?" data-solo>
               <label
-                ><span data-i18n="Nickname (optional, this device only)"
-                  >Nickname (optional, this device only)</span
-                ><input name="nick-a" maxlength="20" autocomplete="off"
-              /></label>
-              <label
-                ><span data-i18n="1 km run at race effort">1 km run at race effort</span
-                ><input name="run-a" placeholder="4:30" autocomplete="off" /><small
-                  class="predict-source"
-                ></small
+                ><span data-i18n="Division">Division</span
+                ><select name="division" data-chips required></select
               ></label>
-              <div class="doubles-stations" data-built="a"></div>
-            </fieldset>
-            <fieldset class="predict-wide doubles-partner">
-              <legend><span data-i18n="Partner B">Partner B</span></legend>
+            </div>
+            <div class="funnel-step" data-title="Tell us about partner A">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner A">Partner A</span></legend>
+                <label
+                  ><span data-i18n="Nickname (optional, this device only)"
+                    >Nickname (optional, this device only)</span
+                  ><input name="nick-a" maxlength="20" autocomplete="off"
+                /></label>
+                <label
+                  ><span data-i18n="1 km run at race effort">1 km run at race effort</span
+                  ><input name="run-a" placeholder="4:30" autocomplete="off" /><small
+                    class="predict-source"
+                  ></small
+                ></label>
+              </fieldset>
+            </div>
+            <div class="funnel-step" data-title="Partner A at each station">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner A">Partner A</span></legend>
+                <div class="doubles-stations" data-built="a"></div>
+              </fieldset>
+              <p class="training-hint predict-wide">
+                <span
+                  data-i18n="Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch."
+                  >Station time: one partner doing the whole station alone. Most per bout: the
+                  longest stretch before a switch.</span
+                >
+              </p>
+              <div class="training-actions predict-wide">
+                <button type="button" id="doublesFill">
+                  <span data-i18n="Fill partner A from my log">Fill partner A from my log</span>
+                </button>
+              </div>
+            </div>
+            <div class="funnel-step" data-title="Tell us about partner B">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner B">Partner B</span></legend>
+                <label
+                  ><span data-i18n="Nickname (optional, this device only)"
+                    >Nickname (optional, this device only)</span
+                  ><input name="nick-b" maxlength="20" autocomplete="off"
+                /></label>
+                <label
+                  ><span data-i18n="1 km run at race effort">1 km run at race effort</span
+                  ><input name="run-b" placeholder="4:30" autocomplete="off"
+                /></label>
+              </fieldset>
+            </div>
+            <div class="funnel-step" data-title="Partner B at each station">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner B">Partner B</span></legend>
+                <div class="doubles-stations" data-built="b"></div>
+              </fieldset>
+              <p class="training-hint predict-wide">
+                <span
+                  data-i18n="Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch."
+                  >Station time: one partner doing the whole station alone. Most per bout: the
+                  longest stretch before a switch.</span
+                >
+              </p>
+            </div>
+            <div class="funnel-step" data-title="How do you run and switch?">
               <label
-                ><span data-i18n="Nickname (optional, this device only)"
-                  >Nickname (optional, this device only)</span
-                ><input name="nick-b" maxlength="20" autocomplete="off"
+                ><span data-i18n="Seconds lost per switch">Seconds lost per switch</span
+                ><input name="handoff" inputmode="numeric" autocomplete="off" required
               /></label>
-              <label
-                ><span data-i18n="1 km run at race effort">1 km run at race effort</span
-                ><input name="run-b" placeholder="4:30" autocomplete="off"
-              /></label>
-              <div class="doubles-stations" data-built="b"></div>
-            </fieldset>
-            <p class="training-hint predict-wide">
-              <span
-                data-i18n="Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch."
-                >Station time: one partner doing the whole station alone. Most per bout: the longest
-                stretch before a switch.</span
+              <label class="predict-wide"
+                ><span data-i18n="Joint 1 km pace (optional)">Joint 1 km pace (optional)</span
+                ><input name="runJoint" placeholder="5:00" autocomplete="off" /><small
+                  class="training-hint"
+                  ><span data-i18n="Blank: you run together at the slower pace."
+                    >Blank: you run together at the slower pace.</span
+                  ></small
+                ></label
               >
-            </p>
-            <details class="predict-wide predict-assumptions">
-              <summary><span data-i18n="Assumptions">Assumptions</span></summary>
+            </div>
+            <div class="funnel-step" data-title="Check the assumptions" data-optional>
               <p class="training-hint">
                 <span
                   data-i18n="These are guesses, not measurements. Change them to match how you train."
@@ -501,28 +590,27 @@
                   >An assumption in place of fatigue, not a rule. 50 to 100.</small
                 ></label
               >
-            </details>
-            <details id="doublesCustomBox" class="predict-wide predict-assumptions">
-              <summary>
-                <span data-i18n="Custom plan: partner A's share"
-                  >Custom plan: partner A's share</span
-                >
-              </summary>
-              <p class="training-hint">
-                <span
-                  data-i18n="Type how much partner A does. Partner B does the rest. Blank stays 50:50."
-                  >Type how much partner A does. Partner B does the rest. Blank stays 50:50.</span
-                >
-              </p>
-              <div id="doublesCustomFields" class="predict-station-grid"></div>
-            </details>
-            <div class="training-actions">
-              <button type="submit" class="training-primary">
-                <span data-i18n="Plan the split">Plan the split</span>
-              </button>
-              <button type="button" id="doublesFill">
-                <span data-i18n="Fill partner A from my log">Fill partner A from my log</span>
-              </button>
+              <details id="doublesCustomBox" class="predict-wide predict-assumptions">
+                <summary>
+                  <span data-i18n="Custom plan: partner A's share"
+                    >Custom plan: partner A's share</span
+                  >
+                </summary>
+                <p class="training-hint">
+                  <span
+                    data-i18n="Type how much partner A does. Partner B does the rest. Blank stays 50:50."
+                    >Type how much partner A does. Partner B does the rest. Blank stays 50:50.</span
+                  >
+                </p>
+                <div id="doublesCustomFields" class="predict-station-grid"></div>
+              </details>
+            </div>
+            <div class="funnel-step" data-title="Check and plan" data-review>
+              <div class="training-actions">
+                <button type="submit" class="training-primary">
+                  <span data-i18n="Plan the split">Plan the split</span>
+                </button>
+              </div>
             </div>
           </form>
         </section>
@@ -585,43 +673,67 @@
             >
           </p>
           <ul id="goalList" class="training-list"></ul>
-          <details id="goalFormBox" class="training-form-box">
-            <summary><span data-i18n="Add a race">Add a race</span></summary>
+          <button type="button" id="goalAdd" class="training-add">
+            <span data-i18n="Add a race">Add a race</span>
+          </button>
+          <div id="goalFormBox" class="funnel-card" hidden>
             <form id="goalForm" class="training-form" novalidate>
-              <label
-                ><span data-i18n="Race name">Race name</span
-                ><input name="name" maxlength="80" required autocomplete="off"
-              /></label>
-              <label
-                ><span data-i18n="Race date">Race date</span
-                ><input name="date" type="date" required
-              /></label>
-              <label
-                ><span data-i18n="Race time zone">Race time zone</span
-                ><select name="timeZone" required></select
-              ></label>
-              <label
-                ><span data-i18n="Division">Division</span
-                ><select name="division" required></select
-              ></label>
-              <label
-                ><span data-i18n="Goal time (optional)">Goal time (optional)</span
-                ><input name="goalTime" placeholder="1:29:00" autocomplete="off"
-              /></label>
-              <label class="training-check"
-                ><input name="active" type="checkbox" /><span
-                  data-i18n="Follow this race on the countdown"
-                  >Follow this race on the countdown</span
-                ></label
+              <button type="button" class="funnel-cancel" data-cancel>
+                <span data-i18n="Cancel">Cancel</span>
+              </button>
+              <div class="funnel-step" data-title="Which race are you entering?" data-solo>
+                <label
+                  ><span data-i18n="Race name">Race name</span
+                  ><input name="name" maxlength="80" required autocomplete="off"
+                /></label>
+              </div>
+              <div class="funnel-step" data-title="When is the race?">
+                <label
+                  ><span data-i18n="Race date">Race date</span
+                  ><input name="date" type="date" required
+                /></label>
+                <label
+                  ><span data-i18n="Race time zone">Race time zone</span
+                  ><select name="timeZone" required></select
+                ></label>
+              </div>
+              <div class="funnel-step" data-title="Which division?" data-solo>
+                <label
+                  ><span data-i18n="Division">Division</span
+                  ><select name="division" data-chips required></select
+                ></label>
+              </div>
+              <div
+                class="funnel-step"
+                data-title="Do you have a goal time?"
+                data-optional="clear"
+                data-solo
               >
-              <div class="training-actions">
-                <button type="submit" class="training-primary">
-                  <span data-i18n="Save race">Save race</span>
-                </button>
-                <button type="button" data-cancel><span data-i18n="Cancel">Cancel</span></button>
+                <label
+                  ><span data-i18n="Goal time (optional)">Goal time (optional)</span
+                  ><input name="goalTime" placeholder="1:29:00" autocomplete="off"
+                /></label>
+                <p class="training-hint">
+                  <span data-i18n="Skip it if you just want to finish."
+                    >Skip it if you just want to finish.</span
+                  >
+                </p>
+              </div>
+              <div class="funnel-step" data-title="Check and save" data-review>
+                <label class="training-check"
+                  ><input name="active" type="checkbox" /><span
+                    data-i18n="Follow this race on the countdown"
+                    >Follow this race on the countdown</span
+                  ></label
+                >
+                <div class="training-actions">
+                  <button type="submit" class="training-primary">
+                    <span data-i18n="Save race">Save race</span>
+                  </button>
+                </div>
               </div>
             </form>
-          </details>
+          </div>
         </section>
 
         <section class="training-block" aria-labelledby="weekTitle">
@@ -631,52 +743,71 @@
 
         <section class="training-block" aria-labelledby="entryTitle">
           <h2 id="entryTitle" tabindex="-1"><span data-i18n="TRAINING LOG">TRAINING LOG</span></h2>
-          <details id="entryFormBox" class="training-form-box">
-            <summary><span data-i18n="Log a session">Log a session</span></summary>
+          <button type="button" id="entryAdd" class="training-add">
+            <span data-i18n="Log a session">Log a session</span>
+          </button>
+          <div id="entryFormBox" class="funnel-card" hidden>
             <form id="entryForm" class="training-form" novalidate>
-              <label
-                ><span data-i18n="Date">Date</span><input name="date" type="date" required
-              /></label>
-              <label
-                ><span data-i18n="Exercise">Exercise</span
-                ><select name="exercise" required></select
-              ></label>
-              <label
-                ><span data-i18n="Session">Session</span
-                ><select name="sessionType" required></select
-              ></label>
-              <label data-field="distance"
-                ><span data-i18n="Distance (m)">Distance (m)</span
-                ><input name="distance" type="number" inputmode="decimal" min="0" step="any"
-              /></label>
-              <label data-field="reps"
-                ><span data-i18n="Reps">Reps</span
-                ><input name="reps" type="number" inputmode="numeric" min="0" step="1"
-              /></label>
-              <label data-field="weight"
-                ><span data-i18n="Weight (kg)">Weight (kg)</span
-                ><input name="weight" type="number" inputmode="decimal" min="0" step="any"
-              /></label>
-              <label data-field="time"
-                ><span data-i18n="Time">Time</span
-                ><input name="time" placeholder="4:30" autocomplete="off"
-              /></label>
-              <label
-                ><span data-i18n="RPE 1 to 10 (optional)">RPE 1 to 10 (optional)</span
-                ><input name="rpe" type="number" inputmode="numeric" min="1" max="10" step="1"
-              /></label>
-              <label class="training-wide"
-                ><span data-i18n="Note (optional)">Note (optional)</span
-                ><textarea name="note" maxlength="500" rows="2"></textarea>
-              </label>
-              <div class="training-actions">
-                <button type="submit" class="training-primary">
-                  <span data-i18n="Save session">Save session</span>
-                </button>
-                <button type="button" data-cancel><span data-i18n="Cancel">Cancel</span></button>
+              <button type="button" class="funnel-cancel" data-cancel>
+                <span data-i18n="Cancel">Cancel</span>
+              </button>
+              <div class="funnel-step" data-title="What did you train?" data-solo>
+                <label
+                  ><span data-i18n="Exercise">Exercise</span
+                  ><select name="exercise" data-chips required></select
+                ></label>
+              </div>
+              <div class="funnel-step" data-title="How far, how many, how long?">
+                <label data-field="distance"
+                  ><span data-i18n="Distance (m)">Distance (m)</span
+                  ><input name="distance" type="number" inputmode="decimal" min="0" step="any"
+                /></label>
+                <label data-field="reps"
+                  ><span data-i18n="Reps">Reps</span
+                  ><input name="reps" type="number" inputmode="numeric" min="0" step="1"
+                /></label>
+                <label data-field="weight"
+                  ><span data-i18n="Weight (kg)">Weight (kg)</span
+                  ><input name="weight" type="number" inputmode="decimal" min="0" step="any"
+                /></label>
+                <label data-field="time"
+                  ><span data-i18n="Time">Time</span
+                  ><input name="time" placeholder="4:30" autocomplete="off"
+                /></label>
+                <p class="training-hint training-wide">
+                  <span data-i18n="Fill in what you measured. One number is enough."
+                    >Fill in what you measured. One number is enough.</span
+                  >
+                </p>
+              </div>
+              <div class="funnel-step" data-title="When, and what kind of session?">
+                <label
+                  ><span data-i18n="Date">Date</span><input name="date" type="date" required
+                /></label>
+                <label class="training-wide"
+                  ><span data-i18n="Session">Session</span
+                  ><select name="sessionType" data-chips required></select
+                ></label>
+              </div>
+              <div class="funnel-step" data-title="How did it feel?" data-optional="clear">
+                <label
+                  ><span data-i18n="RPE 1 to 10 (optional)">RPE 1 to 10 (optional)</span
+                  ><input name="rpe" type="number" inputmode="numeric" min="1" max="10" step="1"
+                /></label>
+                <label class="training-wide"
+                  ><span data-i18n="Note (optional)">Note (optional)</span
+                  ><textarea name="note" maxlength="500" rows="2"></textarea>
+                </label>
+              </div>
+              <div class="funnel-step" data-title="Check and save" data-review>
+                <div class="training-actions">
+                  <button type="submit" class="training-primary">
+                    <span data-i18n="Save session">Save session</span>
+                  </button>
+                </div>
               </div>
             </form>
-          </details>
+          </div>
           <p id="entryEmpty"><span data-i18n="No sessions yet.">No sessions yet.</span></p>
           <ul id="entryList" class="training-list"></ul>
         </section>

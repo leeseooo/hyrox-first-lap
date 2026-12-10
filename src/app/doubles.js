@@ -18,6 +18,7 @@ import {
 import { RULES_SOURCE, SPLIT_RULES } from '../doubles/rules.js';
 import { isStoredPrediction, stationLabel } from '../predictor/model.js';
 import { formatDuration, isStoredEntry } from '../training/model.js';
+import { createFunnel, revealField } from './funnel.js';
 import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
@@ -242,6 +243,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
       if (input.closest('details')) input.closest('details').open = true;
       first ??= input;
     }
+    revealField(first);
     first?.focus();
   }
 
@@ -573,6 +575,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
     box.open = true;
     dropResult();
     say('Copied to the custom plan. Change it, then plan again.');
+    revealField(box.querySelector('input'));
     box.querySelector('input').focus();
   };
 
@@ -607,6 +610,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
   loads = singlesFor(form.division.value)?.id;
   fillDefaults();
   buildFields();
+  const funnel = createFunnel(form, { check: () => validateInputs(formValues()).errors });
   renderRules();
   renderSaved();
   if (store.isReadOnly()) say(SAVE_ERRORS.readonly, 'error');
@@ -622,6 +626,7 @@ export function renderDoubles(root, { store, onEvent = () => {} }) {
   return () => {
     fillDivisions();
     buildFields();
+    funnel.refresh();
     const run = form['run-a'];
     run.closest('label').querySelector('.predict-source').textContent = run.dataset.from
       ? sourceText({ from: run.dataset.from, date: run.dataset.date })

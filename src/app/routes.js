@@ -9,18 +9,30 @@ export const ROUTES = [
   { id: 'type-test', path: '/type-test', flag: 'typeTest', label: 'Type test' },
   { id: 'quiz', path: '/quiz', flag: 'quiz', label: 'Rules quiz' },
   { id: 'challenge', path: '/challenge', flag: 'challenge', label: 'Daily challenge' },
+  // The hub for the race prep tools: on when any of them is on.
+  {
+    id: 'prep',
+    path: '/prep',
+    anyFlag: ['training', 'predict', 'doubles', 'challenge'],
+    label: 'Race prep',
+  },
 ];
 
-// The tab bar (top on desktop, bottom on phones). Five tabs: the bottom bar fits them at 320px
-// in English and Korean (the CSS shrinks the labels on phones). "Race Lab" holds the estimate
-// and the doubles plan and opens whichever is on first. The type test and the rules quiz
-// (Discover) are reached from the home page, so `marks` lights the Home tab on them.
+// The tab bar (top on desktop, bottom on phones). Five tabs that fit 320px in English and
+// Korean. The race simulator and the two quick games (type test, rules quiz) get their own
+// tabs; the prep tools sit behind one Prep tab whose hub links to them, so `marks` lights
+// Prep on each tool page.
 export const NAV = [
-  { id: 'home', label: 'Home', routes: ['home'], marks: ['type-test', 'quiz'] },
+  { id: 'home', label: 'Home', routes: ['home'] },
   { id: 'race', label: 'Race', routes: ['race'] },
-  { id: 'lab', label: 'Race Lab', routes: ['predict', 'doubles'] },
-  { id: 'challenge', label: 'Challenge', routes: ['challenge'] },
-  { id: 'training', label: 'Training', routes: ['training'] },
+  { id: 'type', label: 'Type', routes: ['type-test'] },
+  { id: 'quiz', label: 'Quiz', routes: ['quiz'] },
+  {
+    id: 'prep',
+    label: 'Prep',
+    routes: ['prep'],
+    marks: ['training', 'predict', 'doubles', 'challenge'],
+  },
 ];
 
 // Query parameters that only mean something to the race. Old share links put them on "/".
@@ -34,7 +46,10 @@ export function normalizePath(pathname) {
   return path || '/';
 }
 
-const isEnabled = (route, flags) => !route.flag || Boolean(flags[route.flag]);
+const isEnabled = (route, flags) =>
+  route.anyFlag
+    ? route.anyFlag.some((name) => Boolean(flags[name]))
+    : !route.flag || Boolean(flags[route.flag]);
 
 // Returns { id, redirect }: the page to show and, when the address should change first,
 // the address to put in the bar with history.replaceState (null when it stays).
@@ -71,14 +86,6 @@ export function navItems(flags = {}) {
       routes: [...pages, ...enabledRoutes(tab.marks ?? [], flags)].map((page) => page.id),
     }));
   return items.length > 1 ? items : [];
-}
-
-// The pages inside the tab that holds `current`, for a second row of links. Empty when the
-// tab holds a single page.
-export function subNavItems(current, flags = {}) {
-  const tab = NAV.find((item) => item.routes.includes(current));
-  const pages = tab ? enabledRoutes(tab.routes, flags) : [];
-  return pages.length > 1 ? pages : [];
 }
 
 // The browser tab title for a page, as an i18n key. null keeps the site title (home).
