@@ -147,7 +147,7 @@ describe('shuffling', () => {
 
 describe('rounds', () => {
   it('builds 5 or 10 questions from the filters, no repeats', () => {
-    const ten = buildRound(DEFAULT_FILTERS, { rng: seededRng(1) }),
+    const ten = buildRound({ ...DEFAULT_FILTERS, size: 10 }, { rng: seededRng(1) }),
       five = buildRound(
         { ...DEFAULT_FILTERS, size: 5, category: 'stations' },
         { rng: seededRng(1) },
@@ -157,8 +157,13 @@ describe('rounds', () => {
     expect(five.ids).toHaveLength(5);
     expect(five.ids.every((id) => questionById(id).category === 'stations')).toBe(true);
     expect(buildRound({ ...DEFAULT_FILTERS, size: 99 }, { rng: seededRng(1) }).ids).toHaveLength(
-      10,
+      DEFAULT_FILTERS.size,
     );
+  });
+  it('defaults to the short round the home card promises', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(DEFAULT_FILTERS.size).toBe(5);
+    expect(html).toContain(`data-i18n="${DEFAULT_FILTERS.size} questions"`);
   });
   it('gives a smaller round when fewer questions match', () => {
     const filters = { ...DEFAULT_FILTERS, category: 'stations', division: 'doubles' },
@@ -182,7 +187,7 @@ describe('rounds', () => {
     expect(round.ids.at(-1)).toBe(pool[0].id);
   });
   it('scores, lists the missed ones and retries only those', () => {
-    const round = buildRound(DEFAULT_FILTERS, { rng: seededRng(5) }),
+    const round = buildRound({ ...DEFAULT_FILTERS, size: 10 }, { rng: seededRng(5) }),
       missed = new Set(round.ids.slice(0, 3)),
       done = play(round, (q) => !missed.has(q.id));
     expect(score(done)).toEqual({ correct: 7, total: 10 });

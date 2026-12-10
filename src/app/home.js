@@ -38,36 +38,32 @@ export function raceCard(goals, now = new Date()) {
   };
 }
 
+// A prep tool tile: one big value and one short line under it, or a short invitation.
+function tile(body, value, label) {
+  const line = (className, text) => {
+    const node = document.createElement('span');
+    node.className = className;
+    node.textContent = text;
+    return node;
+  };
+  body.replaceChildren(
+    ...(value === null
+      ? [line('countdown-name', label)]
+      : [line('countdown-days', value), line('countdown-meta', label)]),
+  );
+}
+
 function renderRaceCard(root, data, now) {
   const card = root.querySelector('#homeRaceCard');
   if (!card) return;
   card.hidden = !data;
   if (!data) return;
-  const body = root.querySelector('#homeRaceBody'),
-    days = document.createElement('strong'),
-    name = document.createElement('span'),
-    meta = document.createElement('span');
   const info = raceCard(data.raceGoals, now);
-  days.className = 'countdown-days';
-  name.className = 'countdown-name';
-  meta.className = 'countdown-meta';
-  if (info) {
-    days.textContent = info.dDay;
-    name.textContent = info.name;
-    meta.textContent = [...info.meta, info.goalTime && `${tr('Goal')} ${info.goalTime}`]
-      .filter(Boolean)
-      .join(', ');
-    body.replaceChildren(days, name, meta);
-    if (info.past) {
-      const note = document.createElement('span');
-      note.className = 'countdown-meta';
-      note.textContent = tr('This race is over. Add your next one.');
-      body.append(note);
-    }
-  } else {
-    name.textContent = tr('Add your race to start the countdown.');
-    body.replaceChildren(name);
-  }
+  tile(
+    root.querySelector('#homeRaceBody'),
+    info ? info.dDay : null,
+    info ? info.name : tr('Add your race'),
+  );
 }
 
 // The newest saved estimate as display text. null when there is none.
@@ -93,25 +89,11 @@ function renderPredictCard(root, data, show) {
   if (!card) return;
   card.hidden = !show || !data;
   if (card.hidden) return;
-  const body = root.querySelector('#homePredictBody'),
-    info = predictCard(data.predictions),
-    line = (className, text) => {
-      const node = document.createElement('span');
-      node.className = className;
-      node.textContent = text;
-      return node;
-    };
-  if (!info)
-    return body.replaceChildren(
-      line('countdown-name', tr('Estimate your race time from your own numbers.')),
-    );
-  body.replaceChildren(
-    line('countdown-days', info.total),
-    line('countdown-meta', info.meta.join(', ')),
-    line(
-      'countdown-meta',
-      tr(info.partial ? 'Partial estimate.' : 'An estimate, not a race result.'),
-    ),
+  const info = predictCard(data.predictions);
+  tile(
+    root.querySelector('#homePredictBody'),
+    info ? info.total : null,
+    tr(info ? 'Estimated finish' : 'No estimate yet'),
   );
 }
 
@@ -139,25 +121,11 @@ function renderDoublesCard(root, data, show) {
   if (!card) return;
   card.hidden = !show || !data;
   if (card.hidden) return;
-  const body = root.querySelector('#homeDoublesBody'),
-    info = doublesCard(data.doublesPlans ?? []),
-    line = (className, text) => {
-      const node = document.createElement('span');
-      node.className = className;
-      node.textContent = text;
-      return node;
-    };
-  if (!info)
-    return body.replaceChildren(
-      line('countdown-name', tr('Plan who does how much at each station.')),
-    );
-  body.replaceChildren(
-    line('countdown-days', info.total),
-    line('countdown-meta', info.meta.join(', ')),
-    line(
-      'countdown-meta',
-      tr(info.partial ? 'Partial plan.' : 'A model estimate, not a race result.'),
-    ),
+  const info = doublesCard(data.doublesPlans ?? []);
+  tile(
+    root.querySelector('#homeDoublesBody'),
+    info ? info.total : null,
+    tr(info ? 'Estimated finish' : 'No plan yet'),
   );
 }
 
@@ -239,30 +207,13 @@ function renderChallengeCard(root, data, show, now) {
   if (!card) return;
   card.hidden = !show || !data;
   if (card.hidden) return;
-  const body = root.querySelector('#homeChallengeBody'),
-    info = challengeCard(data.challengeAttempts ?? [], now),
-    line = (className, text) => {
-      const node = document.createElement('span');
-      node.className = className;
-      node.textContent = text;
-      return node;
-    };
-  body.replaceChildren(
-    line('countdown-days', tr(info.title)),
-    line(
-      'countdown-meta',
-      info.cleared
-        ? `${tr('Cleared in')} ${formatRaceTime(info.best)}`
-        : `${tr('Official tries left')}: ${info.left} / ${OFFICIAL_PER_DAY}`,
-    ),
-    line(
-      'countdown-meta',
-      info.streak === 1
-        ? tr('1 day in a row')
-        : info.streak
-          ? tr('{n} days in a row').replace('{n}', String(info.streak))
-          : tr('A new challenge every day at 00:00 UTC.'),
-    ),
+  const info = challengeCard(data.challengeAttempts ?? [], now);
+  tile(
+    root.querySelector('#homeChallengeBody'),
+    tr(info.title),
+    info.cleared
+      ? `${tr('Cleared in')} ${formatRaceTime(info.best)}`
+      : `${tr('Official tries left')}: ${info.left} / ${OFFICIAL_PER_DAY}`,
   );
 }
 

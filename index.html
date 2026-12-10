@@ -87,23 +87,43 @@
               >A six-minute HYROX race you play by holding one button.</span
             >
           </p>
-          <div class="home-preview" aria-hidden="true">
-            <div class="home-lane">
-              <span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span
-              ><span class="home-lane-run"></span><span class="home-lane-station"></span>
-            </div>
-            <span class="home-runner"></span>
-            <div class="home-preview-legend">
-              <span><span data-i18n="8 runs">8 runs</span></span>
-              <span><span data-i18n="8 workouts">8 workouts</span></span>
-              <span><span data-i18n="About 6 min">About 6 min</span></span>
-            </div>
+          <a class="home-preview" href="/race#play" tabindex="-1" aria-hidden="true">
+            <img
+              class="home-preview-shot"
+              src="/home-race.webp"
+              alt=""
+              width="1200"
+              height="667"
+              decoding="async"
+              fetchpriority="high"
+            />
+            <span class="home-play"><span class="home-play-icon">▶</span></span>
+            <span class="home-pulse"
+              ><span class="home-pulse-heart">♥</span
+              ><svg class="home-pulse-line" viewBox="0 0 60 20" focusable="false">
+                <polyline points="0,10 16,10 20,4 24,17 28,2 32,10 60,10" /></svg
+            ></span>
+            <span class="home-hold"
+              ><span data-i18n="Hold to speed up">Hold to speed up</span></span
+            >
+            <span class="home-track">
+              <span class="home-lane"
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+                ><span class="home-lane-run"></span><span class="home-lane-station"></span
+              ></span>
+              <span class="home-runner"></span>
+            </span>
+          </a>
+          <div class="home-preview-legend" aria-hidden="true">
+            <span><span data-i18n="8 runs">8 runs</span></span>
+            <span><span data-i18n="8 workouts">8 workouts</span></span>
+            <span><span data-i18n="About 6 min">About 6 min</span></span>
           </div>
           <a class="home-cta" href="/race#play"
             ><span class="home-cta-icon" aria-hidden="true">▶</span
@@ -483,6 +503,11 @@
                     class="predict-source"
                   ></small
                 ></label>
+              </fieldset>
+            </div>
+            <div class="funnel-step" data-title="Partner A at each station">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner A">Partner A</span></legend>
                 <div class="doubles-stations" data-built="a"></div>
               </fieldset>
               <p class="training-hint predict-wide">
@@ -510,8 +535,20 @@
                   ><span data-i18n="1 km run at race effort">1 km run at race effort</span
                   ><input name="run-b" placeholder="4:30" autocomplete="off"
                 /></label>
+              </fieldset>
+            </div>
+            <div class="funnel-step" data-title="Partner B at each station">
+              <fieldset class="predict-wide doubles-partner">
+                <legend><span data-i18n="Partner B">Partner B</span></legend>
                 <div class="doubles-stations" data-built="b"></div>
               </fieldset>
+              <p class="training-hint predict-wide">
+                <span
+                  data-i18n="Station time: one partner doing the whole station alone. Most per bout: the longest stretch before a switch."
+                  >Station time: one partner doing the whole station alone. Most per bout: the
+                  longest stretch before a switch.</span
+                >
+              </p>
             </div>
             <div class="funnel-step" data-title="How do you run and switch?">
               <label

@@ -100,28 +100,35 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
   function drawIntro() {
     title.textContent = tr('RULES QUIZ');
     const summary = progressSummary(savedProgress(), filters.season),
+      // Start sits first so the default round is one tap away on a phone; the filters fold
+      // away under "Change settings".
       form = el(
         'form',
         { class: 'training-form quiz-filters', novalidate: true },
-        select('category', 'Topic', CATEGORIES, filters.category),
-        select('division', 'Division', DIVISIONS, filters.division),
-        select(
-          'season',
-          'Season',
-          SEASONS.map((id) => ({ id, text: `${id}` })),
-          filters.season,
-        ),
-        select(
-          'size',
-          'Questions',
-          ROUND_SIZES.map((id) => ({ id, text: String(id) })),
-          filters.size,
-        ),
-        el('p', { class: 'training-hint quiz-count', 'aria-live': 'polite' }),
         el(
           'div',
           { class: 'training-actions' },
           el('button', { type: 'submit', class: 'training-primary' }, tr('Start the quiz')),
+        ),
+        el('p', { class: 'training-hint quiz-count', 'aria-live': 'polite' }),
+        el(
+          'details',
+          { class: 'predict-assumptions quiz-settings' },
+          el('summary', {}, tr('Change settings')),
+          select('category', 'Topic', CATEGORIES, filters.category),
+          select('division', 'Division', DIVISIONS, filters.division),
+          select(
+            'season',
+            'Season',
+            SEASONS.map((id) => ({ id, text: `${id}` })),
+            filters.season,
+          ),
+          select(
+            'size',
+            'Questions',
+            ROUND_SIZES.map((id) => ({ id, text: String(id) })),
+            filters.size,
+          ),
         ),
       );
     // Every filter is a short list: tap a button instead of opening a menu.
@@ -134,7 +141,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       count.textContent =
         matches === 0
           ? tr('No questions match. Try another topic or division.')
-          : `${tr('Matching questions')}: ${matches}`;
+          : `${tr('{n} questions').replace('{n}', String(Math.min(filters.size, matches)))}, ${tr('Matching questions')}: ${matches}`;
       submit.disabled = matches === 0;
     };
     form.onchange = refresh;
