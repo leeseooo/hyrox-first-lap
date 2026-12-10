@@ -278,6 +278,12 @@ export function renderHome(
   renderTypeTestCard(root, data, cards.typeTest);
   renderChallengeCard(root, data, cards.challenge, now);
   renderQuizCard(root, data, cards.quiz);
+  // The two feature cards and the prep row disappear as a whole when none of theirs is on.
+  const features = root.querySelector('.home-features'),
+    tools = root.querySelector('#homeTools');
+  if (features) features.hidden = !data || !(cards.typeTest || cards.quiz);
+  if (tools)
+    tools.hidden = !data || !(cards.race || cards.predict || cards.doubles || cards.challenge);
   const rows = bestRows(storage),
     list = root.querySelector('#homeBestList');
   root.querySelector('#homeBestEmpty').hidden = rows.length > 0;

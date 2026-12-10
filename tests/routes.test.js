@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFlags } from '../src/app/flags.js';
-import {
-  navItems,
-  normalizePath,
-  pageTitle,
-  resolveRoute,
-  subNavItems,
-} from '../src/app/routes.js';
+import { navItems, normalizePath, pageTitle, resolveRoute } from '../src/app/routes.js';
 
 const on = { home: true },
   off = { home: false },
@@ -157,8 +151,9 @@ describe('training page', () => {
     expect(resolveRoute(at('/training'), on)).toEqual({ id: 'home', redirect: '/' });
     expect(resolveRoute(at('/training'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('joins the navigation', () => {
-    expect(navItems(both).map((item) => item.path)).toEqual(['/', '/race', '/training']);
+  it('joins the navigation through the Prep hub', () => {
+    expect(navItems(both).map((item) => item.path)).toEqual(['/', '/race', '/prep']);
+    expect(navItems(both).find((item) => item.id === 'prep').routes).toEqual(['prep', 'training']);
   });
 });
 
@@ -172,8 +167,12 @@ describe('estimate page', () => {
     });
     expect(resolveRoute(at('/predict'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('joins the navigation as Race Lab', () => {
-    expect(navItems(all).map((item) => item.path)).toEqual(['/', '/race', '/predict', '/training']);
+  it('lights the Prep tab', () => {
+    expect(navItems(all).find((item) => item.id === 'prep').routes).toEqual([
+      'prep',
+      'training',
+      'predict',
+    ]);
   });
 });
 
@@ -188,13 +187,8 @@ describe('doubles page', () => {
     });
     expect(resolveRoute(at('/doubles'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('shares the Race Lab tab with the estimate', () => {
-    expect(navItems(all).map((item) => item.path)).toEqual(['/', '/race', '/predict', '/training']);
-    expect(navItems(all).find((item) => item.id === 'lab').routes).toEqual(['predict', 'doubles']);
-  });
-  it('opens Race Lab on the doubles plan when the estimate is off', () => {
-    const lab = navItems({ home: true, doubles: true }).find((item) => item.id === 'lab');
-    expect(lab.path).toBe('/doubles');
+  it('lights the Prep tab', () => {
+    expect(navItems(all).find((item) => item.id === 'prep').routes).toContain('doubles');
   });
 });
 
@@ -209,8 +203,8 @@ describe('type test page', () => {
     expect(resolveRoute(at('/type-test'), { home: true })).toEqual({ id: 'home', redirect: '/' });
     expect(resolveRoute(at('/type-test'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('stays out of the tab bar, reached from the home page', () => {
-    expect(navItems(all).map((item) => item.path)).not.toContain('/type-test');
+  it('gets its own tab', () => {
+    expect(navItems(all).find((item) => item.id === 'type').path).toBe('/type-test');
   });
 });
 
@@ -229,8 +223,8 @@ describe('rules quiz page', () => {
     expect(resolveRoute(at('/quiz'), { home: true })).toEqual({ id: 'home', redirect: '/' });
     expect(resolveRoute(at('/quiz'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('stays out of the tab bar, reached from the home page', () => {
-    expect(navItems(all).map((item) => item.path)).not.toContain('/quiz');
+  it('gets its own tab', () => {
+    expect(navItems(all).find((item) => item.id === 'quiz').path).toBe('/quiz');
   });
 });
 
@@ -253,34 +247,48 @@ describe('daily challenge page', () => {
     expect(resolveRoute(at('/challenge'), { home: true })).toEqual({ id: 'home', redirect: '/' });
     expect(resolveRoute(at('/challenge'), off)).toEqual({ id: 'race', redirect: '/' });
   });
-  it('gets its own tab', () => {
-    expect(navItems(all).map((item) => item.id)).toContain('challenge');
+  it('sits under the Prep tab', () => {
+    expect(navItems(all).map((item) => item.id)).not.toContain('challenge');
+    expect(navItems(all).find((item) => item.id === 'prep').routes).toContain('challenge');
   });
 });
 
 describe('tab bar with every page on', () => {
   const all = readFlags({ VITE_FEATURES: 'all' });
-  it('keeps five tabs: home, race, lab, challenge, training', () => {
-    expect(navItems(all).map((item) => item.id)).toEqual([
+  it('keeps five tabs: home, race, type, quiz, prep', () => {
+    expect(navItems(all).map((item) => item.id)).toEqual(['home', 'race', 'type', 'quiz', 'prep']);
+  });
+  it('lights the Prep tab on its four tools, opening the hub', () => {
+    const prep = navItems(all).find((item) => item.id === 'prep');
+    expect(prep.path).toBe('/prep');
+    expect(prep.routes).toEqual(['prep', 'training', 'predict', 'doubles', 'challenge']);
+  });
+});
+
+describe('prep hub', () => {
+  it('opens when any prep tool is on', () => {
+    expect(resolveRoute(at('/prep'), { home: true, challenge: true })).toEqual({
+      id: 'prep',
+      redirect: null,
+    });
+    expect(resolveRoute(at('/prep/'), { home: true, training: true })).toEqual({
+      id: 'prep',
+      redirect: '/prep',
+    });
+  });
+  it('goes home, or to the race, when no prep tool is on', () => {
+    expect(resolveRoute(at('/prep'), { home: true, quiz: true })).toEqual({
+      id: 'home',
+      redirect: '/',
+    });
+    expect(resolveRoute(at('/prep'), off)).toEqual({ id: 'race', redirect: '/' });
+  });
+  it('has no tab without a prep tool', () => {
+    expect(navItems({ home: true, typeTest: true }).map((item) => item.id)).toEqual([
       'home',
       'race',
-      'lab',
-      'challenge',
-      'training',
+      'type',
     ]);
-  });
-  it('lights the Home tab on the type test and the quiz', () => {
-    const home = navItems(all).find((item) => item.id === 'home');
-    expect(home.path).toBe('/');
-    expect(home.routes).toEqual(['home', 'type-test', 'quiz']);
-    expect(navItems({ home: true, race: true, quiz: true })[0].routes).toEqual(['home', 'quiz']);
-  });
-  it('lists the Race Lab pages only inside Race Lab', () => {
-    expect(subNavItems('predict', all).map((page) => page.path)).toEqual(['/predict', '/doubles']);
-    expect(subNavItems('doubles', all)).toHaveLength(2);
-    expect(subNavItems('home', all)).toEqual([]);
-    expect(subNavItems('quiz', all)).toEqual([]);
-    expect(subNavItems('predict', { home: true, predict: true })).toEqual([]);
   });
 });
 
@@ -303,5 +311,20 @@ describe('pageTitle', () => {
     expect(pageTitle('race')).toBe('Race');
     expect(pageTitle('doubles')).toBe('Doubles');
     expect(pageTitle('nope')).toBeNull();
+  });
+});
+
+describe('prep hub tools', () => {
+  it('lists only the tools whose page is on, in a fixed order', async () => {
+    const { prepTools } = await import('../src/app/prep.js');
+    expect(prepTools(readFlags({ VITE_FEATURES: 'all' })).map((tool) => tool.path)).toEqual([
+      '/training',
+      '/predict',
+      '/doubles',
+      '/challenge',
+    ]);
+    expect(prepTools({ challenge: true, quiz: true }).map((tool) => tool.path)).toEqual([
+      '/challenge',
+    ]);
   });
 });

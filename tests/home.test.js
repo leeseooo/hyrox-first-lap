@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bestRows } from '../src/app/home.js';
 import { korean, setLocale, tr } from '../src/i18n/index.js';
 import { RULES_VERSION } from '../src/race/pacing.js';
-import { ROUTES } from '../src/app/routes.js';
+import { NAV, ROUTES } from '../src/app/routes.js';
 import { EXERCISES, SESSION_TYPES } from '../src/training/model.js';
 import { SOURCES } from '../src/quiz/questions.js';
 
@@ -31,11 +31,12 @@ describe('Korean copy', () => {
   afterEach(() => setLocale('en'));
   it('has a translation for every text in index.html', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    const keys = [...html.matchAll(/data-i18n(?:-aria-label|-title)?="([^"]+)"/g)].map((m) =>
-      m[1].replaceAll('&amp;', '&'),
-    );
+    // data-title: the funnel screen titles (src/app/funnel.js translates them).
+    const keys = [
+      ...html.matchAll(/(?:data-i18n(?:-aria-label|-title)?|data-title)="([^"]+)"/g),
+    ].map((m) => m[1].replaceAll('&amp;', '&'));
     setLocale('ko');
-    keys.push(...ROUTES.map((route) => route.label));
+    keys.push(...ROUTES.map((route) => route.label), ...NAV.map((tab) => tab.label));
     const missing = keys.filter((key) => !korean[key] && tr(key) === key);
     expect(missing).toEqual([]);
   });
@@ -43,10 +44,12 @@ describe('Korean copy', () => {
   it('has a translation for every text the new pages build in code', () => {
     const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
     // Sentences and labels: quoted text that starts with a capital letter and is not code.
-    const code = ['UTC', 'AbortError'];
+    const code = ['UTC', 'AbortError', 'INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'Enter'];
     const keys = [
       '../src/app/training.js',
       '../src/app/home.js',
+      '../src/app/funnel.js',
+      '../src/app/prep.js',
       '../src/training/model.js',
       '../src/app/predict.js',
       '../src/predictor/model.js',

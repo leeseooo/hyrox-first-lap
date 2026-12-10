@@ -23,6 +23,7 @@ import {
   sourceOf,
   wrongIds,
 } from '../quiz/model.js';
+import { chipSelect } from './funnel.js';
 import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
@@ -123,6 +124,8 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
           el('button', { type: 'submit', class: 'training-primary' }, tr('Start the quiz')),
         ),
       );
+    // Every filter is a short list: tap a button instead of opening a menu.
+    for (const node of form.querySelectorAll('select')) chipSelect(node);
     const count = form.querySelector('.quiz-count'),
       submit = form.querySelector('button[type="submit"]');
     const refresh = () => {

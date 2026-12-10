@@ -18,6 +18,7 @@ import {
   validateInputs,
 } from '../predictor/model.js';
 import { formatDuration, isStoredEntry } from '../training/model.js';
+import { createFunnel, revealField } from './funnel.js';
 import { el, shareText } from './ui.js';
 
 const SAVE_ERRORS = {
@@ -202,6 +203,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
       if (input.closest('details')) input.closest('details').open = true;
       first ??= input;
     }
+    revealField(first);
     first?.focus();
   }
 
@@ -443,6 +445,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   fillDivisions();
   buildStations();
   fillAssumptions();
+  const funnel = createFunnel(form, { check: () => validateInputs(formValues()).errors });
   showFiveKm(entries());
   renderSaved();
   if (store.isReadOnly()) say(SAVE_ERRORS.readonly, 'error');
@@ -459,6 +462,7 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
   return () => {
     fillDivisions();
     buildStations();
+    funnel.refresh();
     const run = form.run.closest('label').querySelector('.predict-source');
     run.textContent = form.run.dataset.date ? sourceText(form.run.dataset.date) : '';
     renderSaved();
