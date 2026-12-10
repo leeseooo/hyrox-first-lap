@@ -2998,13 +2998,20 @@ html[lang='ko'] .team-badge {
   margin: 0 0 12px;
 }
 /* The type's pixel-art loop, drawn at 96 px and shown at whole-number scales so every pixel stays square. */
-.type-test-art {
+.type-test-art,
+.quiz-art {
   display: block;
   width: 192px;
   height: 192px;
   margin: 0 0 16px;
   border-radius: 8px;
   image-rendering: pixelated;
+}
+/* Question screens stay short on a phone: the scene sits smaller there. */
+.quiz-question .quiz-art {
+  width: 144px;
+  height: 144px;
+  margin-bottom: 12px;
 }
 .type-test-name {
   font-size: 40px;

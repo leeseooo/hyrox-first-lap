@@ -2,6 +2,7 @@
 // rulebook page after each answer, then a score with the missed questions and a retry. Only
 // per-question counts are saved (quizProgress); the share text holds the score, never answers.
 import { cardButton } from './share-card.js';
+import { QUIZ_INTRO_ART, questionArt, scoreArt } from '../quiz/art.js';
 import { getLanguage, tr } from '../i18n/index.js';
 import {
   CATEGORIES,
@@ -106,6 +107,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       form = el(
         'form',
         { class: 'training-form quiz-filters', novalidate: true },
+        el('img', { class: 'quiz-art', src: QUIZ_INTRO_ART, alt: '', width: 96, height: 96 }),
         el(
           'div',
           { class: 'training-actions' },
@@ -224,6 +226,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
     const form = el(
       'form',
       { class: 'type-test-question quiz-question', novalidate: true, data: { id } },
+      el('img', { class: 'quiz-art', src: questionArt(question), alt: '', width: 96, height: 96 }),
       el('progress', {
         class: 'type-test-progress',
         max: total,
@@ -318,6 +321,13 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
       el(
         'div',
         { class: 'type-test-result quiz-score' },
+        el('img', {
+          class: 'quiz-art',
+          src: scoreArt(correct, total),
+          alt: '',
+          width: 96,
+          height: 96,
+        }),
         el('p', { class: 'type-test-name' }, `${correct} / ${total}`),
         el(
           'p',
@@ -372,6 +382,7 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
               value: `${correct} / ${total}`,
               title: tr('My FIRST LAP HYROX rules quiz score'),
               lines: [`${tr('Season')} ${filters.season}`],
+              art: scoreArt(correct, total),
             }),
             {
               name: 'first-lap-quiz',

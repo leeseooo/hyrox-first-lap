@@ -1,7 +1,9 @@
 // HYROX type test page: one question per screen, then a result card. Just for fun: the page
 // says so, and the result never reads as a fitness test or a training plan. Only the type and
 // its scores are saved; the answers stay in memory and are never shared or sent.
+import { cardButton } from './share-card.js';
 import { tr } from '../i18n/index.js';
+import { typeArt } from '../quiz/art.js';
 import {
   KEEP_RESULTS,
   QUESTIONS,
@@ -156,7 +158,7 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
         { class: 'type-test-result' },
         el('img', {
           class: 'type-test-art',
-          src: `/types/${row.type.toLowerCase()}.gif`,
+          src: typeArt(row.type),
           alt: '',
           width: 96,
           height: 96,
@@ -185,7 +187,22 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
         el(
           'div',
           { class: 'training-actions' },
-          button('Copy link', () => copyLink(row), 'training-primary'),
+          cardButton(
+            () => ({
+              label: tr('My HYROX type on FIRST LAP'),
+              value: tr(row.type),
+              lines: [tr(info.description)],
+              note: tr('Just for fun.'),
+              art: typeArt(row.type),
+            }),
+            {
+              name: 'first-lap-type',
+              className: 'training-primary',
+              done: (method) => onEvent('share', { method, content_type: 'type_test' }),
+              failed: () => say('Could not share. Try again later.', 'error'),
+            },
+          ),
+          button('Copy link', () => copyLink(row)),
           button('Take the test again', start),
         ),
       ),
