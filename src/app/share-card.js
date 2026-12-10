@@ -40,7 +40,8 @@ export function wrapText(measure, text, width) {
   return lines;
 }
 
-// card: { label, value, title?, lines?: [text], note? }. Every text is already translated.
+// card: { label, value, title?, lines?: [text], note?, art? }. Every text is already translated.
+// `art` is a loaded pixel-art image (96 x 96), drawn whole-pixel above the text.
 export function drawCard(canvas, card) {
   canvas.width = W;
   canvas.height = H;
@@ -71,6 +72,13 @@ export function drawCard(canvas, card) {
   };
 
   let y = 560;
+  if (card.art) {
+    const scale = 5,
+      size = card.art.naturalWidth * scale || 480;
+    g.imageSmoothingEnabled = false;
+    g.drawImage(card.art, PAD, 232, size, size);
+    y = 232 + size + 120;
+  }
   g.fillStyle = ACCENT;
   g.fillRect(PAD, y - 40, 120, 12);
   y = text(card.label, 48, ACCENT, 800, y);
@@ -97,6 +105,18 @@ const toBlob = (canvas) =>
   new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no image'))), 'image/png'),
   );
+
+// Loads the card's art URL into an image; a card without art, or art that fails to load, is
+// drawn with text only.
+function loadArt(src) {
+  if (!src) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
 
 const probe = () => new File([new Uint8Array(1)], 'card.png', { type: 'image/png' });
 
@@ -135,10 +155,11 @@ async function deliver(blob, file) {
 // Shows the card first, then shares or saves it from the preview. Resolves to 'image',
 // 'download', or null when the person closed the preview without sharing.
 export async function shareCard(card, name = 'first-lap') {
-  const canvas = drawCard(document.createElement('canvas'), card),
+  const art = await loadArt(card.art),
+    canvas = drawCard(document.createElement('canvas'), { ...card, art }),
     blob = await toBlob(canvas),
     file = new File([blob], `${name}.png`, { type: 'image/png' }),
-    label = canShareImage() ? 'Share to Instagram' : 'Save as image';
+    label = 'Share image';
   return new Promise((resolve, reject) => {
     const main = el('button', { type: 'button' }, tr(label)),
       close = el('button', { type: 'button', class: 'secondary' }, tr('Close')),
@@ -175,67 +196,10 @@ export async function shareCard(card, name = 'first-lap') {
   });
 }
 
-// Share buttons for KakaoTalk, Instagram, X and a copied link. KakaoTalk has no web share
-// without a registered Kakao app, so a phone opens the share sheet (KakaoTalk is in it) and a
-// desktop copies the link to paste in KakaoTalk.
-// share: { text, url, card, name }. done(method) after a share, say(message, tone) for notes.
-export function socialButtons({ text, url, card, name }, { done = () => {}, say = () => {} }) {
-  const full = `${text} ${url}`;
-  const copy = async (message) => {
-    await navigator.clipboard.writeText(full);
-    say(message);
-  };
-  const run = (action) => async () => {
-    try {
-      const method = await action();
-      if (method) done(method);
-    } catch {
-      say('Could not share. Try again later.', 'error');
-    }
-  };
-  const phone = () => matchMedia('(pointer: coarse)').matches && Boolean(navigator.share);
-  const kakao = run(async () => {
-    if (phone()) {
-      try {
-        await navigator.share({ text, url });
-        return 'kakao';
-      } catch (error) {
-        if (error?.name === 'AbortError') return null;
-      }
-    }
-    await copy('Link copied. Paste it in KakaoTalk.');
-    return 'kakao';
-  });
-  const instagram = run(async () => {
-    const method = await shareCard(card(), name);
-    if (method === 'download') say('Image saved.');
-    return method && 'instagram';
-  });
-  const x = run(async () => {
-    const query = `text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
-    window.open(`https://x.com/intent/tweet?${query}`, '_blank', 'noopener');
-    return 'x';
-  });
-  const link = run(async () => {
-    await copy('Copied. Paste it anywhere.');
-    return 'copy';
-  });
-  const item = (label, className, onclick) =>
-    el('button', { type: 'button', class: `share-button ${className}`, onclick }, tr(label));
-  return el(
-    'div',
-    { class: 'share-buttons', role: 'group', 'aria-label': tr('Share') },
-    item('KakaoTalk', 'is-kakao', kakao),
-    item('Instagram', 'is-instagram', instagram),
-    item('X', 'is-x', x),
-    item('Copy link', 'is-copy', link),
-  );
-}
-
 // A button that shares the card from getCard() (null when there is nothing to share).
 // done(method) runs after a share or save, failed() when making the image fails.
 export function cardButton(getCard, { name, done = () => {}, failed = () => {}, className = '' }) {
-  const label = canShareImage() ? 'Share to Instagram' : 'Save as image';
+  const label = 'Share image';
   const button = el(
     'button',
     { type: 'button', class: className },

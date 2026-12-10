@@ -2997,6 +2997,22 @@ html[lang='ko'] .team-badge {
 .type-test-result p {
   margin: 0 0 12px;
 }
+/* The type's pixel-art loop, drawn at 96 px and shown at whole-number scales so every pixel stays square. */
+.type-test-art,
+.quiz-art {
+  display: block;
+  width: 192px;
+  height: 192px;
+  margin: 0 0 16px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+/* Question screens stay short on a phone: the scene sits smaller there. */
+.quiz-question .quiz-art {
+  width: 144px;
+  height: 144px;
+  margin-bottom: 12px;
+}
 .type-test-name {
   font-size: 40px;
   font-weight: 900;
@@ -3646,50 +3662,6 @@ button.type-test-option[aria-pressed='true'] {
 button.type-test-option:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* Share buttons in each app's own colour. */
-.share-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 16px;
-}
-@media (min-width: 640px) {
-  .share-buttons {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.share-button {
-  min-height: 48px;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  border: 1px solid transparent;
-  border-radius: 0;
-  cursor: pointer;
-}
-.share-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.share-button.is-kakao {
-  background: #fee500;
-  color: #191919;
-}
-.share-button.is-instagram {
-  background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af);
-  color: #fff;
-}
-.share-button.is-x {
-  background: #fff;
-  color: #000;
-}
-.share-button.is-copy {
-  background: transparent;
-  color: var(--ink);
-  border-color: var(--line);
 }
 
 /* Image preview before saving or sharing. */

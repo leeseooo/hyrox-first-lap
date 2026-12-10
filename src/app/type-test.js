@@ -1,8 +1,9 @@
 // HYROX type test page: one question per screen, then a result card. Just for fun: the page
 // says so, and the result never reads as a fitness test or a training plan. Only the type and
 // its scores are saved; the answers stay in memory and are never shared or sent.
-import { socialButtons } from './share-card.js';
+import { cardButton } from './share-card.js';
 import { tr } from '../i18n/index.js';
+import { typeArt } from '../quiz/art.js';
 import {
   KEEP_RESULTS,
   QUESTIONS,
@@ -155,6 +156,13 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
       el(
         'div',
         { class: 'type-test-result' },
+        el('img', {
+          class: 'type-test-art',
+          src: typeArt(row.type),
+          alt: '',
+          width: 96,
+          height: 96,
+        }),
         el('p', { class: 'type-test-name' }, tr(row.type)),
         el('p', { class: 'type-test-description' }, tr(info.description)),
         saved &&
@@ -176,25 +184,27 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
             ),
           ),
         ),
-        el('h3', { class: 'type-test-likes-title' }, tr('Share')),
-        socialButtons(
-          {
-            text: `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}. ${tr('Just for fun.')}`,
-            url: `${location.origin}/type-test`,
-            card: () => ({
+        el(
+          'div',
+          { class: 'training-actions' },
+          cardButton(
+            () => ({
               label: tr('My HYROX type on FIRST LAP'),
               value: tr(row.type),
-              lines: [tr(TYPES[row.type].description)],
+              lines: [tr(info.description)],
               note: tr('Just for fun.'),
+              art: typeArt(row.type),
             }),
-            name: 'first-lap-type',
-          },
-          {
-            done: (method) => onEvent('share', { method, content_type: 'type_test' }),
-            say,
-          },
+            {
+              name: 'first-lap-type',
+              className: 'training-primary',
+              done: (method) => onEvent('share', { method, content_type: 'type_test' }),
+              failed: () => say('Could not share. Try again later.', 'error'),
+            },
+          ),
+          button('Copy link', () => copyLink(row)),
+          button('Take the test again', start),
         ),
-        el('div', { class: 'training-actions' }, button('Take the test again', start)),
       ),
     );
   }
@@ -255,6 +265,17 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     onEvent('type_test_complete', { type: row.type });
     draw();
     focusTitle();
+  }
+
+  async function copyLink(row) {
+    const text = `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}. ${tr('Just for fun.')}`;
+    try {
+      await navigator.clipboard.writeText(`${text} ${location.origin}/type-test`);
+      onEvent('share', { method: 'copy', content_type: 'type_test' });
+      say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Try again later.', 'error');
+    }
   }
 
   draw();
