@@ -1,7 +1,7 @@
 // HYROX type test page: one question per screen, then a result card. Just for fun: the page
 // says so, and the result never reads as a fitness test or a training plan. Only the type and
 // its scores are saved; the answers stay in memory and are never shared or sent.
-import { cardButton } from './share-card.js';
+import { socialButtons } from './share-card.js';
 import { tr } from '../i18n/index.js';
 import {
   KEEP_RESULTS,
@@ -18,7 +18,7 @@ import {
   startState,
 } from '../type-test/model.js';
 import { ROUTES } from './routes.js';
-import { el, shareText } from './ui.js';
+import { el } from './ui.js';
 
 const SAVE_ERRORS = {
   quota: 'Storage is full. Your type shows now but was not saved.',
@@ -71,21 +71,36 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     );
   }
 
+  // A tap on an answer moves straight on. The chosen button lights up for a moment first, so
+  // the tap feels answered.
   function drawQuestion() {
     const question = QUESTIONS[test.index],
       total = QUESTIONS.length,
-      // A pick not yet confirmed with Next survives a redraw (language change, tab return).
-      old = body.querySelector('form.type-test-question'),
-      pending =
-        old?.dataset.index === String(test.index)
-          ? old.querySelector('input[name="answer"]:checked')?.value
-          : undefined,
-      chosen = pending ?? test.answers[test.index],
-      last = test.index === total - 1;
+      old = body.querySelector('.type-test-question'),
+      chosen = test.answers[test.index];
     setTitle(`${tr('QUESTION')} ${test.index + 1} / ${total}`);
+    const options = question.options.map((option) => {
+      const node = el(
+        'button',
+        {
+          type: 'button',
+          class: 'type-test-option',
+          'aria-pressed': String(option.id === chosen),
+        },
+        el('span', {}, tr(option.text)),
+      );
+      node.onclick = () => pick(node, option.id);
+      return node;
+    });
+    const pick = (node, id) => {
+      if (form.dataset.picked) return;
+      form.dataset.picked = '1';
+      for (const other of options) other.setAttribute('aria-pressed', String(other === node));
+      setTimeout(() => form.isConnected && next(id), 180);
+    };
     const form = el(
-      'form',
-      { class: 'type-test-question', novalidate: true, data: { index: String(test.index) } },
+      'div',
+      { class: 'type-test-question', data: { index: String(test.index) } },
       el('progress', {
         class: 'type-test-progress',
         max: total,
@@ -102,42 +117,11 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
           el('span', { class: 'sr-only' }, `${tr('Question')} ${test.index + 1} / ${total}. `),
           tr(question.text),
         ),
-        ...question.options.map((option) =>
-          el(
-            'label',
-            { class: 'type-test-option' },
-            el('input', {
-              type: 'radio',
-              name: 'answer',
-              value: option.id,
-              checked: option.id === chosen,
-            }),
-            el('span', {}, tr(option.text)),
-          ),
-        ),
+        ...options,
       ),
-      el(
-        'div',
-        { class: 'training-actions' },
-        test.index > 0 && button('Back', goBack),
-        el(
-          'button',
-          { type: 'submit', class: 'training-primary' },
-          tr(last ? 'See my type' : 'Next'),
-        ),
-      ),
+      test.index > 0 && el('div', { class: 'training-actions' }, button('Back', goBack)),
       el('div', { class: 'type-test-restart' }, restartButton()),
     );
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      const picked = form.querySelector('input[name="answer"]:checked');
-      if (!picked) {
-        say('Pick one answer.', 'error');
-        form.querySelector('input[name="answer"]').focus();
-        return;
-      }
-      next(picked.value);
-    };
     const moved = old?.dataset.index !== String(test.index);
     body.replaceChildren(form);
     if (moved) {
@@ -192,25 +176,25 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
             ),
           ),
         ),
-        el(
-          'div',
-          { class: 'training-actions' },
-          button('Share my type', () => share(row), 'training-primary'),
-          cardButton(
-            () => ({
+        el('h3', { class: 'type-test-likes-title' }, tr('Share')),
+        socialButtons(
+          {
+            text: `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}. ${tr('Just for fun.')}`,
+            url: `${location.origin}/type-test`,
+            card: () => ({
               label: tr('My HYROX type on FIRST LAP'),
               value: tr(row.type),
               lines: [tr(TYPES[row.type].description)],
               note: tr('Just for fun.'),
             }),
-            {
-              name: 'first-lap-type',
-              done: (method) => onEvent('share', { method, content_type: 'type_test' }),
-              failed: () => say('Could not share. Try again later.', 'error'),
-            },
-          ),
-          button('Take the test again', start),
+            name: 'first-lap-type',
+          },
+          {
+            done: (method) => onEvent('share', { method, content_type: 'type_test' }),
+            say,
+          },
         ),
+        el('div', { class: 'training-actions' }, button('Take the test again', start)),
       ),
     );
   }
@@ -271,23 +255,6 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     onEvent('type_test_complete', { type: row.type });
     draw();
     focusTitle();
-  }
-
-  async function share(row) {
-    const text = [
-      `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}.`,
-      tr(TYPES[row.type].description),
-      tr('Just for fun.'),
-      `${location.origin}/type-test`,
-    ].join(' ');
-    try {
-      const method = await shareText(text);
-      if (!method) return;
-      onEvent('share', { method, content_type: 'type_test' });
-      if (method === 'copy') say('Copied. Paste it anywhere.');
-    } catch {
-      say('Could not share. Try again later.', 'error');
-    }
   }
 
   draw();
