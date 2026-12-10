@@ -3,14 +3,16 @@
 import { divisions } from '../data/divisions.js';
 import {
   FIND_MY_RACE,
-  HOME_COUNTRY,
   VERIFIED_AT,
+  countryForZone,
   raceById,
+  raceCountries,
   raceDays,
-  upcomingRaces,
+  racePicks,
 } from '../data/races.js';
 import { getLanguage, tr } from '../i18n/index.js';
 import { createFunnel, focusField, revealField } from './funnel.js';
+import { canShareImage, shareCard } from './share-card.js';
 import { el } from './ui.js';
 import { isUsableData } from '../storage/rows.js';
 import { countdown, dDayLabel, dateIn, deviceTimeZone } from '../training/dates.js';
@@ -49,6 +51,21 @@ function timeZones() {
 }
 
 const CUSTOM_RACE = 'custom';
+const OTHER_COUNTRY = 'other';
+
+// "대한민국" or "South Korea" for a country code, in the page language.
+export function countryName(code) {
+  try {
+    return (
+      new Intl.DisplayNames([getLanguage() === 'ko' ? 'ko' : 'en'], { type: 'region' }).of(code) ??
+      code
+    );
+  } catch {
+    return code;
+  }
+}
+
+const SHARE_LABEL = () => (canShareImage() ? 'Share to Instagram' : 'Save as image');
 
 const dateFormat = (options) =>
   new Intl.DateTimeFormat(getLanguage() === 'ko' ? 'ko-KR' : 'en-GB', {
@@ -142,6 +159,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       ...timeZones().map((zone) => el('option', { value: zone }, zone)),
     );
     if (zone) goalForm.timeZone.value = zone;
+    fillCountries();
     fillRaces();
     fill(
       goalForm.division,
@@ -159,32 +177,50 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
 
   // Official races still to come: Korea on top, other countries in a fold, then a way out
   // for a race that is not on the list.
+  // The country step: every country on the race list plus "somewhere else". The device time
+  // zone picks the first answer, so most people only press Next.
+  function fillCountries() {
+    const select = goalForm.country,
+      value = select.value || countryForZone(deviceTimeZone()) || OTHER_COUNTRY;
+    select.replaceChildren(
+      ...raceCountries().map((code) => el('option', { value: code }, countryName(code))),
+      el('option', { value: OTHER_COUNTRY }, tr('Somewhere else')),
+    );
+    select.value = value;
+  }
+
+  // Races still to come for the chosen country first, then the next few races elsewhere,
+  // then the rest in a fold, then a way out for a race that is not on the list.
   function fillRaces() {
     const select = goalForm.raceId,
       value = select.value,
-      races = upcomingRaces(now());
-    const option = (id, label, detail, more) => {
-      const node = el('option', { value: id }, label);
-      if (detail) node.dataset.detail = detail;
+      country = goalForm.country.value,
+      picks = racePicks(country, now()),
+      listed = [...picks.home, ...picks.nearest, ...picks.rest];
+    const option = (race, group, more) => {
+      const node = el('option', { value: race.id }, race.name);
+      node.dataset.detail = `${raceDates(race)}, ${race.city}, ${race.venue}`;
+      if (group) node.dataset.group = group;
       if (more) node.dataset.more = '';
       return node;
     };
+    const homeTitle = tr('Races in {country}').replace('{country}', countryName(country));
+    const custom = el('option', { value: CUSTOM_RACE }, tr('My race is not on the list'));
+    custom.dataset.detail = tr('Type the name and date');
+    custom.dataset.group = tr('Not on the list?');
     select.replaceChildren(
       el('option', { value: '' }, ''),
-      ...races.map((race) =>
-        option(
-          race.id,
-          race.name,
-          `${raceDates(race)}, ${race.venue}`,
-          race.country !== HOME_COUNTRY,
-        ),
-      ),
-      option(CUSTOM_RACE, tr('My race is not on the list'), tr('Type the name and date')),
+      ...picks.home.map((race) => option(race, homeTitle)),
+      ...picks.nearest.map((race) => option(race, tr('Coming up soon in other countries'))),
+      custom,
+      ...picks.rest.map((race) => option(race, null, true)),
     );
+    $('raceNone').hidden = country === OTHER_COUNTRY || picks.home.length > 0;
+    $('raceNone').textContent =
+      `${countryName(country)}: ${tr('No official race on the list yet. Here are the nearest dates.')}`;
     // A race that has left the list (it is over) is kept so an edit does not lose it.
     const kept = raceById(value);
-    if (kept && !races.includes(kept))
-      select.add(option(kept.id, kept.name, `${raceDates(kept)}, ${kept.venue}`), 1);
+    if (kept && !listed.includes(kept)) select.add(option(kept, tr('Your race')), 1);
     select.value = value;
     const source = $('raceSource');
     source.replaceChildren(
@@ -241,7 +277,8 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     goalForm.timeZone.value = deviceTimeZone();
     goalForm.division.value = divisions[0].id;
     goalForm.raceId.value = '';
-    syncGoalFields();
+    goalForm.country.value = countryForZone(deviceTimeZone()) || OTHER_COUNTRY;
+    fillRaces();
     showErrors(goalForm);
   }
 
@@ -313,6 +350,41 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     return button;
   }
 
+  // Shares a card image (Instagram on a phone, a saved file elsewhere).
+  async function shareImage(card, name, contentType) {
+    try {
+      const method = await shareCard(card, name);
+      if (method) onEvent('share', { method, content_type: contentType });
+      if (method === 'download') say('Image saved.');
+    } catch {
+      say('Could not share. Try again later.', 'error');
+    }
+  }
+
+  function entryCard(entry) {
+    return {
+      label: tr('TRAINING LOG'),
+      value: entry.time !== undefined ? formatDuration(entry.time) : entryDetails(entry),
+      title: tr(exerciseLabel(entry.exercise)),
+      lines: [entryDetails(entry), entry.date],
+      note: tr(sessionLabel(entry.sessionType)),
+    };
+  }
+
+  function goalCard(goal) {
+    const race = raceById(goal.raceId);
+    return {
+      label: tr('MY RACE'),
+      value: dDayLabel(countdown(goal, now())),
+      title: goal.name,
+      lines: [
+        [goal.date, tr(divisionLabel(goal.division))].join(', '),
+        race?.venue,
+        goal.goalTime && `${tr('Goal')} ${formatDuration(goal.goalTime)}`,
+      ].filter(Boolean),
+    };
+  }
+
   function renderCountdown(goal) {
     const box = $('goalCountdown');
     box.hidden = !goal;
@@ -348,6 +420,9 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
         ),
       count.status === 'past' &&
         el('span', { class: 'countdown-meta' }, tr('This race is over. Add your next one.')),
+      linkButton(SHARE_LABEL(), goal.name, () =>
+        shareImage(goalCard(goal), 'first-lap-dday', 'dday'),
+      ),
     ];
     box.replaceChildren(...parts.filter(Boolean));
   }
@@ -426,6 +501,9 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       ...recent.map((entry) => {
         const name = `${tr(exerciseLabel(entry.exercise))} ${entry.date}`;
         return entryItem(entry, [
+          linkButton(SHARE_LABEL(), name, () =>
+            shareImage(entryCard(entry), 'first-lap-session', 'training_entry'),
+          ),
           linkButton('Edit', name, () => editEntry(entry)),
           deleteButton(name, () =>
             saveEntries((list) => list.filter((e) => e.id !== entry.id), 'Deleted.', 'entryTitle'),
@@ -483,6 +561,8 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     // A goal from the official list opens on that race (fillRaces keeps it even when it is
     // over); anything else opens as a race typed in by hand.
     const official = raceById(goal.raceId);
+    if (official) goalForm.country.value = official.country;
+    fillRaces();
     goalForm.raceId.value = official ? official.id : CUSTOM_RACE;
     if (official && goalForm.raceId.value !== official.id) {
       goalForm.raceId.add(el('option', { value: official.id }, official.name));
@@ -575,6 +655,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
 
   entryForm.exercise.onchange = syncEntryFields;
   goalForm.raceId.addEventListener('change', syncGoalFields);
+  goalForm.country.addEventListener('change', fillRaces);
   for (const form of [goalForm, entryForm])
     form.querySelector('[data-cancel]').onclick = () => {
       if (form === goalForm) resetGoalForm();

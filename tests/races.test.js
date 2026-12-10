@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { RACES, raceById, raceDays, upcomingRaces } from '../src/data/races.js';
+import {
+  RACES,
+  countryForZone,
+  raceById,
+  raceCountries,
+  raceDays,
+  racePicks,
+  upcomingRaces,
+} from '../src/data/races.js';
 import { isValidDate, isValidTimeZone } from '../src/training/dates.js';
 import { checkGoal, goalFromForm } from '../src/app/training.js';
 import { isStoredGoal, validateGoal } from '../src/training/model.js';
@@ -31,15 +39,35 @@ describe('official race list', () => {
       '2027-05-16',
     ]);
   });
-  it('puts Korea first and drops races that are over in their own zone', () => {
+  it('drops races that are over in their own zone, soonest first', () => {
     const list = upcomingRaces(new Date('2026-12-10T03:00:00Z'));
-    expect(list[0].id).toBe('incheon-2027');
-    expect(list.map((race) => race.id)).toContain('melbourne-2026');
+    expect(list[0].id).toBe('melbourne-2026');
     // 13 Dec has ended in Melbourne (UTC+11) but not yet in Kuala Lumpur (UTC+8).
     const late = upcomingRaces(new Date('2026-12-13T14:30:00Z')).map((race) => race.id);
     expect(late).not.toContain('melbourne-2026');
     expect(late).toContain('kuala-lumpur-2026');
     expect(upcomingRaces(new Date('2028-01-01T00:00:00Z'))).toEqual([]);
+  });
+  it('lists countries with Korea first and finds a country from the time zone', () => {
+    expect(raceCountries()[0]).toBe('KR');
+    expect(countryForZone('Asia/Seoul')).toBe('KR');
+    expect(countryForZone('Asia/Tokyo')).toBe('JP');
+    expect(countryForZone('Europe/Berlin')).toBeNull();
+  });
+  it('picks home races, then the next races abroad, then the rest', () => {
+    const now = new Date('2026-12-10T03:00:00Z'),
+      korea = racePicks('KR', now);
+    expect(korea.home.map((race) => race.id)).toEqual(['incheon-2027']);
+    expect(korea.nearest.map((race) => race.id)).toEqual([
+      'melbourne-2026',
+      'kuala-lumpur-2026',
+      'hong-kong-2027',
+    ]);
+    expect(korea.home.length + korea.nearest.length + korea.rest.length).toBe(
+      upcomingRaces(now).length,
+    );
+    expect(racePicks('JP', now).home.map((race) => race.id)).toEqual(['osaka-2027', 'nagoya-2027']);
+    expect(racePicks('other', now).home).toEqual([]);
   });
 });
 

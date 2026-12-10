@@ -62,7 +62,8 @@ export function stepSummary(step) {
 // and from assistive tech) so form values, change events and validation keep working.
 // An option with an empty value is a placeholder and gets no button. data-detail adds a second
 // line to a button; options marked data-more sit in a fold labelled by the select's
-// data-more-label (an i18n key), which opens when one of them is chosen.
+// data-more-label (an i18n key), which opens when one of them is chosen. data-group puts a
+// small heading above a run of options.
 // Returns a function that redraws the buttons (after a language change or new options).
 export function chipSelect(select, prefix = `chips${++uid}`) {
   const caption = select.closest('label')?.querySelector(':scope > span');
@@ -118,9 +119,16 @@ export function chipSelect(select, prefix = `chips${++uid}`) {
     };
     const main = [],
       more = [];
-    options.forEach((option, index) =>
-      (option.dataset.more === undefined ? main : more).push(chip(option, index)),
-    );
+    let lastHeading = null;
+    options.forEach((option, index) => {
+      if (option.dataset.more !== undefined) return more.push(chip(option, index));
+      // data-group: a small heading before the first button of each group.
+      const heading = option.dataset.group ?? null;
+      if (heading && heading !== lastHeading)
+        main.push(el('p', { class: 'funnel-chip-group', 'aria-hidden': 'true' }, heading));
+      lastHeading = heading;
+      main.push(chip(option, index));
+    });
     if (!more.length) return group.replaceChildren(...main);
     const fold = el(
       'details',

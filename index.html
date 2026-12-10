@@ -681,6 +681,17 @@
               <button type="button" class="funnel-cancel" data-cancel>
                 <span data-i18n="Cancel">Cancel</span>
               </button>
+              <div class="funnel-step" data-title="Which country do you live in?" data-solo>
+                <label
+                  ><span data-i18n="Country">Country</span
+                  ><select name="country" data-chips></select
+                ></label>
+                <p class="training-hint">
+                  <span data-i18n="We show races in your country first."
+                    >We show races in your country first.</span
+                  >
+                </p>
+              </div>
               <div class="funnel-step" data-title="Which race are you entering?" data-solo>
                 <label
                   ><span data-i18n="Official HYROX races">Official HYROX races</span
@@ -691,6 +702,7 @@
                     required
                   ></select
                 ></label>
+                <p id="raceNone" class="training-hint" hidden></p>
                 <p id="raceSource" class="training-hint"></p>
                 <div id="goalCustomName" hidden>
                   <label

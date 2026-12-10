@@ -3620,3 +3620,10 @@ select.funnel-native,
   font-size: 12px;
   opacity: 0.8;
 }
+.funnel-chip-group {
+  flex: 1 1 100%;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}

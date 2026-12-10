@@ -1,6 +1,7 @@
 // HYROX rules quiz page: pick filters, answer one question per screen, see the reason and the
 // rulebook page after each answer, then a score with the missed questions and a retry. Only
 // per-question counts are saved (quizProgress); the share text holds the score, never answers.
+import { cardButton } from './share-card.js';
 import { getLanguage, tr } from '../i18n/index.js';
 import {
   CATEGORIES,
@@ -365,6 +366,19 @@ export function renderQuiz(root, { store, onEvent = () => {}, now = () => new Da
             ),
           button('New round', newRound, missed.length ? '' : 'training-primary'),
           button('Share my score', () => share(correct, total)),
+          cardButton(
+            () => ({
+              label: tr('HYROX RULES QUIZ'),
+              value: `${correct} / ${total}`,
+              title: tr('My FIRST LAP HYROX rules quiz score'),
+              lines: [`${tr('Season')} ${filters.season}`],
+            }),
+            {
+              name: 'first-lap-quiz',
+              done: (method) => onEvent('share', { method, content_type: 'quiz' }),
+              failed: () => say('Could not share. Try again later.', 'error'),
+            },
+          ),
         ),
       ),
     );
