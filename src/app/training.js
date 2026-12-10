@@ -12,7 +12,7 @@ import {
 } from '../data/races.js';
 import { getLanguage, tr } from '../i18n/index.js';
 import { createFunnel, focusField, revealField } from './funnel.js';
-import { canShareImage, shareCard } from './share-card.js';
+import { shareCard } from './share-card.js';
 import { el } from './ui.js';
 import { isUsableData } from '../storage/rows.js';
 import { countdown, dDayLabel, dateIn, deviceTimeZone } from '../training/dates.js';
@@ -65,7 +65,7 @@ export function countryName(code) {
   }
 }
 
-const SHARE_LABEL = () => (canShareImage() ? 'Share to Instagram' : 'Save as image');
+const SHARE_LABEL = () => 'Share image';
 
 const dateFormat = (options) =>
   new Intl.DateTimeFormat(getLanguage() === 'ko' ? 'ko-KR' : 'en-GB', {

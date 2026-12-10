@@ -3648,50 +3648,6 @@ button.type-test-option:focus-visible {
   outline-offset: 2px;
 }
 
-/* Share buttons in each app's own colour. */
-.share-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0 0 16px;
-}
-@media (min-width: 640px) {
-  .share-buttons {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-.share-button {
-  min-height: 48px;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  border: 1px solid transparent;
-  border-radius: 0;
-  cursor: pointer;
-}
-.share-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.share-button.is-kakao {
-  background: #fee500;
-  color: #191919;
-}
-.share-button.is-instagram {
-  background: linear-gradient(45deg, #f58529, #dd2a7b 50%, #8134af);
-  color: #fff;
-}
-.share-button.is-x {
-  background: #fff;
-  color: #000;
-}
-.share-button.is-copy {
-  background: transparent;
-  color: var(--ink);
-  border-color: var(--line);
-}
-
 /* Image preview before saving or sharing. */
 .card-preview {
   width: min(420px, calc(100vw - 24px));

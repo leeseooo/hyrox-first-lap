@@ -1,7 +1,6 @@
 // HYROX type test page: one question per screen, then a result card. Just for fun: the page
 // says so, and the result never reads as a fitness test or a training plan. Only the type and
 // its scores are saved; the answers stay in memory and are never shared or sent.
-import { socialButtons } from './share-card.js';
 import { tr } from '../i18n/index.js';
 import {
   KEEP_RESULTS,
@@ -176,25 +175,12 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
             ),
           ),
         ),
-        el('h3', { class: 'type-test-likes-title' }, tr('Share')),
-        socialButtons(
-          {
-            text: `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}. ${tr('Just for fun.')}`,
-            url: `${location.origin}/type-test`,
-            card: () => ({
-              label: tr('My HYROX type on FIRST LAP'),
-              value: tr(row.type),
-              lines: [tr(TYPES[row.type].description)],
-              note: tr('Just for fun.'),
-            }),
-            name: 'first-lap-type',
-          },
-          {
-            done: (method) => onEvent('share', { method, content_type: 'type_test' }),
-            say,
-          },
+        el(
+          'div',
+          { class: 'training-actions' },
+          button('Copy link', () => copyLink(row), 'training-primary'),
+          button('Take the test again', start),
         ),
-        el('div', { class: 'training-actions' }, button('Take the test again', start)),
       ),
     );
   }
@@ -255,6 +241,17 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
     onEvent('type_test_complete', { type: row.type });
     draw();
     focusTitle();
+  }
+
+  async function copyLink(row) {
+    const text = `${tr('My HYROX type on FIRST LAP')}: ${tr(row.type)}. ${tr('Just for fun.')}`;
+    try {
+      await navigator.clipboard.writeText(`${text} ${location.origin}/type-test`);
+      onEvent('share', { method: 'copy', content_type: 'type_test' });
+      say('Copied. Paste it anywhere.');
+    } catch {
+      say('Could not share. Try again later.', 'error');
+    }
   }
 
   draw();
