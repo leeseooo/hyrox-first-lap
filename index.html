@@ -683,19 +683,44 @@
               </button>
               <div class="funnel-step" data-title="Which race are you entering?" data-solo>
                 <label
-                  ><span data-i18n="Race name">Race name</span
-                  ><input name="name" maxlength="80" required autocomplete="off"
-                /></label>
+                  ><span data-i18n="Official HYROX races">Official HYROX races</span
+                  ><select
+                    name="raceId"
+                    data-chips
+                    data-more-label="Races in other countries"
+                    required
+                  ></select
+                ></label>
+                <p id="raceSource" class="training-hint"></p>
+                <div id="goalCustomName" hidden>
+                  <label
+                    ><span data-i18n="Race name">Race name</span
+                    ><input name="name" maxlength="80" required autocomplete="off"
+                  /></label>
+                </div>
               </div>
               <div class="funnel-step" data-title="When is the race?">
-                <label
-                  ><span data-i18n="Race date">Race date</span
-                  ><input name="date" type="date" required
-                /></label>
-                <label
-                  ><span data-i18n="Race time zone">Race time zone</span
-                  ><select name="timeZone" required></select
-                ></label>
+                <div id="goalOfficialDay">
+                  <label
+                    ><span data-i18n="Your race day">Your race day</span
+                    ><select name="raceDay" data-chips></select
+                  ></label>
+                  <p class="training-hint">
+                    <span data-i18n="Not sure yet? Pick the first day and change it later."
+                      >Not sure yet? Pick the first day and change it later.</span
+                    >
+                  </p>
+                </div>
+                <div id="goalCustomDate" hidden>
+                  <label
+                    ><span data-i18n="Race date">Race date</span
+                    ><input name="date" type="date" required
+                  /></label>
+                  <label
+                    ><span data-i18n="Race time zone">Race time zone</span
+                    ><select name="timeZone" required></select
+                  ></label>
+                </div>
               </div>
               <div class="funnel-step" data-title="Which division?" data-solo>
                 <label

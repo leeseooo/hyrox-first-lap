@@ -18,6 +18,13 @@ export function revealField(input) {
   if (form) funnels.get(form)?.reveal(input);
 }
 
+// Focuses a field, or the chosen button of a select shown as chips.
+export function focusField(input) {
+  if (input?.classList?.contains('funnel-native'))
+    input.nextElementSibling?.querySelector('[tabindex="0"]')?.focus();
+  else input?.focus();
+}
+
 const isText = (input) =>
   (input.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(input.type)) ||
   input.tagName === 'TEXTAREA';
@@ -53,6 +60,9 @@ export function stepSummary(step) {
 // Turns a short <select> into a row of large buttons that act as one radio group: Tab reaches
 // the chosen button, arrow keys move and choose. The select stays in the form (hidden from view
 // and from assistive tech) so form values, change events and validation keep working.
+// An option with an empty value is a placeholder and gets no button. data-detail adds a second
+// line to a button; options marked data-more sit in a fold labelled by the select's
+// data-more-label (an i18n key), which opens when one of them is chosen.
 // Returns a function that redraws the buttons (after a language change or new options).
 export function chipSelect(select, prefix = `chips${++uid}`) {
   const caption = select.closest('label')?.querySelector(':scope > span');
@@ -66,6 +76,7 @@ export function chipSelect(select, prefix = `chips${++uid}`) {
   select.tabIndex = -1;
   select.setAttribute('aria-hidden', 'true');
   select.after(group);
+  const choices = () => [...select.options].filter((option) => option.value !== '');
   const choose = (value) => {
     if (select.value !== value) {
       select.value = value;
@@ -76,32 +87,51 @@ export function chipSelect(select, prefix = `chips${++uid}`) {
   };
   group.addEventListener('keydown', (event) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (!step) return;
+    if (!step || event.target.getAttribute('role') !== 'radio') return;
     event.preventDefault();
-    const options = [...select.options],
+    const options = choices(),
       at = options.findIndex((option) => option.value === select.value);
     choose(options[(at + step + options.length) % options.length].value);
   });
-  const draw = () =>
-    group.replaceChildren(
-      ...[...select.options].map((option) => {
-        const checked = option.value === select.value,
-          chip = el(
-            'button',
-            {
-              type: 'button',
-              class: 'funnel-chip',
-              role: 'radio',
-              'aria-checked': String(checked),
-              tabindex: checked ? '0' : '-1',
-            },
-            option.textContent,
-          );
-        chip.dataset.value = option.value;
-        chip.onclick = () => choose(option.value);
-        return chip;
-      }),
+  let folded = false;
+  const draw = () => {
+    const options = choices(),
+      selected = options.some((option) => option.value === select.value);
+    const chip = (option, index) => {
+      const checked = option.value === select.value,
+        detail = option.dataset.detail,
+        button = el(
+          'button',
+          {
+            type: 'button',
+            class: detail ? 'funnel-chip has-detail' : 'funnel-chip',
+            role: 'radio',
+            'aria-checked': String(checked),
+            tabindex: checked || (!selected && index === 0) ? '0' : '-1',
+          },
+          el('span', { class: 'funnel-chip-label' }, option.textContent),
+          detail ? el('span', { class: 'funnel-chip-detail' }, detail) : null,
+        );
+      button.dataset.value = option.value;
+      button.onclick = () => choose(option.value);
+      return button;
+    };
+    const main = [],
+      more = [];
+    options.forEach((option, index) =>
+      (option.dataset.more === undefined ? main : more).push(chip(option, index)),
     );
+    if (!more.length) return group.replaceChildren(...main);
+    const fold = el(
+      'details',
+      { class: 'funnel-more' },
+      el('summary', {}, tr(select.dataset.moreLabel ?? 'More')),
+      el('div', { class: 'funnel-more-list' }, ...more),
+    );
+    fold.open = folded || more.some((button) => button.getAttribute('aria-checked') === 'true');
+    fold.ontoggle = () => (folded = fold.open);
+    group.replaceChildren(...main, fold);
+  };
   select.addEventListener('change', draw);
   draw();
   return draw;
@@ -256,7 +286,7 @@ export function createFunnel(form, { check = () => ({}), onStep = () => {} } = {
     const step = steps[index],
       bad = showStepErrors(step, check());
     if (bad) {
-      bad.focus();
+      focusField(bad);
       return;
     }
     go(returnTo ?? index + 1);

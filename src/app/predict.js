@@ -17,7 +17,7 @@ import {
   stationLabel,
   validateInputs,
 } from '../predictor/model.js';
-import { formatDuration, isStoredEntry } from '../training/model.js';
+import { activeGoal, formatDuration, isStoredEntry, isStoredGoal } from '../training/model.js';
 import { createFunnel, revealField } from './funnel.js';
 import { el, shareText } from './ui.js';
 
@@ -79,7 +79,13 @@ export function renderPredict(root, { store, onEvent = () => {} }) {
     form.division.replaceChildren(
       ...PREDICT_DIVISIONS.map((d) => el('option', { value: d.id }, tr(d.label))),
     );
-    form.division.value = value || PREDICT_DIVISIONS[0].id;
+    form.division.value = value || goalDivision() || PREDICT_DIVISIONS[0].id;
+  }
+
+  // The division of the race the countdown follows, so the person does not pick it twice.
+  function goalDivision() {
+    const goal = activeGoal(store.load().raceGoals.filter(isStoredGoal), new Date());
+    return PREDICT_DIVISIONS.some((d) => d.id === goal?.division) ? goal.division : null;
   }
 
   // Builds the eight station fields for the chosen division and keeps typed values.
