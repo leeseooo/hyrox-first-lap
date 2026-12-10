@@ -83,7 +83,12 @@ export function validateGoal(input = {}) {
   if (!divisions.some((division) => division.id === input.division))
     errors.division = 'Choose a division.';
   if (Number.isNaN(goalTime)) errors.goalTime = 'Use h:mm:ss, for example 1:29:00.';
+  // An official race from the list (src/data/races.js). Optional: typed-in races have none, and
+  // a race that later leaves the list keeps its id and still counts down.
+  const raceId = blank(input.raceId) ? undefined : String(input.raceId);
+  if (raceId !== undefined && !/^[a-z0-9-]{1,64}$/.test(raceId)) errors.raceId = 'Choose a race.';
   return result(errors, {
+    ...(raceId === undefined ? {} : { raceId }),
     name,
     date: input.date,
     timeZone: input.timeZone,

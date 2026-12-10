@@ -3563,3 +3563,60 @@ select.funnel-native,
   background: var(--surface);
   border: 1px solid var(--line);
 }
+
+/* Race picker: official races as cards with dates and venue, other countries in a fold. */
+.funnel-chip.has-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1 1 100%;
+  padding: 12px 16px;
+  text-align: left;
+}
+.funnel-chip-detail {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.funnel-chip[aria-checked='true'] .funnel-chip-detail {
+  color: inherit;
+  opacity: 0.85;
+}
+.funnel-more {
+  flex: 1 1 100%;
+}
+.funnel-more > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.funnel-more > summary::-webkit-details-marker {
+  display: none;
+}
+.funnel-more > summary::before {
+  content: '+';
+  width: 1em;
+  text-align: center;
+  color: var(--accent);
+}
+.funnel-more[open] > summary::before {
+  content: '-';
+}
+.funnel-more-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.countdown-meta a {
+  color: inherit;
+  text-decoration: underline;
+}
+.countdown-source {
+  font-size: 12px;
+  opacity: 0.8;
+}

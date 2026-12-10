@@ -1,8 +1,16 @@
 // My Training page: race goals with a countdown, a training log, weekly totals, personal
 // bests and the data file tools. All data lives in the versioned store on this device.
 import { divisions } from '../data/divisions.js';
-import { tr } from '../i18n/index.js';
-import { createFunnel, revealField } from './funnel.js';
+import {
+  FIND_MY_RACE,
+  HOME_COUNTRY,
+  VERIFIED_AT,
+  raceById,
+  raceDays,
+  upcomingRaces,
+} from '../data/races.js';
+import { getLanguage, tr } from '../i18n/index.js';
+import { createFunnel, focusField, revealField } from './funnel.js';
 import { el } from './ui.js';
 import { isUsableData } from '../storage/rows.js';
 import { countdown, dDayLabel, dateIn, deviceTimeZone } from '../training/dates.js';
@@ -38,6 +46,50 @@ function timeZones() {
     zones = Intl.supportedValuesOf('timeZone');
   } catch {}
   return [...new Set([device, 'UTC', ...zones])];
+}
+
+const CUSTOM_RACE = 'custom';
+
+const dateFormat = (options) =>
+  new Intl.DateTimeFormat(getLanguage() === 'ko' ? 'ko-KR' : 'en-GB', {
+    timeZone: 'UTC',
+    ...options,
+  });
+const utc = (text) => new Date(`${text}T00:00:00Z`);
+
+// "2027년 5월 13일 ~ 16일" style range for a race card.
+export function raceDates(race) {
+  return dateFormat({ year: 'numeric', month: 'short', day: 'numeric' }).formatRange(
+    utc(race.start),
+    utc(race.end),
+  );
+}
+
+// "5월 13일 (목)" for a race day chip.
+export function dayLabel(text) {
+  return dateFormat({ month: 'long', day: 'numeric', weekday: 'short' }).format(utc(text));
+}
+
+// The goal the form describes. An official race fills its own name, date and time zone, so the
+// person only picks the race and the day.
+export function goalFromForm(values) {
+  if (!values.raceId) return { ...values, name: '', raceId: undefined, missingRace: true };
+  const race = raceById(values.raceId);
+  if (!race) return { ...values, raceId: undefined };
+  return {
+    ...values,
+    raceId: race.id,
+    name: race.name,
+    date: values.raceDay,
+    timeZone: race.timeZone,
+  };
+}
+
+export function checkGoal(values) {
+  const goal = goalFromForm(values),
+    checked = validateGoal(goal);
+  if (!goal.missingRace) return checked;
+  return { ok: false, errors: { raceId: 'Choose a race.' } };
 }
 
 // "1.2 km" or "800 m".
@@ -90,6 +142,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       ...timeZones().map((zone) => el('option', { value: zone }, zone)),
     );
     if (zone) goalForm.timeZone.value = zone;
+    fillRaces();
     fill(
       goalForm.division,
       divisions.map((d) => [d.id, d.label]),
@@ -104,6 +157,65 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     );
   }
 
+  // Official races still to come: Korea on top, other countries in a fold, then a way out
+  // for a race that is not on the list.
+  function fillRaces() {
+    const select = goalForm.raceId,
+      value = select.value,
+      races = upcomingRaces(now());
+    const option = (id, label, detail, more) => {
+      const node = el('option', { value: id }, label);
+      if (detail) node.dataset.detail = detail;
+      if (more) node.dataset.more = '';
+      return node;
+    };
+    select.replaceChildren(
+      el('option', { value: '' }, ''),
+      ...races.map((race) =>
+        option(
+          race.id,
+          race.name,
+          `${raceDates(race)}, ${race.venue}`,
+          race.country !== HOME_COUNTRY,
+        ),
+      ),
+      option(CUSTOM_RACE, tr('My race is not on the list'), tr('Type the name and date')),
+    );
+    // A race that has left the list (it is over) is kept so an edit does not lose it.
+    const kept = raceById(value);
+    if (kept && !races.includes(kept))
+      select.add(option(kept.id, kept.name, `${raceDates(kept)}, ${kept.venue}`), 1);
+    select.value = value;
+    const source = $('raceSource');
+    source.replaceChildren(
+      `${tr('From the official schedule on hyrox.com, checked')} ${VERIFIED_AT}. `,
+      el(
+        'a',
+        { href: FIND_MY_RACE, target: '_blank', rel: 'noopener' },
+        tr('See every race on hyrox.com'),
+      ),
+    );
+    syncGoalFields();
+  }
+
+  // Shows the name and date fields only for a race typed in by hand, and the day chips for an
+  // official race. Keeps the chosen day when it is still one of the race's days.
+  function syncGoalFields() {
+    const id = goalForm.raceId.value,
+      race = raceById(id),
+      custom = id === CUSTOM_RACE;
+    $('goalCustomName').hidden = !custom;
+    $('goalCustomDate').hidden = !custom;
+    $('goalOfficialDay').hidden = !race;
+    if (!race) return;
+    const day = goalForm.raceDay.value,
+      days = raceDays(race);
+    goalForm.raceDay.replaceChildren(
+      ...days.map((text) => el('option', { value: text }, dayLabel(text))),
+    );
+    goalForm.raceDay.value = days.includes(day) ? day : days[0];
+  }
+
   function showErrors(form, errors = {}) {
     for (const node of form.querySelectorAll('.field-error')) node.remove();
     for (const input of form.elements) input.removeAttribute?.('aria-invalid');
@@ -116,7 +228,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
       first ??= input;
     }
     revealField(first);
-    first?.focus();
+    focusField(first);
   }
 
   function today() {
@@ -128,6 +240,8 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     delete goalForm.dataset.id;
     goalForm.timeZone.value = deviceTimeZone();
     goalForm.division.value = divisions[0].id;
+    goalForm.raceId.value = '';
+    syncGoalFields();
     showErrors(goalForm);
   }
 
@@ -203,7 +317,8 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
     const box = $('goalCountdown');
     box.hidden = !goal;
     if (!goal) return box.replaceChildren();
-    const count = countdown(goal, now());
+    const count = countdown(goal, now()),
+      race = raceById(goal.raceId);
     const parts = [
       el('strong', { class: 'countdown-days' }, dDayLabel(count)),
       el('span', { class: 'countdown-name' }, goal.name),
@@ -218,6 +333,19 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
           .filter(Boolean)
           .join(', '),
       ),
+      race &&
+        el(
+          'span',
+          { class: 'countdown-meta' },
+          `${race.venue}, `,
+          el('a', { href: race.url, target: '_blank', rel: 'noopener' }, tr('Official race page')),
+        ),
+      race &&
+        el(
+          'span',
+          { class: 'countdown-meta countdown-source' },
+          `${tr('Official schedule on hyrox.com, checked')} ${VERIFIED_AT}`,
+        ),
       count.status === 'past' &&
         el('span', { class: 'countdown-meta' }, tr('This race is over. Add your next one.')),
     ];
@@ -352,6 +480,16 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
   function editGoal(goal) {
     resetGoalForm();
     goalForm.dataset.id = goal.id;
+    // A goal from the official list opens on that race (fillRaces keeps it even when it is
+    // over); anything else opens as a race typed in by hand.
+    const official = raceById(goal.raceId);
+    goalForm.raceId.value = official ? official.id : CUSTOM_RACE;
+    if (official && goalForm.raceId.value !== official.id) {
+      goalForm.raceId.add(el('option', { value: official.id }, official.name));
+      goalForm.raceId.value = official.id;
+    }
+    syncGoalFields();
+    if (official) goalForm.raceDay.value = goal.date;
     for (const name of ['name', 'date', 'timeZone', 'division']) goalForm[name].value = goal[name];
     goalForm.goalTime.value = goal.goalTime ? formatDuration(goal.goalTime) : '';
     goalForm.active.checked = Boolean(goal.active);
@@ -399,7 +537,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
 
   goalForm.onsubmit = (event) => {
     event.preventDefault();
-    const checked = validateGoal(formValues(goalForm));
+    const checked = checkGoal(formValues(goalForm));
     showErrors(goalForm, checked.errors);
     if (!checked.ok) return;
     const id = goalForm.dataset.id;
@@ -436,6 +574,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
   };
 
   entryForm.exercise.onchange = syncEntryFields;
+  goalForm.raceId.addEventListener('change', syncGoalFields);
   for (const form of [goalForm, entryForm])
     form.querySelector('[data-cancel]').onclick = () => {
       if (form === goalForm) resetGoalForm();
@@ -519,7 +658,7 @@ export function renderTraining(root, { store, now = () => new Date(), onEvent = 
 
   fillSelects();
   const funnels = {
-    goal: createFunnel(goalForm, { check: () => validateGoal(formValues(goalForm)).errors }),
+    goal: createFunnel(goalForm, { check: () => checkGoal(formValues(goalForm)).errors ?? {} }),
     entry: createFunnel(entryForm, { check: () => validateEntry(formValues(entryForm)).errors }),
   };
   resetGoalForm();
