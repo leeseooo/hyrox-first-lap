@@ -154,6 +154,13 @@ export function renderTypeTest(root, { store, onEvent = () => {}, flags = {} }) 
       el(
         'div',
         { class: 'type-test-result' },
+        el('img', {
+          class: 'type-test-art',
+          src: `/types/${row.type.toLowerCase()}.gif`,
+          alt: '',
+          width: 96,
+          height: 96,
+        }),
         el('p', { class: 'type-test-name' }, tr(row.type)),
         el('p', { class: 'type-test-description' }, tr(info.description)),
         saved &&
